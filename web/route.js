@@ -129,13 +129,19 @@
 
       const w = WIN[s.w] || WIN.day;
       const op = parseOpenWindow(s.open);
-      let minArr = Math.max(w[0], op[0]);
-      let maxArr = Math.min(w[1], op[1]);
-      let openConflict = false;
-      if (minArr > maxArr) {
-        minArr = op[0];
-        maxArr = op[1];
-        openConflict = true;
+      const customAt = typeof s.at === 'number' && s.at >= 0;
+      let minArr, maxArr, openConflict = false;
+      if (customAt) {
+        minArr = s.at;
+        maxArr = s.at;
+      } else {
+        minArr = Math.max(w[0], op[0]);
+        maxArr = Math.min(w[1], op[1]);
+        if (minArr > maxArr) {
+          minArr = op[0];
+          maxArr = op[1];
+          openConflict = true;
+        }
       }
 
       let late = 0, waited = 0;
@@ -148,8 +154,8 @@
       if (pts && prev >= 0) cost += turnPenalty(pts[prev], pts[cur], pts[nextIdx]);
       if (openConflict) cost += 250;
 
-      const stay = s.stay || STAY[s.cat] || 60;
-      sched.push({i, travel: tm, arr, dep: arr + stay, late, waited, from: cur, openConflict});
+      const stay = Number(s.stay) > 0 ? Number(s.stay) : (STAY[s.cat] || 60);
+      sched.push({i, travel: tm, arr, dep: arr + stay, stay, late, waited, from: cur, openConflict, customAt});
       t = arr + stay;
       prev = cur;
       cur = nextIdx;

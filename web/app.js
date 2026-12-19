@@ -6,6 +6,8 @@ const okUrl = u => typeof u === 'string' && u.startsWith('https://');
 const k = n => Math.round(n).toLocaleString('vi-VN') + 'k';
 const tr = n => (n / 1000).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' tr';
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const toHHMM = m => { m = Math.max(0, Math.min(1439, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const fromHHMM = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
@@ -138,7 +140,7 @@ async function computeDay(dk) {
   const pl = planOf(dk), H = homePoint(), P = pmap();
   const sig = sigOf(dk, H);
   if (dayCache[dk]?.sig === sig) return dayCache[dk].res;
-  const stops = pl.stops.map(s => P[s.id] ? {...P[s.id], w: effW(s, dk), key: s.id} : null).filter(Boolean);
+  const stops = pl.stops.map(s => P[s.id] ? {...P[s.id], w: effW(s, dk), key: s.id, at: s.at, stay: s.stay} : null).filter(Boolean);
   const startPt = pl.start === 'bus' ? {...D.bus, name: D.bus.name} : H;
   const pts = [startPt, ...stops, H];
   const M = await R.matrix(pts);
@@ -627,12 +629,12 @@ async function renderDay() {
   best.sched.forEach(s => sessCounts[sessionOf(s.arr)]++);
   const activeSessions = ['morn', 'aft', 'eve'].filter(sk => sessCounts[sk] > 0);
 
-  let h = `<div class="sumbar"><div><b>${R.fmtTime(best.startT)} – ${R.fmtTime(best.end)}</b>Giờ đi – về</div><div><b>${km.toFixed(0)} km</b>Quãng đường</div><div><b>${R.fmtDur(trav)}</b>Chạy xe</div></div>`;
+  let h = '';
   if (activeSessions.length) {
     h += `<div class="sess-pills">${activeSessions.map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${sessCounts[sk]})</span></button>`).join('')}</div>`;
   }
 
-  h += `<div class="node"><div class="tm">${R.fmtTime(best.startT)}</div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span><span>${pl.start === 'bus' ? 'Rời ' + esc(D.bus.name) : 'Rời ' + esc(H.name)}</span></h4>
+  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span><span>${pl.start === 'bus' ? 'Rời ' + esc(D.bus.name) : 'Rời ' + esc(H.name)}</span></h4>
     <div class="sub">${pl.start === 'bus' ? 'Xuống xe 2–3h → săn mây 4–7h · 14:00 nhận phòng' : pl.startT == null ? 'Tự tính giờ đi theo điểm đầu' : 'Xuất phát cố định'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
 
   let lastSess = '';
@@ -643,8 +645,16 @@ async function renderDay() {
       h += `<div class="session-head ${sk}" id="sess-${sk}"><span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span><span class="s-meta">${sessCounts[sk]} điểm · ${SESSIONS[sk].range}</span></div>`;
     }
     const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
+    const curStay = s.stay || R.STAY[st.cat] || 60;
+    const stayOpts = [30, 45, 60, 90, 120, 180];
+    if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+    stayOpts.sort((a, b) => a - b);
     h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
-    h += `<div class="node"><div class="tm">${R.fmtTime(s.arr)}<small>→ ${R.fmtTime(s.dep)}</small></div>
+    h += `<div class="node"><div class="tm">
+        <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
+        <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
+        ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
+      </div>
       <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
       <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
       ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
@@ -987,6 +997,16 @@ document.addEventListener('click', async e => {
     if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
     return;
   }
+  if (t.dataset.tclear) {
+    if (!needMe()) return;
+    const [dk, pi] = t.dataset.tclear.split('|');
+    const s = planOf(dk).stops.map(x => ({...x}));
+    if (s[+pi]) delete s[+pi].at;
+    delete dayCache[dk];
+    const ok = await savePlan(dk, s);
+    if (ok) toast('Đã trả về giờ tự động', 'ok');
+    return;
+  }
   if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
   if (t.dataset.altclose) {
     const p = $(`alt-${t.dataset.altclose}`);
@@ -1221,7 +1241,34 @@ document.addEventListener('click', async e => {
 let np = null, searchRes = [];
 document.addEventListener('change', async e => {
   const t = e.target;
-  if (t.dataset.w) {
+  if (t.dataset.startt) {
+    if (!needMe()) return;
+    const dk = t.dataset.startt, m = fromHHMM(t.value);
+    if (m == null) return;
+    const pl = planOf(dk);
+    delete dayCache[dk];
+    const ok = await put('plan', dk, {start: pl.start, startT: m, stops: pl.stops});
+    if (ok) toast('Đã đổi giờ xuất phát', 'ok');
+  } else if (t.dataset.tarr) {
+    if (!needMe()) return;
+    const [dk, i] = t.dataset.tarr.split('|');
+    const s = planOf(dk).stops.map(x => ({...x}));
+    if (!s[+i]) return;
+    const m = fromHHMM(t.value);
+    if (m == null) delete s[+i].at; else s[+i].at = m;
+    delete dayCache[dk];
+    const ok = await savePlan(dk, s);
+    if (ok) toast('Đã cập nhật giờ đến', 'ok');
+  } else if (t.dataset.tstay) {
+    if (!needMe()) return;
+    const [dk, i] = t.dataset.tstay.split('|');
+    const s = planOf(dk).stops.map(x => ({...x}));
+    if (!s[+i]) return;
+    s[+i].stay = Number(t.value) || 60;
+    delete dayCache[dk];
+    const ok = await savePlan(dk, s);
+    if (ok) toast('Đã cập nhật thời lượng', 'ok');
+  } else if (t.dataset.w) {
     if (!needMe()) return;
     const [d, i] = t.dataset.w.split('|'), s = planOf(d).stops.map(x => ({...x}));
     s[+i].w = t.value;
