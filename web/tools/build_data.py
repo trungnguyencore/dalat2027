@@ -69,12 +69,12 @@ data = {
  'center': {'lat': 11.9434, 'lng': 108.4372, 'name': 'Chợ Đà Lạt (tạm, khi chưa chốt chỗ ở)'},
  'places': out, 'checklist': src['checklist'], 'rain': src['rain'], 'seeding': src['seeding'],
  'plan': {
-  'd1': {'start': 'bus', 'startT': 300, 'stops': [
-     {'id': 'may-xuongrong', 'w': 'early'}, {'id': 'an-banhcan', 'w': 'breakfast'}, {'id': 'ci-hxh', 'w': 'day'}, {'id': 'ci-lamvien', 'w': 'day'},
-     {'id': 'an-nembahung', 'w': 'lunch'}, {'id': 'cf-lululola', 'w': 'day'}, {'id': 'cf-gocctung', 'w': 'sunset'},
+  'd1': {'start': 'bus', 'startT': 180, 'stops': [
+     {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'an-banhcan', 'w': 'breakfast'}, {'id': 'cf-lululola', 'w': 'day'},
+     {'id': 'an-nembahung', 'w': 'lunch'}, {'id': 'cf-gocctung', 'w': 'sunset'},
      {'id': 'an-taongo', 'w': 'dinner'}, {'id': 'nh-chodem', 'w': 'night'}]},
-  'd2': {'start': 'home', 'startT': None, 'stops': [
-     {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'may-diffhouse', 'w': 'breakfast'}, {'id': 'an-banhcanh', 'w': 'lunch'},
+  'd2': {'start': 'home', 'startT': 480, 'stops': [
+     {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-hxh', 'w': 'day'}, {'id': 'ci-lamvien', 'w': 'day'},
      {'id': 'cf-thanhthoi', 'w': 'day'}, {'id': 'ci-cogiang', 'w': 'day'}, {'id': 'nh-laude', 'w': 'dinner'}, {'id': 'nh-oc1c', 'w': 'night'}]},
   'd3': {'start': 'home', 'startT': 480, 'stops': [
      {'id': 'an-xiumai', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'}, {'id': 'cf-wildernest', 'w': 'day'},

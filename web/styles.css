@@ -796,9 +796,6 @@ ul.plain li{margin:3px 0}
 }
 .swap-trigger:hover:not(:disabled){border-color:var(--pine)!important}
 .alt-more{min-height:30px;font-size:12px;width:100%}
-.bk-notes{margin:8px 0;padding-left:18px;font-size:13px;color:var(--mute)}
-.bk-notes li{margin:2px 0}
-.rain-list{display:grid;gap:6px;margin-top:8px}
 
 .apfix{display:flex;gap:6px;margin-top:6px}
 .apfix input{flex:1 1 auto;min-height:32px;font-size:13px}

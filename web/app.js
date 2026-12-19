@@ -129,7 +129,7 @@ const dayDate = i => D.dates[D.dates.indexOf(chosenStart()) + 1 + i] || '';
 
 // ---------- kế hoạch từng ngày ----------
 const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) ? p : D.plan[dk]; };
-const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd2') ? 'day' : s.w;
+const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd1') ? 'day' : s.w;
 const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
 const dayCache = {};
 let dayToken = 0;
@@ -506,7 +506,7 @@ function renderWeather() {
       <span class="wx-meta">Ẩm ${Math.round(cur.relative_humidity_2m)}% · mưa ${Math.round(popNow)}%</span>
     </div>
     <div class="wx-days">${chips}</div>
-    ${rainRisk ? `<div class="wx-alert"><span>Có khả năng mưa — nên xem phương án Plan B.</span><button type="button" class="sm" data-bkjump="rain">Xem Plan B</button></div>` : ''}`;
+    ${rainRisk ? `<div class="wx-alert"><span>Có khả năng mưa — bấm Thay thế ở các điểm ngoài trời nếu cần.</span></div>` : ''}`;
 }
 
 // ---------- gợi ý Plan B / Plan C ----------
@@ -576,21 +576,6 @@ function fillAltPanel(panel, dk, pi, sid, showAll) {
   panel.hidden = false;
 }
 
-function renderRainBox() {
-  const body = $('rain-body');
-  if (!body) return;
-  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
-  const picks = allPlaces()
-    .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an' || p.cat === 'nhau'))
-    .sort((a, b) => (votesFor(b.id).net - votesFor(a.id).net) || ((b.trust || 0) - (a.trust || 0)))
-    .slice(0, 4);
-  const notes = (D.rain || []).map(x => `<li>${esc(x)}</li>`).join('');
-  body.innerHTML = (notes ? `<ul class="bk-notes">${notes}</ul>` : '')
-    + `<div class="rain-list">${picks.map((p, i) => altRowHtml(i < 2 ? 'Trong nhà' : 'Dự phòng', i < 2 ? 'near' : 'c', p,
-        `<button type="button" class="sm" data-qadd="${esc(p.id)}|${esc(curDay)}">+ N${DAYS.indexOf(curDay) + 1}</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>`
-      )).join('')}</div>`;
-}
-
 // ---------- vẽ lộ trình (chia 3 buổi) ----------
 async function renderDay() {
   const my = ++dayToken;
@@ -613,7 +598,7 @@ async function renderDay() {
   }
 
   h += `<div class="node"><div class="tm">${R.fmtTime(best.startT)}</div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span><span>${pl.start === 'bus' ? 'Rời ' + esc(D.bus.name) : 'Rời ' + esc(H.name)}</span></h4>
-    <div class="sub">${pl.start === 'bus' ? '4:30 xuống xe, 5:00 chạy. 14:00 nhận phòng.' : pl.startT == null ? 'Giờ đi tự tính lùi để tới điểm đầu đúng giờ.' : 'Giờ xuất phát cố định.'}${H.temp ? ' Chưa chốt chỗ ở (tạm dùng chợ Đà Lạt).' : ''}</div></div></div>`;
+    <div class="sub">${pl.start === 'bus' ? 'Xuống xe 2:00–3:00, đi thẳng điểm săn mây (4:00–7:00). Từ 7:00 bắt đầu các điểm khác; 14:00 nhận phòng.' : pl.startT == null ? 'Giờ đi tự tính lùi để tới điểm đầu đúng giờ.' : 'Giờ xuất phát cố định.'}${H.temp ? ' Chưa chốt chỗ ở (tạm dùng chợ Đà Lạt).' : ''}</div></div></div>`;
 
   let lastSess = '';
   best.sched.forEach((s, idx) => {
@@ -629,7 +614,7 @@ async function renderDay() {
       <div class="sub">${esc(CATS[st.cat])} · Mở: ${esc(st.open || 'Kiểm tra')} · ${st.p[1] ? '~' + k(avgP(st)) : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
       ${s.openConflict ? `<div class="late">Giờ mở cửa (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}". Hãy đổi khung hoặc bấm Thay thế.</div>` : ''}
       ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}" / giờ đóng cửa.</div>` : ''}
-      <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+      <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
         <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
         <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
         <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
@@ -645,7 +630,6 @@ async function renderDay() {
   $('b-all').href = allUrl(res);
   $('route-note').textContent = `Xe máy 2 người, làm tròn 15p/30p. ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm điểm dừng để tua bản đồ.`;
   drawMap(res);
-  renderRainBox();
 }
 function allUrl(res) {
   const wp = res.seq.slice(1, -1).map(p => p.lat + ',' + p.lng).join('|');
@@ -662,7 +646,7 @@ async function addStopToDay(id, dk) {
   const usedDay = DAYS.find(d => planOf(d).stops.some(s => s.id === id));
   if (usedDay) { toast(`Điểm này đã có ở Ngày ${DAYS.indexOf(usedDay) + 1}.`, 'err'); return false; }
   const p = pmap()[id]; if (!p) return false;
-  const w = p.w === 'dawn' && dk !== 'd2' ? 'day' : (p.w || 'day');
+  const w = p.w === 'dawn' && dk !== 'd1' ? 'day' : (p.w || 'day');
   const ok = await savePlan(dk, pl.stops.concat([{id, w}]));
   if (ok) toast(`Đã thêm "${p.name}" vào Ngày ${DAYS.indexOf(dk) + 1}`, 'ok');
   return ok;
@@ -970,11 +954,6 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
-  if (t.dataset.bkjump) {
-    const box = $('rain-box');
-    if (box) { box.open = true; box.scrollIntoView({behavior: 'smooth', block: 'start'}); }
-    return;
-  }
   if (t.dataset.altclose) {
     const p = $(`alt-${t.dataset.altclose}`);
     if (p) p.hidden = true;
@@ -1003,8 +982,8 @@ document.addEventListener('click', async e => {
     stops[+pi].id = newId;
     const curW = R.WIN[stops[+pi].w] || R.WIN.day;
     const newOp = R.parseOpenWindow(newP.open);
-    if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd2')) {
-      stops[+pi].w = (newP.w === 'dawn' && dk !== 'd2') ? 'day' : (newP.w || 'day');
+    if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd1')) {
+      stops[+pi].w = (newP.w === 'dawn' && dk !== 'd1') ? 'day' : (newP.w || 'day');
     }
     delete dayCache[dk];
     const ok = await savePlan(dk, stops);

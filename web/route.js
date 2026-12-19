@@ -1,10 +1,10 @@
 // Lộ trình: làm tròn thời gian, parse giờ mở cửa, ma trận OSRM, chống zíc-zắc, xếp giờ.
 (function () {
   const FACTOR = 1.5;            // xe máy chở 2 người, chạy đèo: chậm hơn ô tô ~50%
-  const STAY = {may: 60, cafe: 90, an: 60, nhau: 90, checkin: 45, o: 0};
+  const STAY = {may: 120, cafe: 90, an: 60, nhau: 90, checkin: 45, o: 0};
   // Khung giờ cho phép đến nơi (phút từ 0h): [sớm nhất, muộn nhất]
   const WIN = {
-    dawn: [330, 420], early: [330, 540], breakfast: [420, 570], lunch: [660, 810],
+    dawn: [240, 420], early: [240, 540], breakfast: [420, 570], lunch: [660, 810],
     day: [480, 1050], sunset: [990, 1065], dinner: [1065, 1230], night: [1170, 1380]
   };
   const WLABEL = {dawn: 'Săn mây', early: 'Cà phê sớm', breakfast: 'Ăn sáng', lunch: 'Ăn trưa', day: 'Trong ngày', sunset: 'Hoàng hôn', dinner: 'Ăn tối', night: 'Buổi tối'};
@@ -25,7 +25,8 @@
   function parseOpenWindow(openStr) {
     const s = String(openStr || '').toLowerCase().trim();
     if (!s || /tự do|xuyên đêm|kiểm tra/.test(s)) return [0, 1440];
-    // Dạng "H:MM – H:MM" hoặc "H:MM-H:MM"
+    // Dạng "H:MM – H:MM" hoặc "H:MM-H:MM" (trừ chuỗi săn mây để xử lý riêng ở dưới)
+    if (/săn mây/.test(s)) return [240, 420];
     const mRange = s.match(/(\d{1,2}):(\d{2})\s*[–\-]\s*(\d{1,2}):(\d{2})/);
     if (mRange) {
       const a = Number(mRange[1]) * 60 + Number(mRange[2]);
@@ -36,7 +37,6 @@
     // Dạng "Từ H:MM"
     const mFrom = s.match(/từ\s*(\d{1,2}):(\d{2})/);
     if (mFrom) return [Number(mFrom[1]) * 60 + Number(mFrom[2]), 1380];
-    if (/săn mây/.test(s)) return [330, 420];
     if (/sáng sớm/.test(s)) return [330, 600];
     if (/sáng\s*[–\-]\s*trưa/.test(s)) return [420, 840];
     if (/sáng\s*[–\-]\s*chiều/.test(s)) return [450, 1050];

@@ -1054,31 +1054,23 @@ window.DATA = {
  "plan": {
   "d1": {
    "start": "bus",
-   "startT": 300,
+   "startT": 180,
    "stops": [
     {
-     "id": "may-xuongrong",
-     "w": "early"
+     "id": "may-caudat",
+     "w": "dawn"
     },
     {
      "id": "an-banhcan",
      "w": "breakfast"
     },
     {
-     "id": "ci-hxh",
-     "w": "day"
-    },
-    {
-     "id": "ci-lamvien",
+     "id": "cf-lululola",
      "w": "day"
     },
     {
      "id": "an-nembahung",
      "w": "lunch"
-    },
-    {
-     "id": "cf-lululola",
-     "w": "day"
     },
     {
      "id": "cf-gocctung",
@@ -1096,19 +1088,19 @@ window.DATA = {
   },
   "d2": {
    "start": "home",
-   "startT": null,
+   "startT": 480,
    "stops": [
     {
-     "id": "may-caudat",
-     "w": "dawn"
-    },
-    {
-     "id": "may-diffhouse",
+     "id": "an-banhcanh",
      "w": "breakfast"
     },
     {
-     "id": "an-banhcanh",
-     "w": "lunch"
+     "id": "ci-hxh",
+     "w": "day"
+    },
+    {
+     "id": "ci-lamvien",
+     "w": "day"
     },
     {
      "id": "cf-thanhthoi",
