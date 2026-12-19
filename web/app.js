@@ -141,8 +141,8 @@ function drawMap(res) {
   mapMarkers = [];
   const b = [];
   res.legs.forEach(l => {
-    L.polyline(l.coords, {color: '#2a5740', weight: 5, opacity: .85}).addTo(layer);
-    L.polyline(l.coords, {color: '#f2b705', weight: 2, opacity: .9, dashArray: '2 9'}).addTo(layer);
+    L.polyline(l.coords, {color: '#111111', weight: 4, opacity: .85}).addTo(layer);
+    L.polyline(l.coords, {color: '#ffffff', weight: 1.5, opacity: .85, dashArray: '4 8'}).addTo(layer);
     l.coords.forEach(c => b.push(c));
   });
   res.seq.forEach((p, i) => {
@@ -252,7 +252,7 @@ async function renderDay() {
     <p class="note">Bấm vào từng điểm để xem vị trí trên bản đồ. Điểm đã nằm ở ngày khác sẽ không hiện ở đây để tránh trùng. Tối đa 9 điểm mỗi ngày.</p>`;
   $('daylist').innerHTML = h;
   $('b-all').href = allUrl(res);
-  $('route-note').textContent = `Thời gian chạy xe tính từ OpenStreetMap, điều chỉnh cho xe máy chở 2 người chạy đèo (chậm hơn ô tô, tối đa khoảng 35 km/h), làm tròn tới mốc 15p (dưới 1h) hoặc 30p (từ 1h). ${res.est ? 'Lần này không gọi được dịch vụ đường đi nên đang dùng ước tính theo đường chim bay.' : ''} Muốn biết kẹt xe thật, bấm "Mở" để xem trên Google Maps.`;
+  $('route-note').textContent = `Tính cho xe máy 2 người (làm tròn 15p/30p). ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm "Mở" để xem kẹt xe trên Google Maps.`;
   drawMap(res);
 }
 function allUrl(res) {

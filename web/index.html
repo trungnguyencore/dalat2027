@@ -2,10 +2,10 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Đà Lạt 2027 – plan nhóm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Đà Lạt 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,11 +14,8 @@
 
 <div id="gate" class="gate" hidden>
   <div class="gate-box" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-    <div class="gate-head">
-      <span class="gate-badge">Đà Lạt 2027 · 6 thành viên</span>
-      <h2 id="gate-title">Vào plan nhóm</h2>
-      <p id="gate-desc">Nhập mã nhóm và chọn tên để vote, tick lịch rảnh và ghi chi tiêu đúng người.</p>
-    </div>
+    <h2 id="gate-title">Đà Lạt 2027</h2>
+    <p id="gate-desc" class="note">Nhập mã nhóm và chọn tên.</p>
     <form id="gate-form" class="gate-form" autocomplete="off">
       <div id="gate-code-wrap" class="gate-code-wrap">
         <label for="gate-code">Mã nhóm</label>
@@ -27,12 +24,12 @@
           <button type="button" id="gate-eye" class="sm" aria-label="Hiện hoặc ẩn mã nhóm">Hiện</button>
         </div>
       </div>
-      <div class="gate-pick-wrap">
-        <span class="gate-label">Bạn là ai?</span>
+      <div>
+        <span class="gate-label">Chọn tên</span>
         <div id="gate-btns" class="gate-btns"></div>
       </div>
       <div id="gate-err" class="gate-err" role="alert" hidden></div>
-      <button type="submit" id="gate-submit" class="pri gate-submit">Vào nhóm</button>
+      <button type="submit" id="gate-submit" class="pri gate-submit">Vào</button>
     </form>
   </div>
 </div>
@@ -40,42 +37,31 @@
 <header>
   <div class="wrap">
     <div class="topbar">
-      <div class="brand-chip">Đà Lạt · 12–15/01/2027</div>
-      <button id="theme-toggle" class="ghost sm" type="button" aria-label="Đổi giao diện sáng hoặc tối">Tối</button>
-    </div>
-    <div class="hero">
-      <div>
-        <h1>Đà Lạt 3 ngày 2 đêm, 6 đứa, dưới 4 triệu</h1>
-        <p>Lộ trình tự sắp theo đường đi thật, mỗi ngày là một vòng khép kín từ chỗ ở rồi về chỗ ở.</p>
-        <div class="who">
-          <span id="who-name">—</span>
-          <button id="who-change" class="ghost sm" type="button">Đổi người</button>
-          <button id="who-logout" class="ghost sm" type="button">Đăng xuất</button>
-          <span class="sync-wrap">
-            <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
-            <span class="sync" id="sync">Đang tải…</span>
-            <button id="sync-refresh" class="ghost sm icon-btn" type="button" title="Tải lại dữ liệu" aria-label="Đồng bộ lại">Làm mới</button>
-          </span>
-        </div>
+      <h1>Đà Lạt 2027</h1>
+      <div class="topbar-r">
+        <span class="sync-wrap">
+          <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
+          <span class="sync" id="sync">Đang tải…</span>
+          <button id="sync-refresh" class="icon-btn" type="button" aria-label="Đồng bộ lại">↻</button>
+        </span>
+        <button id="theme-toggle" class="sm" type="button" aria-label="Đổi giao diện sáng hoặc tối">Tối</button>
       </div>
-      <svg class="ridge" viewBox="0 0 520 170" role="img" aria-label="Đồi thông và biển mây Đà Lạt lúc bình minh">
-        <circle cx="400" cy="62" r="30" fill="#f2b705"/>
-        <path d="M0 120 C60 70 110 90 160 60 C210 30 260 80 310 55 C360 30 420 75 520 50 L520 170 L0 170Z" fill="#2d5a43"/>
-        <path d="M0 140 C80 105 150 125 230 100 C300 80 380 120 520 95 L520 170 L0 170Z" fill="#173024"/>
-        <g fill="#0e2017"><path d="M60 140 l12 -40 l12 40z"/><path d="M80 142 l9 -30 l9 30z"/><path d="M300 128 l13 -44 l13 44z"/><path d="M322 130 l9 -30 l9 30z"/><path d="M450 120 l12 -40 l12 40z"/></g>
-        <path d="M0 150 C70 138 120 156 200 146 C280 136 330 156 420 146 C470 140 500 148 520 145 L520 170 L0 170Z" fill="#eef5ef" opacity=".88"/>
-      </svg>
+    </div>
+    <div class="who">
+      <span id="who-name">—</span>
+      <button id="who-change" class="sm" type="button">Đổi người</button>
+      <button id="who-logout" class="sm" type="button">Thoát</button>
     </div>
     <div class="kpis">
-      <div class="kpi"><b id="k-date">—</b><span>Ngày đi (theo lịch rảnh)</span></div>
-      <div class="kpi"><b id="k-bud">—</b><span>Ước tính mỗi người</span></div>
-      <div class="kpi"><b id="k-home">—</b><span>Chỗ ở (xuất phát mỗi ngày)</span></div>
+      <div class="kpi"><b id="k-date">—</b><span>Ngày đi</span></div>
+      <div class="kpi"><b id="k-bud">—</b><span>Ước tính/người</span></div>
+      <div class="kpi"><b id="k-home">—</b><span>Chỗ ở</span></div>
     </div>
   </div>
-  <nav><div class="wrap" id="nav">
+  <nav aria-label="Điều hướng chính"><div class="wrap" id="nav">
     <a href="#lo-trinh">Lộ trình</a>
-    <a href="#lich-ranh">Lịch rảnh</a>
-    <a href="#dia-diem">Địa điểm & vote</a>
+    <a href="#lich-ranh">Lịch</a>
+    <a href="#dia-diem">Địa điểm</a>
     <a href="#budget">Budget</a>
     <a href="#chia-tien">Chia tiền</a>
     <a href="#checklist">Checklist</a>
@@ -93,113 +79,110 @@
       <div class="mapcol" id="mapcol">
         <div id="map" aria-label="Bản đồ lộ trình"></div>
         <div class="mapbar">
-          <button id="b-sim" class="pri" type="button">Chạy thử</button>
-          <button id="b-me" type="button">Vị trí của tôi</button>
-          <a id="b-all" target="_blank" rel="noopener" class="btn">Mở cả ngày trên Google Maps</a>
+          <button id="b-sim" class="pri sm" type="button">Chạy thử</button>
+          <button id="b-me" class="sm" type="button">Vị trí của tôi</button>
+          <a id="b-all" target="_blank" rel="noopener" class="btn sm">Mở Google Maps</a>
           <span id="sim-clock" class="clock"></span>
         </div>
         <div class="note" id="route-note"></div>
       </div>
     </div>
-    <div class="card" style="margin-top:16px">
-      <h3 style="margin:0 0 4px">Trời mưa hoặc không có mây</h3>
+    <details class="card subtle" style="margin-top:14px">
+      <summary>Phương án khi trời mưa / không có mây</summary>
       <ul class="plain" id="rain"></ul>
-    </div>
+    </details>
   </section>
 
   <section id="lich-ranh">
-    <h2>Ai rảnh ngày nào, 12–17/1/2027</h2>
-    <p class="lead">Bấm ô của mình để đổi: trống → <b>Rảnh</b> → <b>Có thể</b> → <b>Bận</b>. Chuyến cần 4 ngày liền: tối ngày đầu lên xe, chơi 3 ngày, tối ngày thứ 3 về.</p>
+    <h2>Lịch rảnh 12–17/1</h2>
+    <p class="lead">Bấm ô của bạn: trống → Rảnh → Có thể → Bận.</p>
     <div class="card scroll"><table id="avail"></table></div>
-    <h3 style="margin:20px 0 4px">Các khung có thể đi</h3>
+    <h3 class="subhead">Các khung có thể đi</h3>
     <div id="windows"></div>
   </section>
 
   <section id="dia-diem">
     <h2>Địa điểm</h2>
-    <p class="lead">Thích hoặc bỏ để cả nhóm thấy. Bấm nút <b>+ N1/N2/N3</b> để thêm thẳng vào lộ trình. Điểm gắn "vị trí gần đúng" cần dán link Google Maps để tính đường chuẩn hơn.</p>
-    <details class="card" style="margin-bottom:12px">
-      <summary>Cách check review seeding trên Google Maps</summary>
-      <ul class="plain" id="seeding"></ul>
-    </details>
+    <p class="lead">Vote hoặc bấm + N1/N2/N3 để thêm thẳng vào lộ trình.</p>
     <div class="search-bar">
-      <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, khu vực, ghi chú… (gõ không dấu vẫn ra)" aria-label="Tìm nhanh địa điểm">
+      <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, khu vực…" aria-label="Tìm nhanh địa điểm">
       <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
     </div>
     <div class="filters" id="filters"></div>
     <div class="grid" id="places"></div>
-    <div class="card" style="margin-top:16px">
-      <h3 style="margin:0 0 8px">Thêm địa điểm</h3>
-      <form class="f" id="addplace">
+    <details class="card" style="margin-top:14px">
+      <summary>+ Thêm địa điểm mới</summary>
+      <form class="f" id="addplace" style="margin-top:10px">
         <div class="row">
-          <input type="text" id="np-link" placeholder="Dán link Google Maps của quán (bắt buộc)" style="flex:1 1 260px">
+          <input type="text" id="np-link" placeholder="Dán link Google Maps" style="flex:1 1 220px">
           <button type="button" id="np-fetch">Đọc link</button>
         </div>
-        <div class="note" id="np-status">Mở quán trên Google Maps, bấm Chia sẻ, chép link rồi dán vào đây. Hoặc tìm theo tên bên dưới.</div>
+        <div class="note" id="np-status">Dán link Google Maps hoặc tìm theo tên bên dưới.</div>
         <div class="row">
-          <input type="text" id="np-q" placeholder="Hoặc gõ tên quán để tìm" style="flex:1 1 220px">
+          <input type="text" id="np-q" placeholder="Hoặc tìm theo tên" style="flex:1 1 180px">
           <button type="button" id="np-search">Tìm</button>
         </div>
         <div id="np-results" class="row"></div>
         <input type="text" id="np-name" placeholder="Tên quán" required>
         <div class="row">
           <select id="np-cat" aria-label="Loại"></select>
-          <input type="number" id="np-price" placeholder="Giá/người (nghìn)" min="0" style="width:12em">
+          <input type="number" id="np-price" placeholder="Giá/người (k)" min="0" style="width:10em">
         </div>
-        <input type="text" id="np-note" placeholder="Ghi chú: món ngon, giờ mở, review thật…">
+        <input type="text" id="np-note" placeholder="Ghi chú ngắn">
         <button class="pri" type="submit">Thêm vào danh sách</button>
       </form>
-    </div>
+    </details>
+    <details class="card subtle" style="margin-top:10px">
+      <summary>Cách check review seeding</summary>
+      <ul class="plain" id="seeding"></ul>
+    </details>
   </section>
 
   <section id="budget">
-    <h2>Budget mỗi người</h2>
-    <p class="lead">Tính theo các điểm đang có trong lộ trình 3 ngày và chỗ ở đã chốt.</p>
+    <h2>Budget</h2>
     <div class="two">
       <div class="card">
         <div class="total" id="b-total">—</div>
-        <div id="b-verdict" style="font-weight:700;margin-top:6px"></div>
+        <div id="b-verdict" class="verdict"></div>
         <div class="gauge" id="b-gauge"></div>
-        <div class="note">Vùng vàng là 3–4 triệu.</div>
+        <div class="note">Mục tiêu 3–4 triệu/người.</div>
       </div>
       <div class="card">
-        <div style="font-weight:700">Chỗ ở đã chốt</div>
-        <div id="stay-now" style="margin:6px 0"></div>
-        <p class="note">Vào tab Địa điểm, lọc "Chỗ ở" và bấm "Chốt làm chỗ ở" ở chỗ đã đặt. Lộ trình sẽ tính lại từ chỗ đó.</p>
+        <div class="label-sm">Chỗ ở đã chốt</div>
+        <div id="stay-now" style="font-weight:600;margin:6px 0"></div>
+        <p class="note">Đổi ở tab Địa điểm → lọc Chỗ ở.</p>
       </div>
     </div>
-    <div class="card bud" id="b-rows" style="margin-top:16px"></div>
+    <div class="card bud" id="b-rows" style="margin-top:12px"></div>
   </section>
 
   <section id="chia-tien">
-    <h2>Chia tiền: ai trả, ai nợ</h2>
-    <p class="lead">Ghi mỗi khoản ngay khi trả. Đơn vị là nghìn đồng. App tự tính số lần chuyển khoản ít nhất.</p>
+    <h2>Chia tiền</h2>
+    <p class="lead">Đơn vị nghìn đồng (k).</p>
     <div class="two">
       <div class="card">
         <form class="f" id="addexp">
           <div class="row">
             <select id="ex-who" aria-label="Người trả"></select>
-            <input type="number" id="ex-amt" placeholder="Số tiền (nghìn)" min="1" required style="width:11em">
+            <input type="number" id="ex-amt" placeholder="Số tiền (k)" min="1" required style="width:9em">
           </div>
-          <input type="text" id="ex-note" placeholder="Khoản gì? (vd: lẩu gà Tao Ngộ)">
-          <div class="note">Chia cho:</div>
+          <input type="text" id="ex-note" placeholder="Nội dung khoản chi">
           <div class="mem" id="ex-for"></div>
           <button class="pri" type="submit">Ghi khoản chi</button>
         </form>
         <div id="explist" style="margin-top:12px"></div>
       </div>
       <div class="card">
-        <h3 style="margin:0 0 6px">Số dư</h3>
+        <h3 class="card-h">Số dư</h3>
         <div id="balances"></div>
-        <h3 style="margin:16px 0 6px">Cần chuyển</h3>
+        <h3 class="card-h" style="margin-top:16px">Cần chuyển</h3>
         <div id="settle"></div>
       </div>
     </div>
   </section>
 
   <section id="checklist">
-    <h2>Checklist cả nhóm</h2>
-    <p class="lead">Ai làm xong thì tick, tên người tick hiện ngay bên dưới.</p>
+    <h2>Checklist</h2>
     <div class="grid" id="checks"></div>
   </section>
 </main>
