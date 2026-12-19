@@ -86,7 +86,10 @@
   <section id="lo-trinh">
     <div class="daytabs-row">
       <div class="daytabs" id="daytabs"></div>
-      <button id="b-toggle-map" class="mobile-only sm" type="button">Ẩn bản đồ</button>
+      <button id="b-toggle-map" class="mobile-only sm map-toggle-btn" type="button">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
+        <span id="map-toggle-lbl">Xem bản đồ</span>
+      </button>
     </div>
     <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
     <div class="daygrid">
@@ -116,7 +119,6 @@
             </a>
           </div>
         </div>
-        <div class="note" id="route-note"></div>
       </div>
     </div>
   </section>

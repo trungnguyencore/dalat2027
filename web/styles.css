@@ -136,9 +136,9 @@ header{
 }
 .topbar h1{
   margin:0;
-  font-size:20px;
+  font-size:22px;
   font-weight:700;
-  letter-spacing:-.02em;
+  letter-spacing:-.025em;
   line-height:1.2;
   color:var(--ink);
 }
@@ -214,7 +214,7 @@ nav a.on svg{opacity:1}
 main{padding:18px 16px 52px}
 section{display:none}
 section.on{display:block}
-h2{font-size:21px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em;font-weight:700}
+h2{font-size:24px;line-height:1.2;margin:0 0 8px;letter-spacing:-.02em;font-weight:700}
 .subhead{font-size:15px;font-weight:700;margin:18px 0 8px}
 .card-h{font-size:15px;font-weight:700;margin:0 0 8px}
 .label-sm{font-size:12px;color:var(--mute);font-weight:600}
@@ -251,7 +251,7 @@ h2{font-size:21px;line-height:1.2;margin:0 0 6px;letter-spacing:-.02em;font-weig
 
 /* Places */
 .place{display:flex;flex-direction:column;gap:4px}
-.place h3{margin:0;font-size:15.5px;font-weight:700;line-height:1.3}
+.place h3{margin:0;font-size:17px;font-weight:700;line-height:1.3}
 .place p{margin:4px 0;font-size:13.5px;flex:1}
 .place .meta{font-size:12.5px;color:var(--mute)}
 .day-quick{display:flex;gap:5px;flex-wrap:wrap;align-items:center;margin-top:6px}
@@ -345,6 +345,15 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 .daytabs button{min-height:38px;padding:0 13px;font-size:13.5px;white-space:nowrap}
 .daytabs button.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine);font-weight:600}
 .mobile-only{display:none;flex:none}
+.map-toggle-btn{
+  background:var(--pine-soft);
+  color:var(--pine);
+  border-color:var(--pine);
+  font-weight:600;
+  min-height:38px;
+  padding:0 12px;
+}
+.map-toggle-btn svg{flex:none}
 
 .daygrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
 .daylist{display:grid;gap:0}
@@ -476,13 +485,13 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 
 /* Timeline Nodes & Legs */
 .node{display:grid;grid-template-columns:3.6em minmax(0,1fr);gap:8px;padding:2px 0}
-.node .tm{font-weight:700;font-size:13px;text-align:right;padding-top:11px;font-variant-numeric:tabular-nums}
+.node .tm{font-weight:700;font-size:15px;text-align:right;padding-top:11px;font-variant-numeric:tabular-nums}
 .node .tm small{display:block;font-weight:400;color:var(--mute);font-size:11.5px}
 .stop{
   background:var(--card);
   border:1px solid var(--line);
   border-radius:10px;
-  padding:10px 12px;
+  padding:11px 12px;
   box-shadow:var(--shadow);
   transition:border-color .15s ease,background-color .15s ease;
 }
@@ -505,7 +514,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   margin-left:auto;
 }
 .stop.playing .live-badge{display:inline-flex}
-.stop h4{margin:0;font-size:14.5px;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stop h4{margin:0;font-size:16.5px;font-weight:700;line-height:1.3;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .stop .n{
   display:inline-grid;
   place-items:center;
@@ -543,7 +552,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   font-size:11.5px;
   color:var(--mute);
 }
-.sumbar b{display:block;font-size:14.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.sumbar b{display:block;font-size:17px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
 .addrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
 .addrow select{flex:1 1 180px}
 
@@ -694,7 +703,7 @@ ul.plain li{margin:3px 0}
 .wx-now{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .wx-now .wx-ico{display:inline-flex;color:var(--pine);flex:none}
 .wx-strip.warn .wx-ico{color:var(--warn-ink)}
-.wx-temp{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
+.wx-temp{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
 .wx-desc{font-weight:600}
 .wx-meta{color:var(--mute);font-size:12px}
 .wx-days{display:flex;gap:6px;flex-wrap:wrap}
@@ -796,6 +805,29 @@ ul.plain li{margin:3px 0}
 }
 .swap-trigger:hover:not(:disabled){border-color:var(--pine)!important}
 .alt-more{min-height:30px;font-size:12px;width:100%}
+.alt-new-btn{
+  min-height:34px;
+  font-size:12.5px;
+  font-weight:600;
+  width:100%;
+  border-style:dashed;
+  border-color:var(--pine);
+  color:var(--pine);
+  background:var(--card);
+}
+.alt-new-wrap{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:8px;
+  padding:8px;
+  display:grid;
+  gap:6px;
+}
+.alt-new-wrap[hidden]{display:none}
+.alt-new-row{display:flex;gap:6px;align-items:center}
+.alt-new-row input,.alt-new-row select{flex:1 1 0;min-height:34px!important;font-size:13px!important;padding:0 9px!important}
+.alt-new-wrap input[type=text]{width:100%;min-height:34px!important;font-size:13px!important;padding:0 9px!important}
+.alt-new-status{font-size:12px;color:var(--mute);margin:0}
 
 .apfix{display:flex;gap:6px;margin-top:6px}
 .apfix input{flex:1 1 auto;min-height:32px;font-size:13px}
@@ -852,9 +884,10 @@ ul.plain li{margin:3px 0}
   .win .bar{grid-column:1/-1;order:3}
   .bud .r{grid-template-columns:minmax(0,1fr) 5em}
   .bud .r .bar{grid-column:1/-1;order:3}
-  .sumbar b{font-size:13.5px}
+  .sumbar b{font-size:15.5px}
+  .wx-days{display:none}
   .toast{bottom:calc(68px + env(safe-area-inset-bottom))}
-  #map{height:38vh}
+  #map{height:40vh}
 }
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
