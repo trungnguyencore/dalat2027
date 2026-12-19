@@ -17,6 +17,21 @@ const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); 
 const gmDir = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=two-wheeler`;
 const gmPlace = p => okUrl(p.link) ? p.link : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
 
+const ICO_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>';
+const ICO_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+const ICO_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+const ICO_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const ICO_MORN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M5.2 6.2l2.8 2.8M18.8 6.2L16 9M2 16h20M6 16a6 6 0 0 1 12 0"/></svg>';
+const ICO_AFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>';
+const ICO_EVE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+const SESSIONS = {
+  morn: {label: 'Buổi sáng', short: 'Sáng', range: 'Trước 11:30', icon: ICO_MORN},
+  aft:  {label: 'Buổi chiều', short: 'Chiều', range: '11:30 – 17:30', icon: ICO_AFT},
+  eve:  {label: 'Buổi tối', short: 'Tối', range: 'Từ 17:30', icon: ICO_EVE}
+};
+const sessionOf = min => min < 690 ? 'morn' : min < 1050 ? 'aft' : 'eve';
+
 // ---------- state ----------
 let S = {avail: {}, votes: {}, places: {}, check: {}, exp: {}, cfg: {}, plan: {}, pos: {}};
 let me = lsGet('dl27-me', '');
@@ -26,6 +41,7 @@ let gatePick = me || '';
 let filt = lsGet('dl27-filter', 'all');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
+let curCostSub = lsGet('dl27-cost-sub', 'budget');
 let ready = false;
 let toastTimer = 0;
 
@@ -54,7 +70,11 @@ function applyTheme(t) {
   else delete root.dataset.theme;
   const isDark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
   const btn = $('theme-toggle');
-  if (btn) { btn.textContent = isDark ? 'Sáng' : 'Tối'; btn.setAttribute('aria-label', isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'); }
+  if (btn) {
+    $('theme-icon').innerHTML = isDark ? ICO_SUN : ICO_MOON;
+    $('theme-label').textContent = isDark ? 'Sáng' : 'Tối';
+    btn.setAttribute('aria-label', isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối');
+  }
 }
 let theme = lsGet('dl27-theme', '');
 applyTheme(theme);
@@ -126,23 +146,241 @@ async function computeDay(dk) {
   return res;
 }
 
-// ---------- bản đồ ----------
-let map = null, layer = null, runner = null, meMarker = null, simRaf = 0, hlIdx = -1, curRes = null, mapMarkers = [];
+// ---------- bản đồ & Video Player đồng bộ Timeline ----------
+let map = null, layer = null, progressLine = null, runner = null, meMarker = null;
+let simRaf = 0, simPlaying = false, simSpeed = 1, simT = 0, simLastTs = 0, lastPlayKey = '';
+let playTrack = null;
+let hlIdx = -1, curRes = null, mapMarkers = [];
+
 function ensureMap() {
   if (map || !window.L) return;
   map = L.map('map', {zoomControl: true}).setView([D.center.lat, D.center.lng], 13);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
   layer = L.layerGroup().addTo(map);
 }
-const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [28, 28], iconAnchor: [14, 14]});
+const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13]});
+
+function buildPlayTrack(res) {
+  const segs = [];
+  const tStart = res.best.startT;
+  res.legs.forEach((l, i) => {
+    const sc = res.best.sched[i];
+    const fromPt = res.seq[i];
+    const toPt = res.seq[i + 1];
+    const arr = sc ? sc.arr : res.best.end;
+    const tm = sc ? sc.travel : res.best.back;
+    const prevDep = i === 0 ? tStart : res.best.sched[i - 1].dep;
+    const moveStart = Math.max(prevDep, arr - tm);
+
+    // Waiting/free gap before leaving previous point (if any)
+    if (moveStart > prevDep) {
+      segs.push({
+        t0: prevDep, t1: moveStart, kind: 'stay',
+        legIdx: -1, stopIdx: i - 1,
+        coords: [[fromPt.lat, fromPt.lng]],
+        label: i === 0 ? `Chuẩn bị tại ${fromPt.name}` : `Nghỉ tại ${fromPt.name}`
+      });
+    }
+    // Moving along leg i
+    const coords = (l.coords && l.coords.length) ? l.coords : [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]];
+    segs.push({
+      t0: moveStart, t1: arr, kind: 'move',
+      legIdx: i, stopIdx: -1,
+      coords,
+      label: `Đang chạy tới ${toPt.name}`
+    });
+    // Staying at stop i
+    if (sc && sc.dep > sc.arr) {
+      segs.push({
+        t0: sc.arr, t1: sc.dep, kind: 'stay',
+        legIdx: -1, stopIdx: i,
+        coords: [[toPt.lat, toPt.lng]],
+        label: `Đang ở ${toPt.name}`
+      });
+    }
+  });
+  const tEnd = segs.length ? segs[segs.length - 1].t1 : tStart;
+  return {tStart, tEnd, dur: Math.max(1, tEnd - tStart), segs};
+}
+
+function setPlayBtn(playing) {
+  const b = $('b-sim');
+  if (!b) return;
+  b.innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
+  b.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát lộ trình');
+}
+
+function clearPlayLayers() {
+  if (progressLine) { progressLine.remove(); progressLine = null; }
+  if (runner) { runner.remove(); runner = null; }
+}
+
+function stopSim(resetUI) {
+  cancelAnimationFrame(simRaf);
+  simRaf = 0;
+  simPlaying = false;
+  simLastTs = 0;
+  setPlayBtn(false);
+  if (resetUI) {
+    clearPlayLayers();
+    lastPlayKey = '';
+    document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
+    if (playTrack) {
+      simT = playTrack.tStart;
+      if ($('sim-scrub')) $('sim-scrub').value = '0';
+      if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
+      if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
+    }
+  }
+}
+
+function applyPlayAt(t, opts = {}) {
+  if (!playTrack || !map) return;
+  const {scrollTimeline = false, openTip = false, panIfOutside = false} = opts;
+  simT = Math.max(playTrack.tStart, Math.min(playTrack.tEnd, t));
+  const frac = (simT - playTrack.tStart) / playTrack.dur;
+  if ($('sim-scrub')) $('sim-scrub').value = String(Math.round(frac * 1000));
+  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(simT);
+
+  // Locate current segment and accumulate trail coordinates up to simT
+  let activeSeg = playTrack.segs[0];
+  let lat = activeSeg.coords[0][0], lng = activeSeg.coords[0][1];
+  const trail = [];
+
+  for (const seg of playTrack.segs) {
+    if (simT >= seg.t1) {
+      seg.coords.forEach(c => trail.push(c));
+      activeSeg = seg;
+      lat = seg.coords[seg.coords.length - 1][0];
+      lng = seg.coords[seg.coords.length - 1][1];
+      continue;
+    }
+    activeSeg = seg;
+    if (seg.kind === 'move' && seg.coords.length > 1) {
+      const span = Math.max(0.001, seg.t1 - seg.t0);
+      const u = Math.max(0, Math.min(1, (simT - seg.t0) / span));
+      const fIdx = u * (seg.coords.length - 1);
+      const idx = Math.floor(fIdx);
+      const sub = fIdx - idx;
+      for (let j = 0; j <= idx; j++) trail.push(seg.coords[j]);
+      const a = seg.coords[idx];
+      const b = seg.coords[Math.min(seg.coords.length - 1, idx + 1)];
+      lat = a[0] + (b[0] - a[0]) * sub;
+      lng = a[1] + (b[1] - a[1]) * sub;
+      trail.push([lat, lng]);
+    } else {
+      lat = seg.coords[0][0];
+      lng = seg.coords[0][1];
+      trail.push([lat, lng]);
+    }
+    break;
+  }
+
+  if (!progressLine) {
+    progressLine = L.polyline(trail, {color: '#d95f18', weight: 5, opacity: 0.95, lineJoin: 'round'}).addTo(layer);
+  } else {
+    progressLine.setLatLngs(trail);
+  }
+  if (!runner) {
+    runner = L.marker([lat, lng], {
+      icon: L.divIcon({className: '', html: '<div class="runner"></div>', iconSize: [18, 18], iconAnchor: [9, 9]}),
+      zIndexOffset: 1100
+    }).addTo(layer);
+  } else {
+    runner.setLatLng([lat, lng]);
+  }
+
+  if ($('sim-now') && activeSeg) $('sim-now').textContent = activeSeg.label;
+
+  // Highlight active pin, timeline leg or stop
+  const playKey = activeSeg ? (activeSeg.kind === 'move' ? `leg:${activeSeg.legIdx}` : `stop:${activeSeg.stopIdx}`) : '';
+  if (playKey !== lastPlayKey) {
+    lastPlayKey = playKey;
+    document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
+
+    if (activeSeg?.kind === 'move') {
+      const el = document.querySelector(`.leg[data-leg="${activeSeg.legIdx}"]`);
+      if (el) {
+        el.classList.add('playing');
+        if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }
+      mapMarkers.forEach((m, mi) => {
+        const pe = m.getElement()?.querySelector('.pinicon');
+        if (pe) pe.classList.remove('active');
+        if (mi !== mapMarkers.length - 1) m.setZIndexOffset(0);
+        m.closeTooltip();
+      });
+    } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
+      const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
+      if (el) {
+        el.classList.add('playing');
+        if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+      }
+      mapMarkers.forEach((m, mi) => {
+        const isTarget = mi === activeSeg.stopIdx + 1;
+        const pe = m.getElement()?.querySelector('.pinicon');
+        if (pe) pe.classList.toggle('active', isTarget);
+        m.setZIndexOffset(isTarget ? 950 : mi === mapMarkers.length - 1 ? 500 : 0);
+        if (isTarget && openTip) m.openTooltip(); else m.closeTooltip();
+      });
+    }
+  }
+
+  if (panIfOutside && !map.getBounds().pad(-0.14).contains([lat, lng])) {
+    map.panTo([lat, lng], {animate: true, duration: 0.35});
+  }
+}
+
+function playLoop(ts) {
+  if (!simPlaying || !playTrack) return;
+  if (!simLastTs) simLastTs = ts;
+  const dtSec = (ts - simLastTs) / 1000;
+  simLastTs = ts;
+  const fullDaySec = 20 / simSpeed;
+  const nextT = simT + (dtSec / fullDaySec) * playTrack.dur;
+  if (nextT >= playTrack.tEnd) {
+    applyPlayAt(playTrack.tEnd, {scrollTimeline: true, openTip: false, panIfOutside: true});
+    stopSim(false);
+    if ($('sim-now')) $('sim-now').textContent = 'Đã kết thúc lộ trình trong ngày';
+    return;
+  }
+  applyPlayAt(nextT, {scrollTimeline: true, openTip: true, panIfOutside: true});
+  simRaf = requestAnimationFrame(playLoop);
+}
+
+function togglePlay() {
+  if (!curRes || !playTrack || !map) return;
+  if (simPlaying) {
+    stopSim(false);
+    return;
+  }
+  if ($('mapcol')?.classList.contains('collapsed')) {
+    $('mapcol').classList.remove('collapsed');
+    $('b-toggle-map').textContent = 'Ẩn bản đồ';
+    setTimeout(() => map.invalidateSize(), 60);
+  }
+  if (simT >= playTrack.tEnd - 0.5) {
+    simT = playTrack.tStart;
+    lastPlayKey = '';
+  }
+  simPlaying = true;
+  simLastTs = 0;
+  setPlayBtn(true);
+  applyPlayAt(simT, {scrollTimeline: true, openTip: true, panIfOutside: true});
+  simRaf = requestAnimationFrame(playLoop);
+}
+
 function drawMap(res) {
   ensureMap(); if (!map) return;
-  layer.clearLayers(); stopSim();
+  layer.clearLayers();
+  progressLine = null;
+  runner = null;
+  stopSim(false);
   mapMarkers = [];
   const b = [];
+  // Base route muted so orange progress line pops clearly on full-color OSM map
   res.legs.forEach(l => {
-    L.polyline(l.coords, {color: '#111111', weight: 4, opacity: .85}).addTo(layer);
-    L.polyline(l.coords, {color: '#ffffff', weight: 1.5, opacity: .85, dashArray: '4 8'}).addTo(layer);
+    L.polyline(l.coords, {color: '#24543e', weight: 4, opacity: 0.42}).addTo(layer);
     l.coords.forEach(c => b.push(c));
   });
   res.seq.forEach((p, i) => {
@@ -156,68 +394,43 @@ function drawMap(res) {
     m.addTo(layer);
     mapMarkers.push(m);
   });
-  if (b.length) map.fitBounds(b, {padding: [30, 30]});
+  if (b.length) map.fitBounds(b, {padding: [28, 28]});
+  playTrack = buildPlayTrack(res);
+  simT = playTrack.tStart;
+  lastPlayKey = '';
+  if ($('sim-scrub')) $('sim-scrub').value = '0';
+  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
+  if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
 }
-function focusStop(idx) {
-  if (!curRes) return;
+
+function seekToStop(idx) {
+  if (!curRes || !playTrack) return;
+  const sc = curRes.best.sched[idx];
+  if (!sc) return;
+  stopSim(false);
   hlIdx = idx;
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
-  mapMarkers.forEach((m, mi) => {
-    const el = m.getElement()?.querySelector('.pinicon');
-    if (el) el.classList.toggle('active', mi === idx + 1);
-    m.setZIndexOffset(mi === idx + 1 ? 900 : mi === mapMarkers.length - 1 ? 500 : 0);
-  });
-  const m = mapMarkers[idx + 1];
-  const p = curRes.seq[idx + 1];
   if ($('mapcol')?.classList.contains('collapsed')) {
     $('mapcol').classList.remove('collapsed');
     $('b-toggle-map').textContent = 'Ẩn bản đồ';
     if (map) setTimeout(() => map.invalidateSize(), 60);
   }
-  if (map && p) {
-    map.panTo([p.lat, p.lng], {animate: true, duration: 0.45});
-    if (m) m.openTooltip();
-  }
+  applyPlayAt(sc.arr, {scrollTimeline: false, openTip: true, panIfOutside: false});
+  const p = curRes.seq[idx + 1];
+  if (map && p) map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
 }
-function stopSim() { cancelAnimationFrame(simRaf); simRaf = 0; if (runner) { runner.remove(); runner = null; } $('b-sim').textContent = 'Chạy thử'; }
-function simulate() {
-  if (simRaf) { stopSim(); $('sim-clock').textContent = ''; return; }
-  if (!curRes || !map) return;
-  const res = curRes, path = [], times = [];
-  let t0 = res.best.startT;
-  res.legs.forEach((l, i) => {
-    const sc = res.best.sched[i];
-    const arr = sc ? sc.arr : res.best.end, tm = sc ? sc.travel : res.best.back;
-    const lt = arr - tm;
-    const n = l.coords.length;
-    l.coords.forEach((c, j) => { path.push(c); times.push(lt + tm * (n > 1 ? j / (n - 1) : 1)); });
-    const out = sc ? sc.dep : arr;
-    path.push(l.coords[n - 1]); times.push(out);
-  });
-  const total = times[times.length - 1] - times[0], dur = 16000, t0ms = performance.now();
-  runner = L.marker(path[0], {icon: L.divIcon({className: '', html: '<div class="runner"></div>', iconSize: [18, 18], iconAnchor: [9, 9]}), zIndexOffset: 1000}).addTo(map);
-  $('b-sim').textContent = 'Dừng';
-  const step = now => {
-    const f = Math.min(1, (now - t0ms) / dur), tt = times[0] + f * total;
-    let i = 1; while (i < times.length - 1 && times[i] < tt) i++;
-    const a = path[i - 1], b = path[i], span = (times[i] - times[i - 1]) || 1, u = Math.max(0, Math.min(1, (tt - times[i - 1]) / span));
-    runner.setLatLng([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
-    $('sim-clock').textContent = R.fmtTime(tt);
-    if (f < 1) simRaf = requestAnimationFrame(step); else { simRaf = 0; $('b-sim').textContent = 'Chạy thử'; }
-  };
-  simRaf = requestAnimationFrame(step);
-}
+
 function locateMe() {
   if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị.', 'err'); return; }
   navigator.geolocation.getCurrentPosition(pos => {
     ensureMap(); const ll = [pos.coords.latitude, pos.coords.longitude];
     if (meMarker) meMarker.remove();
-    meMarker = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="meDot"></div>', iconSize: [16, 16], iconAnchor: [8, 8]})}).addTo(map);
+    meMarker = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="meDot"></div>', iconSize: [14, 14], iconAnchor: [7, 7]})}).addTo(map);
     map.setView(ll, 15); toast('Đã xác định vị trí của bạn', 'ok');
   }, () => banner('Không lấy được vị trí. Cho phép trang này dùng định vị trong trình duyệt.'), {enableHighAccuracy: true, timeout: 10000});
 }
 
-// ---------- vẽ lộ trình ----------
+// ---------- vẽ lộ trình (chia 3 buổi) ----------
 async function renderDay() {
   const my = ++dayToken;
   $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
@@ -229,30 +442,46 @@ async function renderDay() {
   curRes = res;
   const {pl, stops, best, seq, legs, H} = res, di = DAYS.indexOf(curDay);
   const km = legs.reduce((a, l) => a + l.dist, 0) / 1000, trav = best.sched.reduce((a, s) => a + s.travel, 0) + best.back;
-  let h = `<div class="sumbar"><div><b>${R.fmtTime(best.startT)} – ${R.fmtTime(best.end)}</b>Xuất phát – về chỗ ở</div><div><b>${km.toFixed(0)} km</b>Quãng đường</div><div><b>${R.fmtDur(trav)}</b>Tổng thời gian chạy xe</div></div>`;
-  h += `<div class="node"><div class="tm">${R.fmtTime(best.startT)}</div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span>${pl.start === 'bus' ? 'Xuống xe, rời ' + esc(D.bus.name) : 'Ra khỏi ' + esc(H.name)}</h4>
-    <div class="sub">${pl.start === 'bus' ? '4:30 xuống xe, 5:00 sắp xếp xong rồi chạy. Gửi balo ở chỗ ở, 14:00 mới nhận phòng.' : pl.startT == null ? 'Giờ xuất phát tính lùi để tới điểm đầu đúng giờ.' : 'Giờ ra khỏi phòng cố định.'}${H.temp ? ' Chỗ ở chưa chốt, đang tạm dùng chợ Đà Lạt.' : ''}</div></div></div>`;
+
+  // Group counts per session
+  const sessCounts = {morn: 0, aft: 0, eve: 0};
+  best.sched.forEach(s => sessCounts[sessionOf(s.arr)]++);
+  const activeSessions = ['morn', 'aft', 'eve'].filter(sk => sessCounts[sk] > 0);
+
+  let h = `<div class="sumbar"><div><b>${R.fmtTime(best.startT)} – ${R.fmtTime(best.end)}</b>Giờ đi – về</div><div><b>${km.toFixed(0)} km</b>Quãng đường</div><div><b>${R.fmtDur(trav)}</b>Chạy xe</div></div>`;
+  if (activeSessions.length) {
+    h += `<div class="sess-pills">${activeSessions.map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${sessCounts[sk]})</span></button>`).join('')}</div>`;
+  }
+
+  h += `<div class="node"><div class="tm">${R.fmtTime(best.startT)}</div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span><span>${pl.start === 'bus' ? 'Rời ' + esc(D.bus.name) : 'Rời ' + esc(H.name)}</span></h4>
+    <div class="sub">${pl.start === 'bus' ? '4:30 xuống xe, 5:00 chạy. 14:00 nhận phòng.' : pl.startT == null ? 'Giờ đi tự tính lùi để tới điểm đầu đúng giờ.' : 'Giờ xuất phát cố định.'}${H.temp ? ' Chưa chốt chỗ ở (tạm dùng chợ Đà Lạt).' : ''}</div></div></div>`;
+
+  let lastSess = '';
   best.sched.forEach((s, idx) => {
+    const sk = sessionOf(s.arr);
+    if (sk !== lastSess) {
+      lastSess = sk;
+      h += `<div class="session-head ${sk}" id="sess-${sk}"><span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span><span class="s-meta">${sessCounts[sk]} điểm · ${SESSIONS[sk].range}</span></div>`;
+    }
     const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key), v = votesFor(st.id).net;
-    h += `<div class="leg"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> chạy xe · ${(l.dist / 1000).toFixed(1)} km <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Mở</a>${s.waited >= 90 ? `<span class="note">còn trống ${R.fmtDur(s.waited)}: về chỗ ở nghỉ, tắm rửa${curDay === 'd1' ? ', 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">đến sớm, chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+    h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Mở</a>${s.waited >= 90 ? `<span class="note">trống ${R.fmtDur(s.waited)}: về nghỉ${curDay === 'd1' ? ', 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
     h += `<div class="node"><div class="tm">${R.fmtTime(s.arr)}<small>→ ${R.fmtTime(s.dep)}</small></div>
-      <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để xem trên bản đồ"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span></h4>
-      <div class="sub">${esc(CATS[st.cat])} · ${st.p[1] ? '~' + k(avgP(st)) + '/người' : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">vị trí gần đúng</span>' : ''}</div>
-      ${s.late ? `<div class="late">Đến trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}". Thử bỏ bớt điểm hoặc đổi khung giờ.</div>` : ''}
+      <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
+      <div class="sub">${esc(CATS[st.cat])} · ${st.p[1] ? '~' + k(avgP(st)) : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+      ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
       <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
         <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
-        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ khỏi ngày</button></div></div></div>`;
+        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div></div></div>`;
   });
   const lastL = legs[legs.length - 1];
-  h += `<div class="leg"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> chạy xe về · ${(lastL.dist / 1000).toFixed(1)} km <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(seq[seq.length - 2], H))}">Mở</a></div></div>
-    <div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Lấy đồ, trả xe máy rồi ra bến xe lên xe về Sài Gòn.' : 'Kết thúc ngày.'}${best.over ? ' Về muộn quá 23:00.' : ''}</div></div></div>`;
+  h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL.dist / 1000).toFixed(1)} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(seq[seq.length - 2], H))}">Mở</a></div></div>
+    <div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Lấy đồ, trả xe rồi ra bến xe.' : 'Kết thúc ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
   const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
   const cand = allPlaces().filter(p => p.cat !== 'o' && !used.has(p.id)).sort((a, b) => votesFor(b.id).net - votesFor(a.id).net);
-  h += `<div class="addrow"><select id="add-sel" aria-label="Điểm muốn thêm"><option value="">Thêm điểm vào ngày này…</option>${cand.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${votesFor(p.id).net >= 0 ? '+' : ''}${votesFor(p.id).net})</option>`).join('')}</select><button type="button" id="add-btn" class="pri">Thêm</button></div>
-    <p class="note">Bấm vào từng điểm để xem vị trí trên bản đồ. Điểm đã nằm ở ngày khác sẽ không hiện ở đây để tránh trùng. Tối đa 9 điểm mỗi ngày.</p>`;
+  h += `<div class="addrow"><select id="add-sel" aria-label="Điểm muốn thêm"><option value="">Thêm điểm vào ngày này…</option>${cand.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${votesFor(p.id).net >= 0 ? '+' : ''}${votesFor(p.id).net})</option>`).join('')}</select><button type="button" id="add-btn" class="pri">Thêm</button></div>`;
   $('daylist').innerHTML = h;
   $('b-all').href = allUrl(res);
-  $('route-note').textContent = `Tính cho xe máy 2 người (làm tròn 15p/30p). ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm "Mở" để xem kẹt xe trên Google Maps.`;
+  $('route-note').textContent = `Xe máy 2 người, làm tròn 15p/30p. ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm điểm dừng để tua bản đồ.`;
   drawMap(res);
 }
 function allUrl(res) {
@@ -278,11 +507,11 @@ async function addStopToDay(id, dk) {
 
 // ---------- các tab khác ----------
 function renderHead() {
-  $('who-name').textContent = me ? 'Bạn là ' + mname(me) : 'Chưa chọn tên';
+  $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
   const start = chosenStart(), i = D.dates.indexOf(start);
-  $('k-date').textContent = dlabel(start) + ' → ' + dlabel(D.dates[i + 3]);
+  $('k-date').textContent = dlabel(start).slice(3) + ' → ' + dlabel(D.dates[i + 3]).slice(3);
   $('k-bud').textContent = tr(budget().total);
-  const H = homePoint(); $('k-home').textContent = H.temp ? 'Chưa chốt (tạm: chợ)' : H.name;
+  const H = homePoint(); $('k-home').textContent = H.temp ? 'Tạm: chợ' : H.name;
 }
 function renderAvail() {
   const ds = D.dates, L2 = {y: 'Rảnh', m: 'Có thể', n: 'Bận', '': '—'};
@@ -293,7 +522,7 @@ function renderAvail() {
     }).join('') + '</tbody>';
   const w = windows(), n = members().length, best = chosenStart(), curStart = cfgStart();
   $('windows').innerHTML = w.map(x => `<div class="win${x.start === best ? ' best' : ''}"><div><b>Tối ${dlabel(x.start)} → tối ${dlabel(x.end)}</b><div class="note">${x.full} người rảnh chắc${x.who.length ? ': ' + x.who.map(i => esc(mname(i))).join(', ') : ''}</div></div>
-    <div class="bar"><i style="width:${(x.score / n * 100).toFixed(0)}%"></i></div><button type="button" data-start="${x.start}" ${x.start === curStart ? 'class="pri"' : ''}>${x.start === curStart ? 'Đã chốt' : 'Chốt'}</button></div>`).join('');
+    <div class="bar"><i style="width:${(x.score / n * 100).toFixed(0)}%"></i></div><button type="button" class="sm ${x.start === curStart ? 'pri' : ''}" data-start="${x.start}">${x.start === curStart ? 'Đã chốt' : 'Chốt'}</button></div>`).join('');
 }
 function renderPlaces() {
   const list = allPlaces();
@@ -311,13 +540,13 @@ function renderPlaces() {
   $('places').innerHTML = shown.map(({p, v}) => {
     const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, dayNum = inPlan.get(p.id);
     return `<div class="card place"><h3>${esc(p.name)}</h3>
-      <div>${p.new ? `<span class="tag new">Mới ${p.new}</span>` : ''}<span class="tag">${esc(CATS[p.cat])}</span><span class="tag t${p.trust}">${TRUST[p.trust]}</span>${p.approx ? '<span class="tag ap">vị trí gần đúng</span>' : ''}${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}${p.custom ? `<span class="tag">Thêm bởi ${esc(mname(p.by))}</span>` : ''}</div>
-      <div class="meta">${esc(D.zones[p.zone] || '')} · ${esc(p.open)} · ${p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm/người' : '/người') : 'Miễn phí'}</div>
+      <div>${p.new ? `<span class="tag new">Mới ${p.new}</span>` : ''}<span class="tag">${esc(CATS[p.cat])}</span><span class="tag t${p.trust}">${TRUST[p.trust]}</span>${p.approx ? '<span class="tag ap">vị trí gần đúng</span>' : ''}${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}</div>
+      <div class="meta">${esc(D.zones[p.zone] || '')} · ${esc(p.open)} · ${p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm' : '/người') : 'Miễn phí'}</div>
       <p>${esc(p.note)}</p>
-      <div class="row" style="font-size:14px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
+      <div class="row" style="font-size:13px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
       ${p.approx ? `<div class="apfix"><input type="text" id="fix-${esc(p.id)}" placeholder="Dán link Maps để sửa vị trí" aria-label="Link Maps của ${esc(p.name)}"><button type="button" class="sm" data-fix="${esc(p.id)}">Lưu</button></div>` : ''}
-      ${p.cat === 'o' ? `<div style="margin-top:8px"><button type="button" class="${stay ? 'pri' : ''}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt làm chỗ ở (bấm để bỏ)' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ N${i + 1}</button>`).join('')}</div>` : ''}
-      <div class="vote"><button type="button" class="up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
+      ${p.cat === 'o' ? `<div style="margin-top:6px"><button type="button" class="sm ${stay ? 'pri' : ''}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt chỗ ở' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+N${i + 1}</button>`).join('')}</div>` : ''}
+      <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
       <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
   }).join('') || '<p class="note">Không tìm thấy địa điểm nào.</p>';
   $('seeding').innerHTML = D.seeding.map(x => `<li>${esc(x)}</li>`).join('');
@@ -326,11 +555,11 @@ function budget() {
   const F = D.fixed, items = [], P = pmap();
   const stay = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
   items.push(['Xe Sài Gòn – Đà Lạt (2 chiều)', F.bus]);
-  items.push(['Chỗ ở ' + F.nights + ' đêm' + (stay ? ': ' + stay.name : ' (chưa chốt, tạm 150k/đêm)'), (stay ? avgP(stay) : 150) * F.nights]);
+  items.push(['Chỗ ở ' + F.nights + ' đêm' + (stay ? ': ' + stay.name : ' (tạm 150k/đêm)'), (stay ? avgP(stay) : 150) * F.nights]);
   items.push(['Thuê xe máy 3 ngày (chia 2)', F.bike]); items.push(['Xăng (chia 2)', F.fuel]);
   const byCat = {};
   for (const d of DAYS) for (const s of planOf(d).stops) { const p = P[s.id]; if (p) byCat[p.cat] = (byCat[p.cat] || 0) + avgP(p); }
-  for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c] + ' (theo lộ trình)', byCat[c]]);
+  for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c], byCat[c]]);
   const sub = items.reduce((a, b) => a + b[1], 0);
   items.push(['Dự phòng ' + Math.round(F.buffer * 100) + '%', sub * F.buffer]);
   return {items, total: sub * (1 + F.buffer)};
@@ -357,7 +586,7 @@ function renderSplit() {
     if (!f.length || !(e.who in bal)) continue; bal[e.who] += amt; f.forEach(i => bal[i] -= amt / f.length);
   }
   const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
-  $('balances').innerHTML = ms.map(m => { const v = bal[m.id]; return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${v >= 0 ? 'var(--yes)' : 'var(--no)'}"></i></div><b class="${v >= 0 ? 'ok' : 'over'}" style="text-align:right">${v >= 0 ? '+' : ''}${k(v)}</b></div>`; }).join('');
+  $('balances').innerHTML = ms.map(m => { const v = bal[m.id]; return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${v >= 0 ? 'var(--ok)' : 'var(--err)'}"></i></div><b class="${v >= 0 ? 'ok' : 'over'}" style="text-align:right">${v >= 0 ? '+' : ''}${k(v)}</b></div>`; }).join('');
   const pos = [], neg = [];
   for (const [id, v] of Object.entries(bal)) { if (v > .5) pos.push([id, v]); else if (v < -.5) neg.push([id, -v]); }
   pos.sort((a, b) => b[1] - a[1]); neg.sort((a, b) => b[1] - a[1]);
@@ -367,7 +596,7 @@ function renderSplit() {
 }
 function renderChecks() {
   const groups = {}; for (const c of D.checklist) (groups[c.g] ||= []).push(c);
-  $('checks').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="card"><h3 style="margin:0 0 4px">${esc(g)}</h3>${items.map(c => {
+  $('checks').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="card"><h3 class="card-h">${esc(g)}</h3>${items.map(c => {
     const s = S.check[c.id], done = !!s?.done;
     return `<label class="chk${done ? ' done' : ''}"><input type="checkbox" data-chk="${esc(c.id)}" ${done ? 'checked' : ''}><span>${esc(c.t)}${done && s.by ? `<small>${esc(mname(s.by))} đã xong</small>` : ''}</span></label>`;
   }).join('')}</div>`).join('');
@@ -376,15 +605,23 @@ function renderGate() {
   const need = !authed || !me;
   $('gate').hidden = !need;
   $('gate-code-wrap').hidden = authed;
-  $('gate-desc').textContent = authed
-    ? 'Chọn tên của bạn để vote, tick lịch rảnh và ghi chi tiêu đúng người.'
-    : 'Nhập mã nhóm và chọn tên để vote, tick lịch rảnh và ghi chi tiêu đúng người.';
+  $('gate-desc').textContent = authed ? 'Chọn tên của bạn.' : 'Nhập mã nhóm và chọn tên.';
   $('gate-btns').innerHTML = members().map(m => `<button type="button" data-me="${esc(m.id)}" class="${gatePick === m.id ? 'sel' : ''}">${esc(m.name)}</button>`).join('');
 }
 function showGateErr(msg) {
   const el = $('gate-err');
   el.textContent = msg || '';
   el.hidden = !msg;
+}
+function setCostSub(sub) {
+  curCostSub = (sub === 'chia-tien') ? 'chia-tien' : 'budget';
+  lsSet('dl27-cost-sub', curCostSub);
+  $('sub-budget').hidden = curCostSub !== 'budget';
+  $('sub-chia-tien').hidden = curCostSub !== 'chia-tien';
+  document.querySelectorAll('.subtabs [data-sub]').forEach(b => {
+    b.classList.toggle('on', b.dataset.sub === curCostSub);
+    b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
+  });
 }
 function renderCommon() {
   const ae = document.activeElement;
@@ -398,6 +635,7 @@ function renderCommon() {
   renderBudget();
   renderSplit();
   renderChecks();
+  setCostSub(curCostSub);
   if (keepId && $(keepId) && keepId !== 'add-sel' && $(keepId) !== document.activeElement) {
     $(keepId).focus();
     if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch {}
@@ -430,7 +668,6 @@ async function verifyPasscode(code) {
       supabaseAnonKey: j.supabaseAnonKey || ''
     };
   } catch (e) {
-    // Fallback khi mở tĩnh cục bộ (python http.server không có /api/auth)
     const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
     if (code === localCode) return {ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true};
     return {ok: false, error: 'Sai mã nhóm (chế độ local).'};
@@ -442,11 +679,11 @@ function setSyncStatus(s, msg) {
   const txt = $('sync');
   dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'local' ? 'local' : 'err');
   if (s === 'cloud') txt.textContent = 'Đã đồng bộ';
-  else if (s === 'local') txt.textContent = 'Offline (chưa nối Supabase)';
+  else if (s === 'local') txt.textContent = 'Offline';
   else if (s === 'auth_error') {
     txt.textContent = 'Cần đăng nhập lại';
-    banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Đăng xuất và nhập lại mã nhóm.');
-  } else txt.textContent = 'Lỗi lưu: ' + (msg || '');
+    banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Thoát và nhập lại mã nhóm.');
+  } else txt.textContent = 'Lỗi: ' + (msg || '');
 }
 
 async function startStore(authRes) {
@@ -462,13 +699,18 @@ async function startStore(authRes) {
   }, setSyncStatus);
 }
 
-// ---------- điều hướng ----------
-const ROUTES = ['lo-trinh', 'lich-ranh', 'dia-diem', 'budget', 'chia-tien', 'checklist'];
+// ---------- điều hướng (5 tab + sub-tab Chi phí) ----------
+const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi', 'lich-ranh', 'checklist'];
 function route() {
-  const h = location.hash.slice(1), r = ROUTES.includes(h) ? h : 'lo-trinh';
+  let h = location.hash.slice(1);
+  if (h === 'budget' || h === 'chia-tien') {
+    setCostSub(h);
+    h = 'chi-phi';
+  }
+  const r = ROUTES.includes(h) ? h : 'lo-trinh';
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
-  if (r === 'lo-trinh' && map) setTimeout(() => map.invalidateSize(), 50);
+  if (r === 'lo-trinh' && map) setTimeout(() => map.invalidateSize(), 60);
 }
 addEventListener('hashchange', route);
 
@@ -487,7 +729,7 @@ async function resolveLink(url) {
     const j = await r.json().catch(() => ({})); if (!/^https?:/.test(location.protocol)) throw 0; throw new Error(j.error || 'Không đọc được link');
   } catch (e) {
     const x = local(url); if (x) return x;
-    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có chữ "@toạ độ", hoặc tìm theo tên.');
+    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", hoặc tìm theo tên.');
   }
 }
 
@@ -528,6 +770,18 @@ $('gate-form').addEventListener('submit', async e => {
   }
 });
 
+$('sim-scrub').addEventListener('input', e => {
+  if (!playTrack || !map) return;
+  const frac = Number(e.target.value) / 1000;
+  stopSim(false);
+  applyPlayAt(playTrack.tStart + frac * playTrack.dur, {scrollTimeline: true, openTip: true, panIfOutside: true});
+});
+
+$('b-speed').addEventListener('click', () => {
+  simSpeed = simSpeed === 1 ? 2 : 1;
+  $('b-speed').textContent = simSpeed + 'x';
+});
+
 $('place-search').addEventListener('input', e => {
   searchQ = e.target.value;
   $('place-search-clear').hidden = !searchQ;
@@ -545,7 +799,13 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('button');
   if (!t) {
     const stopCard = e.target.closest('.stop[data-hl]');
-    if (stopCard && !e.target.closest('a, select, input, button')) focusStop(+stopCard.dataset.hl);
+    if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+    return;
+  }
+  if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
+  if (t.dataset.jump) {
+    const target = $(t.dataset.jump);
+    if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
     return;
   }
   if (t.id === 'theme-toggle') {
@@ -559,7 +819,7 @@ document.addEventListener('click', async e => {
     t.disabled = true;
     const ok = await Store.refresh();
     t.disabled = false;
-    toast(ok ? 'Đã tải lại dữ liệu' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
+    toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
     return;
   }
   if (t.id === 'b-toggle-map') {
@@ -581,8 +841,8 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(); $('daylist').innerHTML = ''; renderDay(); return; }
-  if (t.id === 'b-sim') return simulate();
+  if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(true); $('daylist').innerHTML = ''; renderDay(); return; }
+  if (t.id === 'b-sim') return togglePlay();
   if (t.id === 'b-me') return locateMe();
   if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
   if (t.id === 'who-logout') {
@@ -591,7 +851,7 @@ document.addEventListener('click', async e => {
     $('gate-code').value = '';
     showGateErr('');
     renderGate();
-    toast('Đã đăng xuất', '');
+    toast('Đã thoát', '');
     return;
   }
   if (t.id === 'add-btn') {
@@ -649,7 +909,7 @@ document.addEventListener('click', async e => {
       const r = await resolveLink(inp.value);
       const ok = await put('pos', t.dataset.fix, {lat: r.lat, lng: r.lng, by: me});
       banner('');
-      if (ok) toast('Đã cập nhật vị trí chuẩn', 'ok');
+      if (ok) toast('Đã cập nhật vị trí', 'ok');
     } catch (err) { banner(err.message); }
     return;
   }
@@ -686,13 +946,13 @@ document.addEventListener('change', async e => {
 });
 $('addplace').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
-  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps rồi bấm "Đọc link", hoặc tìm theo tên.'; return; }
+  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps hoặc tìm theo tên.'; return; }
   const name = $('np-name').value.trim(); if (!name) return;
   const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: Number($('np-price').value) || 0,
     link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me});
   if (ok) {
     e.target.reset(); np = null; $('np-results').innerHTML = '';
-    $('np-status').textContent = 'Đã thêm. Có thể bấm "+ N1/N2/N3" ở danh sách trên để đưa vào lộ trình.';
+    $('np-status').textContent = 'Đã thêm. Có thể bấm +N1/+N2/+N3 để đưa vào lộ trình.';
     toast('Đã thêm địa điểm mới', 'ok');
   }
 });
