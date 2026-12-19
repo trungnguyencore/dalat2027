@@ -57,6 +57,29 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
+  // Kiểm tra 2 đoạn thẳng (a,b) và (c,d) có cắt chéo nhau thực sự trên chặng đủ dài (> 0.6 km)
+  function ccw(p1, p2, p3) {
+    return (p3.lat - p1.lat) * (p2.lng - p1.lng) > (p2.lat - p1.lat) * (p3.lng - p1.lng);
+  }
+  function segmentsCross(a, b, c, d) {
+    if (!a || !b || !c || !d) return false;
+    if (hav(a, b) < 0.6 || hav(c, d) < 0.6) return false;
+    if (hav(a, c) < 0.35 || hav(a, d) < 0.35 || hav(b, c) < 0.35 || hav(b, d) < 0.35) return false;
+    return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+  }
+
+  // Quãng đường tăng thêm tối thiểu (km) nếu chèn ứng viên vào vòng khép kín dayPts
+  function insertionDetourKm(dayPts, cand) {
+    if (!dayPts || dayPts.length < 2 || !cand) return 0;
+    let best = Infinity;
+    for (let i = 0; i < dayPts.length - 1; i++) {
+      const a = dayPts[i], b = dayPts[i + 1];
+      const delta = hav(a, cand) + hav(cand, b) - hav(a, b);
+      if (delta < best) best = delta;
+    }
+    return Math.max(0, best);
+  }
+
   // Phạt góc quay ngược đầu (anti-zigzag) khi đi qua 3 điểm A -> B -> C
   function turnPenalty(pA, pB, pC) {
     if (!pA || !pB || !pC) return 0;
@@ -117,9 +140,10 @@
     return {coords: [[a.lat, a.lng], [b.lat, b.lng]], dur: hav(a, b) * 1500 / (28 / 3.6), dist: hav(a, b) * 1500, est: true};
   }
 
-  // Mô phỏng thứ tự: tôn trọng giờ mở cửa thật + chống zíc-zắc + ưu tiên tổng quãng đường ngắn
+  // Mô phỏng thứ tự: tôn trọng giờ mở cửa thật + chống zíc-zắc + chống cắt chéo + ưu tiên đường ngắn
   function simulate(order, stops, M, endIdx, startT, pts) {
-    let t = startT, cur = 0, prev = -1, cost = 0, bad = 0, wait = 0, sched = [];
+    let t = startT, cur = 0, prev = -1, cost = 0, bad = 0, wait = 0, backtracks = 0, sched = [];
+    const edges = [];
     for (const i of order) {
       const s = stops[i], nextIdx = i + 1;
       const realSec = T(M, cur, nextIdx);
@@ -151,9 +175,14 @@
       wait += waited;
 
       cost += distKm * 4.5 + (realSec / 60) * 2.2 + tm * 0.15;
-      if (pts && prev >= 0) cost += turnPenalty(pts[prev], pts[cur], pts[nextIdx]);
+      if (pts && prev >= 0) {
+        const tp = turnPenalty(pts[prev], pts[cur], pts[nextIdx]);
+        cost += tp;
+        if (tp >= 8) backtracks++;
+      }
       if (openConflict) cost += 250;
 
+      edges.push([cur, nextIdx]);
       const stay = Number(s.stay) > 0 ? Number(s.stay) : (STAY[s.cat] || 60);
       sched.push({i, travel: tm, arr, dep: arr + stay, stay, late, waited, from: cur, openConflict, customAt});
       t = arr + stay;
@@ -164,11 +193,30 @@
     const back = roundTravel(backSec);
     const backKm = M.dist[cur][endIdx] / 1000;
     cost += backKm * 4.5 + (backSec / 60) * 2.2 + back * 0.15;
-    if (pts && prev >= 0) cost += turnPenalty(pts[prev], pts[cur], pts[endIdx]);
+    if (pts && prev >= 0) {
+      const tp = turnPenalty(pts[prev], pts[cur], pts[endIdx]);
+      cost += tp;
+      if (tp >= 8) backtracks++;
+    }
+    edges.push([cur, endIdx]);
+
+    let crossings = 0;
+    if (pts) {
+      for (let i = 0; i < edges.length; i++) {
+        for (let j = i + 2; j < edges.length; j++) {
+          if (i === 0 && j === edges.length - 1) continue;
+          const e1 = edges[i], e2 = edges[j];
+          if (segmentsCross(pts[e1[0]], pts[e1[1]], pts[e2[0]], pts[e2[1]])) {
+            crossings++;
+            cost += 40;
+          }
+        }
+      }
+    }
 
     t = up15(t + back);
     const over = Math.max(0, t - 1380);
-    return {sched, back, end: t, cost: cost + wait * 0.08 + bad * 45 + over * 15, bad, over};
+    return {sched, back, end: t, cost: cost + wait * 0.08 + bad * 45 + over * 15, bad, over, crossings, backtracks};
   }
 
   function permute(n, f) {
@@ -211,5 +259,5 @@
     return best;
   }
 
-  window.Route = {FACTOR, STAY, WIN, WLABEL, parseOpenWindow, roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav};
+  window.Route = {FACTOR, STAY, WIN, WLABEL, parseOpenWindow, segmentsCross, insertionDetourKm, roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav};
 })();

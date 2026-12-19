@@ -869,6 +869,22 @@ ul.plain li{margin:3px 0}
 .plan-badge.c{background:var(--eve-bg);color:var(--eve-ink)}
 .plan-badge.near{background:var(--pine-soft);color:var(--pine)}
 .plan-badge.closed-warn{background:var(--warn-bg);color:var(--warn-ink)}
+.plan-badge.bad{background:var(--route-soft);color:var(--err)}
+.route-warn{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+  background:var(--warn-bg);
+  color:var(--warn-ink);
+  border:1px solid var(--warn-ink);
+  border-radius:10px;
+  padding:8px 11px;
+  margin-bottom:10px;
+  font-size:13px;
+  font-weight:600;
+}
 .alt-search{
   width:100%;
   min-height:34px!important;

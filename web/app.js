@@ -553,24 +553,66 @@ const SIMILAR_CAT = {
   checkin: ['cafe', 'an']
 };
 
-function findAlternatives(stop, targetMin) {
+// Kiểm tra độ thuận tuyến khi thêm/đổi 1 địa điểm vào 1 ngày
+const OPPOSITE_ZONES = {
+  caudat: ['tanung', 'bac'],
+  tanung: ['caudat'],
+  bac: ['caudat']
+};
+
+function routeFitForDay(dk, cand) {
+  const H = homePoint(), P = pmap();
+  const curStops = planOf(dk).stops.map(s => P[s.id]).filter(Boolean);
+  const dayPts = [H, ...curStops, H];
+  const detourKm = R.insertionDetourKm(dayPts, cand);
+  const oppList = OPPOSITE_ZONES[cand.zone] || [];
+  const opposite = curStops.some(s => oppList.includes(s.zone));
+  const fit = (opposite || detourKm > 10) ? 'bad' : detourKm <= 4 ? 'good' : 'ok';
+  return {fit, detourKm, opposite};
+}
+
+function suggestBetterDay(cand, excludeDk) {
+  const curFit = routeFitForDay(excludeDk, cand);
+  let best = null;
+  for (const dk of DAYS) {
+    if (dk === excludeDk) continue;
+    if (planOf(dk).stops.length >= 9) continue;
+    const f = routeFitForDay(dk, cand);
+    if (f.opposite) continue;
+    const score = (f.fit === 'good' ? 0 : f.fit === 'ok' ? 20 : 100) + f.detourKm;
+    if (!best || score < best.score) best = {dk, score, ...f};
+  }
+  if (best && (curFit.opposite || best.detourKm + 1.5 < curFit.detourKm)) return best;
+  return null;
+}
+
+function findAlternatives(stop, targetMin, dk) {
   const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
   const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
+  const H = homePoint(), P = pmap();
+  const dayStopsWithout = dk ? planOf(dk).stops.filter(s => s.id !== stop.id).map(s => P[s.id]).filter(Boolean) : [];
+  const basePts = [H, ...dayStopsWithout, H];
+  const oppList = (dk ? dayStopsWithout : []).flatMap(s => OPPOSITE_ZONES[s.zone] || []);
   return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
     const km = R.hav(stop, p);
+    const detourKm = R.insertionDetourKm(basePts, p);
+    const opposite = oppList.includes(p.zone);
+    const fit = (opposite || detourKm > 10) ? 'bad' : detourKm <= 4 ? 'good' : 'ok';
     const op = R.parseOpenWindow(p.open);
     const isOpenAtTarget = typeof targetMin !== 'number' || (targetMin >= op[0] && targetMin <= op[1]);
     const sameCat = p.cat === stop.cat;
     const isSim = sim.includes(p.cat);
-    const tier = (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
-    const score = tier * 100 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
-    return {p, km, score, sameCat, isOpenAtTarget};
+    const tier = (fit === 'bad' ? 30 : fit === 'ok' ? 2 : 0) + (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
+    const score = tier * 100 + detourKm * 2 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
+    return {p, km, detourKm, fit, opposite, score, sameCat, isOpenAtTarget};
   }).sort((a, b) => a.score - b.score);
 }
 
 function altRowHtml(label, badgeCls, item, actionHtml) {
   const p = item.p || item;
-  const distTxt = typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
+  const distTxt = typeof item.detourKm === 'number'
+    ? `+${item.detourKm.toFixed(1)} km · `
+    : typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
   const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
   const openTxt = p.open ? ` · Mở: ${esc(p.open)}` : '';
   return `<div class="alt-row">
@@ -586,17 +628,19 @@ function renderAltListHtml(dk, pi, sid, filterText, showAll) {
   const st = pmap()[sid];
   if (!st) return '';
   const sc = curRes?.best?.sched?.find(x => curRes.stops[x.i]?.key === sid);
-  const allAlts = findAlternatives(st, sc?.arr);
+  const allAlts = findAlternatives(st, sc?.arr, dk);
   const qn = norm(String(filterText || '').trim());
   const filtered = qn ? allAlts.filter(it => norm(it.p.name + ' ' + (D.zones[it.p.zone] || '') + ' ' + (CATS[it.p.cat] || '')).includes(qn)) : allAlts;
   const shown = (showAll || qn) ? filtered : filtered.slice(0, 5);
   const moreCount = filtered.length - shown.length;
   const rows = shown.map((item, idx) => {
-    const label = !item.isOpenAtTarget ? 'Khác giờ' : (idx === 0 && !qn) ? 'Gần nhất' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Khác';
-    const cls = !item.isOpenAtTarget ? 'closed-warn' : idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : '';
-    return altRowHtml(label, cls, item,
-      `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Chọn</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
-    );
+    const better = item.fit === 'bad' ? suggestBetterDay(item.p, dk) : null;
+    const label = item.fit === 'bad' ? 'Ngược tuyến' : !item.isOpenAtTarget ? 'Khác giờ' : (idx === 0 && !qn) ? 'Cùng tuyến' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Thuận đường';
+    const cls = item.fit === 'bad' ? 'bad' : !item.isOpenAtTarget ? 'closed-warn' : idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : 'near';
+    const acts = better
+      ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${esc(item.p.w || 'day')}|${esc(item.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+      : `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}"${item.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Chọn</button>`;
+    return altRowHtml(label, cls, item, `${acts}<a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`);
   }).join('');
   return (rows ? `<div class="alt-list">${rows}</div>` : '<span class="note">Không tìm thấy quán phù hợp.</span>')
     + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
@@ -634,18 +678,26 @@ function renderSessionListHtml(dk, sk, filterText) {
   const allCands = allPlaces().filter(p => p.cat !== 'o' && !used.has(p.id)).map(p => {
     const op = R.parseOpenWindow(p.open);
     const fits = sk === 'morn' ? op[0] < 690 : sk === 'aft' ? (op[0] < 1050 && op[1] > 690) : op[1] >= 1050;
+    const {fit, detourKm, opposite} = routeFitForDay(dk, p);
     const catMatch = (sk === 'morn' && (p.cat === 'may' || p.cat === 'an' || p.cat === 'cafe'))
       || (sk === 'aft' && (p.cat === 'checkin' || p.cat === 'cafe' || p.cat === 'an'))
       || (sk === 'eve' && (p.cat === 'an' || p.cat === 'nhau' || p.cat === 'cafe'));
-    const score = (fits ? 0 : 100) + (catMatch ? 0 : 20) - votesFor(p.id).net * 2 - (p.trust || 1);
-    return {p, fits, score};
+    const fitRank = fit === 'good' ? 0 : fit === 'ok' ? 1 : 2;
+    const score = fitRank * 200 + (fits ? 0 : 60) + (catMatch ? 0 : 15) + detourKm * 2 - votesFor(p.id).net * 1.5 - (p.trust || 1);
+    return {p, fits, fit, detourKm, opposite, score};
   }).sort((a, b) => a.score - b.score);
   const filtered = qn ? allCands.filter(it => norm(it.p.name + ' ' + (D.zones[it.p.zone] || '') + ' ' + (CATS[it.p.cat] || '')).includes(qn)) : allCands;
   const shown = qn ? filtered : filtered.slice(0, 6);
   if (!shown.length) return '<span class="note">Không tìm thấy quán chưa dùng.</span>';
-  return `<div class="alt-list">${shown.map(it => altRowHtml(it.fits ? SESSIONS[sk].short : 'Khác giờ', it.fits ? 'near' : 'closed-warn', it,
-    `<button type="button" class="sm pri" data-spick="${esc(dk)}|${sk}|${esc(it.p.id)}">Thêm</button>`
-  )).join('')}</div>`;
+  return `<div class="alt-list">${shown.map(it => {
+    const better = it.fit === 'bad' ? suggestBetterDay(it.p, dk) : null;
+    const badge = it.fit === 'bad' ? 'Ngược tuyến' : !it.fits ? 'Khác giờ' : it.fit === 'good' ? 'Cùng tuyến' : 'Thuận đường';
+    const bCls = it.fit === 'bad' ? 'bad' : !it.fits ? 'closed-warn' : 'near';
+    const actBtn = better
+      ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sk}|${esc(it.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+      : `<button type="button" class="sm pri" data-spick="${esc(dk)}|${sk}|${esc(it.p.id)}"${it.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Thêm</button>`;
+    return altRowHtml(badge, bCls, it, actBtn);
+  }).join('')}</div>`;
 }
 
 function openSessionPicker(panel, dk, sk) {
@@ -674,6 +726,10 @@ async function renderDay() {
   best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
 
   let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
+  const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
+  if (best.crossings > 0 && hasLockedTime) {
+    h += `<div class="route-warn"><span>Giờ khoá tay đang làm đường đi cắt chéo — nên sắp thẳng lại.</span><button type="button" class="sm pri" data-optimize="${esc(curDay)}">Tối ưu lại</button></div>`;
+  }
 
   h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Rời ${esc(H.name)}</span></h4>
     <div class="sub">${di === 0 ? 'Đi sớm săn mây 4–7h' : 'Bắt đầu ngày'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
@@ -1173,12 +1229,39 @@ document.addEventListener('click', async e => {
     if (panel) panel.hidden = true;
     return;
   }
+  if (t.dataset.optimize) {
+    if (!needMe()) return;
+    const dk = t.dataset.optimize;
+    const cleanStops = planOf(dk).stops.map(s => {
+      const x = {...s};
+      delete x.at;
+      return x;
+    });
+    delete dayCache[dk];
+    const ok = await savePlan(dk, cleanStops);
+    if (ok) toast('Đã sắp thẳng lại đường đi không vòng ngược', 'ok');
+    return;
+  }
+  if (t.dataset.moveday) {
+    if (!needMe()) return;
+    const [targetDk, sk, pid] = t.dataset.moveday.split('|');
+    const pl = planOf(targetDk);
+    if (pl.stops.length >= 9) { toast('Ngày đó đã đủ 9 điểm.', 'err'); return; }
+    const p = pmap()[pid]; if (!p) return;
+    const w = defaultWindowForSession(sk, targetDk, p);
+    delete dayCache[targetDk];
+    const ok = await savePlan(targetDk, pl.stops.concat([{id: pid, w}]));
+    if (ok) toast(`Đã xếp "${p.name}" vào Ngày ${DAYS.indexOf(targetDk) + 1} cho thuận tuyến`, 'ok');
+    return;
+  }
   if (t.dataset.spick) {
     if (!needMe()) return;
     const [dk, sk, pid] = t.dataset.spick.split('|');
     const pl = planOf(dk);
     if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
     const p = pmap()[pid]; if (!p) return;
+    const fitInfo = routeFitForDay(dk, p);
+    if (fitInfo.fit === 'bad' && !confirm(`"${p.name}" ngược tuyến (+${fitInfo.detourKm.toFixed(1)} km). Vẫn thêm vào Ngày ${DAYS.indexOf(dk) + 1}?`)) return;
     const w = defaultWindowForSession(sk, dk, p);
     delete dayCache[dk];
     const ok = await savePlan(dk, pl.stops.concat([{id: pid, w}]));
@@ -1306,7 +1389,9 @@ document.addEventListener('click', async e => {
     if (!newP) return;
     const stops = planOf(dk).stops.map(x => ({...x}));
     if (!stops[+pi]) return;
+    if (t.hasAttribute('data-forcewarn') && !confirm(`"${newP.name}" làm đường đi xa/ngược tuyến hơn. Vẫn đổi?`)) return;
     stops[+pi].id = newId;
+    delete stops[+pi].at;
     const curW = R.WIN[stops[+pi].w] || R.WIN.day;
     const newOp = R.parseOpenWindow(newP.open);
     if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd1')) {
