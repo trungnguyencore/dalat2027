@@ -1035,7 +1035,6 @@ function renderPlaces() {
       <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
       <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
   }).join('') || '<p class="note">Không tìm thấy địa điểm nào.</p>';
-  $('seeding').innerHTML = D.seeding.map(x => `<li>${esc(x)}</li>`).join('');
 }
 function budget() {
   const F = D.fixed, items = [], P = pmap();
@@ -1144,64 +1143,70 @@ function renderExcel() {
     fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
   }
 
-  const rows = sheetRowsSorted();
-  const {bal, grand} = computeSheetTotals(ms, rows);
+  const cols = sheetRowsSorted();
+  const {bal, grand} = computeSheetTotals(ms, cols);
+  const colSums = {};
+  for (const [id, r] of cols) {
+    const vals = r.vals || {};
+    colSums[id] = ms.reduce((acc, m) => acc + (Number(vals[m.id]) || 0), 0);
+  }
+
   const thead = `<thead><tr>
-    <th class="left">Ngày</th>
-    <th class="left">Mục chi</th>
-    ${ms.map(m => `<th>${esc(m.name)}</th>`).join('')}
-    <th>Tổng</th>
-    <th class="left">Ghi chú</th>
-    <th></th>
+    <th class="c-name">Thành viên</th>
+    ${cols.length
+      ? cols.map(([id, r]) => `<th class="xls-col-head">
+          <div class="xls-col-top">
+            <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
+            <button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá mục chi">×</button>
+          </div>
+          <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="Ngày / ghi chú" aria-label="Ngày">
+        </th>`).join('')
+      : `<th class="xls-col-head" style="color:var(--mute);font-weight:500">Chưa có mục chi</th>`}
+    <th class="c-sum">Tổng người</th>
   </tr></thead>`;
 
-  const tbody = rows.length
-    ? `<tbody>${rows.map(([id, r]) => {
-        const vals = r.vals || {};
-        let rowSum = 0;
-        const mCells = ms.map(m => {
-          const v = Number(vals[m.id]) || 0;
-          rowSum += v;
+  const tbody = `<tbody>${ms.map(m => {
+    const mTotal = bal[m.id] || 0;
+    const mCls = mTotal > 0.4 ? ' ok' : mTotal < -0.4 ? ' over' : '';
+    const cells = cols.length
+      ? cols.map(([id, r]) => {
+          const v = Number(r.vals?.[m.id]) || 0;
           const cls = v > 0 ? ' pos' : v < 0 ? ' neg' : '';
-          return `<td class="c-mem"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)}"></td>`;
-        }).join('');
-        return `<tr data-xrow="${esc(id)}">
-          <td class="c-date"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="13/1" aria-label="Ngày"></td>
-          <td class="c-item"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" placeholder="Tên khoản chi" aria-label="Mục chi"></td>
-          ${mCells}
-          <td class="c-sum">${rowSum ? Math.round(rowSum).toLocaleString('vi-VN') + 'k' : '0'}</td>
-          <td class="c-note"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" placeholder="Ghi chú" aria-label="Ghi chú"></td>
-          <td class="c-del"><button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá dòng">×</button></td>
-        </tr>`;
-      }).join('')}</tbody>`
-    : `<tbody><tr><td colspan="${ms.length + 5}" style="padding:14px;text-align:center;color:var(--mute)">Chưa có dòng nào — bấm <b>+ Thêm dòng</b>, <b>Chia đều nhanh</b> hoặc <b>Tạo mục cố định</b>. Ghi dương (+) người trả trước, âm (-) phần phải đóng.</td></tr></tbody>`;
+          return `<td class="c-mem"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></td>`;
+        }).join('')
+      : `<td style="padding:10px;color:var(--mute);font-size:12.5px">Bấm <b>+ Thêm mục chi</b> hoặc <b>Tạo mục cố định</b></td>`;
+    return `<tr>
+      <td class="c-name">${esc(m.name)}</td>
+      ${cells}
+      <td class="c-sum${mCls}" data-msum="${esc(m.id)}">${mTotal ? (mTotal > 0 ? '+' : '') + Math.round(mTotal).toLocaleString('vi-VN') + 'k' : '0'}</td>
+    </tr>`;
+  }).join('')}</tbody>`;
 
   const tfoot = `<tfoot><tr>
-    <td colspan="2">TỔNG CỘNG (k)</td>
-    ${ms.map(m => {
-      const v = bal[m.id];
-      const cls = v > 0.4 ? 'pos' : v < -0.4 ? 'neg' : '';
-      return `<td class="num ${cls}">${v > 0 ? '+' : ''}${Math.round(v).toLocaleString('vi-VN')}k</td>`;
-    }).join('')}
-    <td class="num">${Math.round(grand).toLocaleString('vi-VN')}k</td>
-    <td colspan="2"></td>
+    <td class="c-name">TỔNG</td>
+    ${cols.length
+      ? cols.map(([id]) => {
+          const s = colSums[id] || 0;
+          const cls = s > 0.4 ? 'pos' : s < -0.4 ? 'neg' : '';
+          return `<td class="num ${cls}" data-csum="${esc(id)}">${s ? (s > 0 ? '+' : '') + Math.round(s).toLocaleString('vi-VN') + 'k' : '0'}</td>`;
+        }).join('')
+      : '<td></td>'}
+    <td class="num" data-grand="1">${grand ? Math.round(grand).toLocaleString('vi-VN') + 'k' : '0'}</td>
   </tr></tfoot>`;
 
   table.innerHTML = thead + tbody + tfoot;
   renderSheetSummary(ms, bal);
 }
 function exportExcelCsv() {
-  const ms = members(), rows = sheetRowsSorted();
-  const {bal, grand} = computeSheetTotals(ms, rows);
+  const ms = members(), cols = sheetRowsSorted();
+  const {bal, grand} = computeSheetTotals(ms, cols);
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['Ngày', 'Mục chi', ...ms.map(m => m.name), 'Tổng (k)', 'Ghi chú'].map(q).join(',')];
-  for (const [, r] of rows) {
-    const vals = r.vals || {};
-    let sum = 0;
-    const nums = ms.map(m => { const v = Number(vals[m.id]) || 0; sum += v; return Math.round(v * 10) / 10; });
-    lines.push([r.date || '', r.item || '', ...nums, Math.round(sum * 10) / 10, r.note || ''].map(q).join(','));
+  const lines = [['Thành viên', ...cols.map(([, r]) => (r.item || 'Mục chi') + (r.date ? ' (' + r.date + ')' : '')), 'Tổng người (k)'].map(q).join(',')];
+  for (const m of ms) {
+    lines.push([m.name, ...cols.map(([, r]) => Math.round((Number(r.vals?.[m.id]) || 0) * 10) / 10), Math.round(bal[m.id] * 10) / 10].map(q).join(','));
   }
-  lines.push(['', 'TỔNG CỘNG', ...ms.map(m => Math.round(bal[m.id] * 10) / 10), Math.round(grand * 10) / 10, ''].map(q).join(','));
+  const colSums = cols.map(([, r]) => Math.round(ms.reduce((a, m) => a + (Number(r.vals?.[m.id]) || 0), 0) * 10) / 10);
+  lines.push(['TỔNG', ...colSums, Math.round(grand * 10) / 10].map(q).join(','));
   const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -1408,12 +1413,28 @@ document.addEventListener('input', e => {
       const v = parseK(fmtEl.value);
       fmtEl.classList.toggle('pos', v > 0);
       fmtEl.classList.toggle('neg', v < 0);
-      const trEl = fmtEl.closest('tr');
-      if (trEl) {
-        let sum = 0;
-        trEl.querySelectorAll('.xls-num').forEach(inp => { sum += parseK(inp.value); });
-        const sumTd = trEl.querySelector('.c-sum');
-        if (sumTd) sumTd.textContent = sum ? Math.round(sum).toLocaleString('vi-VN') + 'k' : '0';
+      const table = $('xls-table');
+      if (table) {
+        const colId = fmtEl.dataset.xid;
+        const mId = fmtEl.dataset.xcol.slice(2);
+        let colSum = 0;
+        table.querySelectorAll(`input[data-xid="${CSS.escape(colId)}"][data-xcol^="m:"]`).forEach(inp => { colSum += parseK(inp.value); });
+        const csEl = table.querySelector(`[data-csum="${CSS.escape(colId)}"]`);
+        if (csEl) {
+          csEl.textContent = colSum ? (colSum > 0 ? '+' : '') + Math.round(colSum).toLocaleString('vi-VN') + 'k' : '0';
+          csEl.className = 'num' + (colSum > 0.4 ? ' pos' : colSum < -0.4 ? ' neg' : '');
+        }
+        let mSum = 0;
+        table.querySelectorAll(`input[data-xcol="m:${CSS.escape(mId)}"]`).forEach(inp => { mSum += parseK(inp.value); });
+        const msEl = table.querySelector(`[data-msum="${CSS.escape(mId)}"]`);
+        if (msEl) {
+          msEl.textContent = mSum ? (mSum > 0 ? '+' : '') + Math.round(mSum).toLocaleString('vi-VN') + 'k' : '0';
+          msEl.className = 'c-sum' + (mSum > 0.4 ? ' ok' : mSum < -0.4 ? ' over' : '');
+        }
+        let grand = 0;
+        table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => { grand += parseK(inp.value); });
+        const gEl = table.querySelector('[data-grand="1"]');
+        if (gEl) gEl.textContent = grand ? Math.round(grand).toLocaleString('vi-VN') + 'k' : '0';
       }
     }
     return;
@@ -1528,7 +1549,7 @@ document.addEventListener('click', async e => {
       <input type="text" class="an-name" placeholder="Tên quán mới">
       <div class="alt-new-row">
         <select class="an-cat" aria-label="Loại quán">${Object.entries(CATS).filter(([id]) => id !== 'o').map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
-        <input type="number" class="an-price" placeholder="Giá/người (k)" min="0">
+        <input type="text" inputmode="numeric" class="an-price fmt-k" placeholder="Giá/người (k)">
       </div>
       <button type="button" class="sm pri" data-snewsave="${esc(dk)}|${sk}">Lưu & thêm vào buổi</button>`;
     wrap.hidden = false;
@@ -1547,7 +1568,7 @@ document.addEventListener('click', async e => {
     const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
     if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
     const cat = panel.querySelector('.an-cat')?.value || 'cafe';
-    const price = Number(panel.querySelector('.an-price')?.value) || 0;
+    const price = parseK(panel.querySelector('.an-price')?.value || '');
     const pid = 'p' + Date.now().toString(36);
     const okAdd = await put('places', pid, {
       name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
@@ -1703,7 +1724,7 @@ document.addEventListener('click', async e => {
       <input type="text" class="an-name" placeholder="Tên quán mới">
       <div class="alt-new-row">
         <select class="an-cat" aria-label="Loại quán">${Object.entries(CATS).filter(([id]) => id !== 'o').map(([id, n]) => `<option value="${id}"${st?.cat === id ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>
-        <input type="number" class="an-price" placeholder="Giá/người (k)" min="0">
+        <input type="text" inputmode="numeric" class="an-price fmt-k" placeholder="Giá/người (k)">
       </div>
       <button type="button" class="sm pri" data-ansave="${esc(dk)}|${pi}">Lưu & thay thế</button>`;
     wrap.hidden = false;
@@ -1740,7 +1761,7 @@ document.addEventListener('click', async e => {
     const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
     if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
     const cat = panel.querySelector('.an-cat')?.value || 'cafe';
-    const price = Number(panel.querySelector('.an-price')?.value) || 0;
+    const price = parseK(panel.querySelector('.an-price')?.value || '');
     const pid = 'p' + Date.now().toString(36);
     const okAdd = await put('places', pid, {
       name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
@@ -1920,7 +1941,7 @@ $('addplace').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
   if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps hoặc tìm theo tên.'; return; }
   const name = $('np-name').value.trim(); if (!name) return;
-  const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: Number($('np-price').value) || 0,
+  const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: parseK($('np-price').value),
     link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me});
   if (ok) {
     e.target.reset(); np = null; $('np-results').innerHTML = '';

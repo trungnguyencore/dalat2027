@@ -115,6 +115,9 @@ select,input[type=text],input[type=number],input[type=password],input[type=searc
   transition:border-color .15s ease;
 }
 select:hover,input[type=text]:hover,input[type=number]:hover,input[type=password]:hover,input[type=search]:hover{border-color:var(--line2)}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,
+input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
 summary{
   cursor:pointer;
@@ -1011,7 +1014,6 @@ ul.plain li{margin:3px 0}
 .xls-table{
   border-collapse:collapse;
   width:100%;
-  min-width:860px;
   font-size:13px;
 }
 .xls-table th,.xls-table td{
@@ -1025,34 +1027,59 @@ ul.plain li{margin:3px 0}
   color:var(--ink);
   font-weight:700;
   font-size:12px;
-  padding:8px 7px;
-  white-space:nowrap;
-  text-align:center;
+  padding:6px;
+  vertical-align:top;
 }
-.xls-table thead th.left{text-align:left}
-.xls-table td.c-date{width:76px}
-.xls-table td.c-item{min-width:155px}
-.xls-table td.c-mem{width:82px}
-.xls-table td.c-sum{
-  width:84px;
-  padding:6px 8px;
+.xls-table thead th.c-name,
+.xls-table tbody td.c-name,
+.xls-table tfoot td.c-name{
+  position:sticky;
+  left:0;
+  z-index:2;
+  min-width:96px;
+  padding:8px 10px;
+  white-space:nowrap;
+  font-weight:700;
+  border-right:2px solid var(--line2);
+}
+.xls-table thead th.c-name{background:var(--surface);vertical-align:middle}
+.xls-table tbody td.c-name{background:var(--card)}
+.xls-table tfoot td.c-name{background:var(--pine-soft)}
+.xls-col-head{min-width:136px}
+.xls-col-top{display:flex;align-items:center;gap:2px}
+.xls-col-top .xls-cell{
+  min-height:28px!important;
+  padding:2px 4px!important;
+  font-weight:700;
+  font-size:12.5px!important;
+}
+.xls-col-sub{
+  min-height:22px!important;
+  padding:1px 4px!important;
+  font-size:11px!important;
+  color:var(--mute)!important;
+}
+.xls-table td.c-mem{min-width:110px}
+.xls-table th.c-sum,.xls-table td.c-sum{
+  min-width:92px;
+  padding:6px 9px;
   text-align:right;
   font-weight:700;
   font-variant-numeric:tabular-nums;
   background:var(--surface);
   white-space:nowrap;
+  vertical-align:middle;
 }
-.xls-table td.c-note{min-width:150px}
-.xls-table td.c-del{width:36px;text-align:center}
 .xls-cell{
   width:100%;
-  min-height:36px!important;
-  padding:5px 7px!important;
+  min-height:38px!important;
+  padding:5px 8px!important;
   border:1px solid transparent!important;
   border-radius:0!important;
   background:transparent!important;
-  font-size:13px!important;
+  font-size:13.5px!important;
   color:var(--ink);
+  box-shadow:none!important;
 }
 .xls-cell:focus{
   outline:none;
@@ -1066,21 +1093,23 @@ ul.plain li{margin:3px 0}
 .xls-num.pos{color:var(--ok);font-weight:600}
 .xls-num.neg{color:var(--err);font-weight:600}
 .xls-del{
-  min-height:28px!important;
-  min-width:28px;
+  min-height:24px!important;
+  min-width:24px;
   padding:0!important;
   border:none!important;
+  box-shadow:none!important;
   background:transparent!important;
   color:var(--mute);
   font-size:15px;
+  flex:none;
 }
 .xls-del:hover:not(:disabled){color:var(--err)!important}
 .xls-table tfoot td{
   background:var(--pine-soft);
   color:var(--ink);
   font-weight:700;
-  font-size:12.5px;
-  padding:8px 7px;
+  font-size:13px;
+  padding:9px 8px;
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
 }
