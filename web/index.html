@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 
 <body>
@@ -240,7 +240,7 @@
           <div class="row">
             <input type="text" id="xs-date" placeholder="Ngày (vd: 13/1)" style="width:8.5em">
             <input type="text" id="xs-item" placeholder="Mục chi (vd: lẩu gà Tao Ngộ)" required style="flex:1 1 180px">
-            <input type="number" id="xs-amt" placeholder="Tổng (k)" min="1" required style="width:7.5em">
+            <input type="text" inputmode="numeric" id="xs-amt" class="fmt-k" placeholder="Số tiền (vd: 3.000 = 3tr)" required style="width:11em">
           </div>
           <div class="row">
             <label for="xs-who" class="note" style="margin:0">Người trả:</label>
@@ -258,6 +258,7 @@
             <table id="xls-table" class="xls-table" aria-label="Bảng chi phí kiểu Excel"></table>
           </div>
         </div>
+        <p class="note" style="margin-top:6px">Đơn vị nghìn đồng (k): gõ <b>300</b> = 300k · gõ <b>3000</b> tự tách thành <b>3.000</b> (= 3.000k).</p>
         <div class="two" style="margin-top:12px">
           <div class="card">
             <h3 class="card-h">Tổng từng người (k)</h3>
@@ -298,11 +299,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=9"></script>
-  <script src="data.js?v=9"></script>
-  <script src="route.js?v=9"></script>
-  <script src="store.js?v=9"></script>
-  <script src="app.js?v=9"></script>
+  <script src="config.js?v=10"></script>
+  <script src="data.js?v=10"></script>
+  <script src="route.js?v=10"></script>
+  <script src="store.js?v=10"></script>
+  <script src="app.js?v=10"></script>
 </body>
 
 </html>

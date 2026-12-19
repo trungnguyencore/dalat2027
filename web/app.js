@@ -1059,10 +1059,37 @@ function renderBudget() {
   $('b-rows').innerHTML = b.items.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b>${k(v)}</b></div>`).join('');
   const H = homePoint(); $('stay-now').textContent = H.temp ? 'Chưa chốt' : H.name;
 }
-function fmtSheetNum(n) {
+// Định dạng tiền kiểu Việt Nam (đơn vị k): 300 -> "300", 3000 -> "3.000", -1500 -> "-1.500"
+function parseK(str) {
+  let s = String(str ?? '').trim().toLowerCase().replace(/k/g, '').replace(/\s+/g, '');
+  if (!s || s === '-') return 0;
+  const neg = s.startsWith('-');
+  s = s.replace(/-/g, '').replace(/\./g, '').replace(',', '.');
+  const v = Number(s);
+  if (!Number.isFinite(v)) return 0;
+  return neg ? -v : v;
+}
+function fmtKInput(n) {
   const v = Number(n);
   if (!Number.isFinite(v) || v === 0) return '';
-  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  const neg = v < 0 ? '-' : '';
+  const rounded = Math.round(Math.abs(v) * 10) / 10;
+  const [intPart, decPart] = String(rounded).split('.');
+  const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return neg + withDots + (decPart ? ',' + decPart : '');
+}
+function formatLiveKInput(raw) {
+  let s = String(raw ?? '').replace(/[^0-9\-,]/g, '');
+  const neg = s.startsWith('-') ? '-' : '';
+  s = s.replace(/-/g, '');
+  const commaIdx = s.indexOf(',');
+  let intPart = commaIdx >= 0 ? s.slice(0, commaIdx) : s;
+  const decPart = commaIdx >= 0 ? s.slice(commaIdx + 1).replace(/,/g, '').slice(0, 1) : null;
+  intPart = intPart.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return neg + intPart + (decPart !== null ? ',' + decPart : '');
+}
+function fmtSheetNum(n) {
+  return fmtKInput(n);
 }
 function sheetRowsSorted() {
   return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
@@ -1136,13 +1163,13 @@ function renderExcel() {
           const v = Number(vals[m.id]) || 0;
           rowSum += v;
           const cls = v > 0 ? ' pos' : v < 0 ? ' neg' : '';
-          return `<td class="c-mem"><input type="number" step="any" class="xls-cell xls-num${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)}"></td>`;
+          return `<td class="c-mem"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)}"></td>`;
         }).join('');
         return `<tr data-xrow="${esc(id)}">
           <td class="c-date"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="13/1" aria-label="Ngày"></td>
           <td class="c-item"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" placeholder="Tên khoản chi" aria-label="Mục chi"></td>
           ${mCells}
-          <td class="c-sum">${Math.round(rowSum).toLocaleString('vi-VN')}</td>
+          <td class="c-sum">${rowSum ? Math.round(rowSum).toLocaleString('vi-VN') + 'k' : '0'}</td>
           <td class="c-note"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" placeholder="Ghi chú" aria-label="Ghi chú"></td>
           <td class="c-del"><button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá dòng">×</button></td>
         </tr>`;
@@ -1154,9 +1181,9 @@ function renderExcel() {
     ${ms.map(m => {
       const v = bal[m.id];
       const cls = v > 0.4 ? 'pos' : v < -0.4 ? 'neg' : '';
-      return `<td class="num ${cls}">${v > 0 ? '+' : ''}${Math.round(v).toLocaleString('vi-VN')}</td>`;
+      return `<td class="num ${cls}">${v > 0 ? '+' : ''}${Math.round(v).toLocaleString('vi-VN')}k</td>`;
     }).join('')}
-    <td class="num">${Math.round(grand).toLocaleString('vi-VN')}</td>
+    <td class="num">${Math.round(grand).toLocaleString('vi-VN')}k</td>
     <td colspan="2"></td>
   </tr></tfoot>`;
 
@@ -1373,6 +1400,24 @@ $('b-speed').addEventListener('click', () => {
 });
 
 document.addEventListener('input', e => {
+  const fmtEl = e.target.closest('.fmt-k');
+  if (fmtEl) {
+    const formatted = formatLiveKInput(fmtEl.value);
+    if (fmtEl.value !== formatted) fmtEl.value = formatted;
+    if (fmtEl.dataset.xcol?.startsWith('m:')) {
+      const v = parseK(fmtEl.value);
+      fmtEl.classList.toggle('pos', v > 0);
+      fmtEl.classList.toggle('neg', v < 0);
+      const trEl = fmtEl.closest('tr');
+      if (trEl) {
+        let sum = 0;
+        trEl.querySelectorAll('.xls-num').forEach(inp => { sum += parseK(inp.value); });
+        const sumTd = trEl.querySelector('.c-sum');
+        if (sumTd) sumTd.textContent = sum ? Math.round(sum).toLocaleString('vi-VN') + 'k' : '0';
+      }
+    }
+    return;
+  }
   const qEl = e.target.closest('[data-altq]');
   if (qEl) {
     const [dk, pi, sid] = qEl.dataset.altq.split('|');
@@ -1823,9 +1868,10 @@ document.addEventListener('change', async e => {
     const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}} : {date: '', item: '', vals: {}, note: '', at: Date.now()};
     if (col.startsWith('m:')) {
       const mid = col.slice(2);
-      const raw = t.value.trim();
-      if (raw === '' || Number(raw) === 0) delete cur.vals[mid];
-      else cur.vals[mid] = Number(raw);
+      const val = parseK(t.value);
+      if (val === 0) delete cur.vals[mid];
+      else cur.vals[mid] = Math.round(val * 10) / 10;
+      t.value = fmtKInput(val);
     } else {
       cur[col] = t.value.trim().slice(0, 120);
     }
@@ -1884,7 +1930,7 @@ $('addplace').addEventListener('submit', async e => {
 });
 $('xls-split-form').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
-  const amt = Number($('xs-amt').value); if (!(amt > 0)) return;
+  const amt = parseK($('xs-amt').value); if (!(amt > 0)) return;
   const payer = $('xs-who').value;
   const forIds = [...$('xs-for').querySelectorAll('input:checked')].map(x => x.value);
   if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
