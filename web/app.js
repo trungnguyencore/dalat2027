@@ -706,15 +706,16 @@ const CORRIDOR_PRESETS = [
   },
   {
     id: 'south',
-    name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn',
-    desc: 'Bánh canh Xuân An → Hồ Tuyền Lâm (đỉnh 6km) → Thác Datanla → Hoàng hôn Góc của Tùng → Lẩu gà 668',
+    name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn – Lẩu dê',
+    desc: 'Bánh canh Xuân An → Đồi Robin → Datanla → Hồ Tuyền Lâm (quay đầu) → Góc của Tùng → Lẩu dê → Phòng',
     startT: 480,
     stops: [
       {id: 'an-banhcanh', w: 'breakfast'},
-      {id: 'ci-tuyenlam', w: 'day'},
+      {id: 'ci-robin', w: 'day'},
       {id: 'ci-datanla', w: 'day'},
+      {id: 'ci-tuyenlam', w: 'day'},
       {id: 'cf-gocctung', w: 'sunset'},
-      {id: 'an-lau668', w: 'dinner'}
+      {id: 'nh-laude', w: 'dinner'}
     ]
   },
   {
@@ -983,17 +984,20 @@ async function renderDay() {
   let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
   const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
   if (best.sched.length) {
+    const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
+    const apexTxt = apexPt ? ` · quay đầu tại "${esc(shortLabel(apexPt.name))}"` : '';
     if (best.grade === 'clean') {
-      h += `<div class="route-grade clean"><span>✓ Đường đi 1 mạch thuận chiều · 0 vòng ngược · 0 cắt chéo</span></div>`;
-    } else if (best.grade === 'minor') {
-      h += `<div class="route-grade minor"><span>Vòng nhẹ 1–2 điểm gần tuyến · vẫn thuận đường</span></div>`;
+      h += `<div class="route-grade clean"><span>✓ Đi thẳng 1 mạch${apexTxt} → về thẳng Phòng</span></div>`;
+    } else if (best.grade === 'branch') {
+      h += `<div class="route-grade branch"><span>✓ Thuận đường${apexTxt} · rẽ nhánh gọn chiều về → về Phòng</span></div>`;
     } else {
       const badSeqIdx = best.badStopSeqIdxs?.[0];
       const badStop = (badSeqIdx && seq[badSeqIdx]) ? seq[badSeqIdx] : null;
-      const reason = best.revisits > 0 ? 'quay lại gần vị trí cũ rồi đi tiếp'
-        : best.oscillations > 0 ? 'đi vòng tiến–lùi nhiều lần'
-        : best.crossings > 0 ? 'đường đi bị cắt chéo'
-        : 'có điểm ngược hướng trục chính';
+      const reason = best.outboundBacktracks > 0 ? 'lùi lại giữa chiều đi trước khi tới điểm xa nhất'
+        : best.returnTowardApex > 0 ? 'đã quay đầu về nhưng lại chạy ngược lên hướng cũ'
+        : best.extraSpikes > 0 ? 'rẽ sang nhánh khác quá xa / vòng ra–về nhiều lần'
+        : best.revisits > 0 ? 'vòng lại gần điểm vừa đi trên chiều về'
+        : 'đường đi bị cắt chéo';
       const better = badStop ? suggestBetterDay(badStop, curDay) : null;
       const badPi = badStop ? pl.stops.findIndex(x => x.id === badStop.key) : -1;
       const fixBtn = hasLockedTime

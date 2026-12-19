@@ -1,5 +1,6 @@
-// Lộ trình: giờ mở cửa thật, ma trận OSRM, chống zíc-zắc, chống quay lại điểm cũ,
-// ưu tiên đi thẳng 1 mạch (unimodal out-and-back / vòng cung đơn) và chấm điểm độ sạch tuyến.
+// Lộ trình: giờ mở cửa thật, ma trận OSRM, mô hình "Đi thẳng ra đỉnh C (quay đầu) →
+// cho phép trùng đường chiều về & rẽ 1 nhánh gọn D→E → buộc kết thúc tại Phòng (H)".
+// Chặn triệt để: lùi lại trên chiều đi, quay ngược lên hướng C cũ, hoặc vòng ra-về nhiều lần.
 (function () {
   const FACTOR = 1.5;            // xe máy chở 2 người, chạy đèo: chậm hơn ô tô ~50%
   const STAY = {may: 120, cafe: 90, an: 60, nhau: 90, checkin: 45, o: 0};
@@ -24,7 +25,6 @@
   const fmtTime = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return h + ':' + String(m % 60).padStart(2, '0'); };
   const up15 = m => Math.ceil(m / 15) * 15;
 
-  // Chuyển chuỗi giờ mở cửa của quán thành [openMin, closeMin]
   function parseOpenWindow(openStr) {
     const s = String(openStr || '').toLowerCase().trim();
     if (!s || /tự do|xuyên đêm|kiểm tra/.test(s)) return [0, 1440];
@@ -58,7 +58,6 @@
     return 2 * R * Math.asin(Math.sqrt(h));
   }
 
-  // Góc phương vị (0..360 độ) từ a tới b
   function bearing(a, b) {
     const r = x => x * Math.PI / 180;
     const dLng = r(b.lng - a.lng);
@@ -67,21 +66,11 @@
     return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
   }
 
-  // Khoảng cách ngắn nhất (km) từ điểm P tới đoạn thẳng AB (chiếu phẳng cục bộ vùng Đà Lạt)
-  function ptSegDistKm(p, a, b) {
-    const cosLat = Math.cos(((a.lat + b.lat) / 2) * Math.PI / 180);
-    const kx = 111.32 * cosLat, ky = 111.32;
-    const ax = a.lng * kx, ay = a.lat * ky;
-    const bx = b.lng * kx, by = b.lat * ky;
-    const px = p.lng * kx, py = p.lat * ky;
-    const vx = bx - ax, vy = by - ay;
-    const len2 = vx * vx + vy * vy;
-    if (len2 < 1e-6) return Math.hypot(px - ax, py - ay);
-    const t = Math.max(0, Math.min(1, ((px - ax) * vx + (py - ay) * vy) / len2));
-    return Math.hypot(px - (ax + t * vx), py - (ay + t * vy));
+  function angleDiff(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
   }
 
-  // Kiểm tra 2 đoạn thẳng (a,b) và (c,d) có cắt chéo nhau thực sự (> 0.6 km)
   function ccw(p1, p2, p3) {
     return (p3.lat - p1.lat) * (p2.lng - p1.lng) > (p2.lat - p1.lat) * (p3.lng - p1.lng);
   }
@@ -92,7 +81,6 @@
     return ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
   }
 
-  // Độ mở cung góc tối thiểu (0..360 độ) chứa toàn bộ điểm cách tâm > 1.8 km
   function angularSpanDeg(home, pts) {
     const angs = pts.filter(p => p && hav(home, p) >= 1.8).map(p => bearing(home, p)).sort((a, b) => a - b);
     if (angs.length < 2) return 0;
@@ -105,7 +93,6 @@
     return Math.max(0, 360 - maxGap);
   }
 
-  // Quãng đường tăng thêm tối thiểu (km) nếu chèn ứng viên vào vòng khép kín dayPts
   function insertionDetourKm(dayPts, cand) {
     if (!dayPts || dayPts.length < 2 || !cand) return 0;
     let best = Infinity;
@@ -117,7 +104,7 @@
     return Math.max(0, best);
   }
 
-  // Kiểm tra 1 ứng viên có hợp trục tuyến với ngày hay không (dựa trên góc hướng + độ vòng)
+  // Kiểm tra ứng viên có thuận tuyến với ngày không (cho phép nhánh rẽ gọn trên chiều về)
   function corridorCheck(home, curStops, cand) {
     const dayPts = [home, ...curStops, home];
     const detourKm = insertionDetourKm(dayPts, cand);
@@ -125,14 +112,17 @@
     const spanAfter = angularSpanDeg(home, curStops.concat([cand]));
     const candDist = hav(home, cand);
     const farStops = curStops.filter(p => hav(home, p) >= 2.2);
-    // Nếu ngày đã có điểm xa (>2.2km) và ứng viên cũng xa (>2.2km) nhưng lệch hướng > 115 độ -> ngược trục!
-    const opposite = farStops.length > 0 && candDist >= 2.2 && spanAfter > 115 && (spanAfter - spanBefore) > 25;
-    const fit = (opposite || detourKm > 9.5) ? 'bad' : (detourKm <= 3.5 && spanAfter <= 85) ? 'good' : 'ok';
+    // Nếu ứng viên ở nhánh gần (<= 4.5km) lệch góc vừa phải -> chấp nhận làm nhánh rẽ chiều về!
+    // Chỉ chặn ngược tuyến khi điểm xa (> 4.5km) và ngược hẳn hướng (> 115°) hoặc làm vòng thêm > 10km.
+    const opposite = farStops.length > 0 && candDist >= 4.5 && spanAfter > 115 && (spanAfter - spanBefore) > 30;
+    const fit = (opposite || detourKm > 10.5) ? 'bad' : (detourKm <= 3.8 && spanAfter <= 90) ? 'good' : 'ok';
     return {fit, detourKm, opposite, spanAfter};
   }
 
-  // Phạt góc quay gắt A -> B -> C (miễn phạt tại điểm đỉnh xa nhất của tuyến đi-thẳng-xong-về)
-  function turnPenalty(pA, pB, pC, isApex) {
+  // Phạt góc quay gắt A -> B -> C:
+  // - Miễn phạt tại điểm cuối C (apexIdx) vì C là điểm quay đầu
+  // - Cho phép rẽ nhánh tại D -> E trên chiều về (chỉ phạt khi quay ngược > 135° giữa đường)
+  function turnPenalty(pA, pB, pC, role) {
     if (!pA || !pB || !pC) return 0;
     const d1 = hav(pA, pB), d2 = hav(pB, pC);
     if (d1 < 0.7 || d2 < 0.7) return 0;
@@ -141,70 +131,120 @@
     const n1 = Math.hypot(v1x, v1y), n2 = Math.hypot(v2x, v2y);
     if (!n1 || !n2) return 0;
     const cos = (v1x * v2x + v1y * v2y) / (n1 * n2);
-    if (isApex) {
-      // Quay đầu đúng tại điểm xa nhất để đi thẳng về là tự nhiên
-      return 0;
+    if (role === 'apex') return 0;         // C: điểm quay đầu -> hoàn toàn hợp lệ
+    if (role === 'branch') {
+      // D -> E: rẽ nhánh chiều về được phép (góc tới ~125° là rẽ nhánh bình thường)
+      return cos < -0.7 ? 24 : 0;
     }
-    if (cos < -0.5) return 30;     // quay ngược đầu > 120 độ giữa đường -> rất xấu
-    if (cos < -0.15) return 11;    // rẽ gắt vòng lại
+    if (cos < -0.5) return 32;             // quay ngược đầu > 120° trên chiều đi thẳng -> xấu
+    if (cos < -0.15) return 10;
     return 0;
   }
 
-  // Phân tích hình học toàn tuyến: phát hiện dao động tiến-lùi (oscillation) & quay lại gần điểm cũ (revisit)
+  // Phân tích hình học theo mô hình:
+  //   Chiều đi:   H -> A -> B -> C  (tiến thẳng tới điểm xa nhất C, KHÔNG lùi lại giữa chừng)
+  //   Quay đầu:   tại C (được đi trùng đường chiều về qua vùng B, A)
+  //   Chiều về:   C -> D (-> rẽ tối đa 1 nhánh gọn sang E) -> về thẳng Phòng H
+  //               KHÔNG được quay ngược lên hướng C cũ, KHÔNG được phóng ra-về nhiều lần!
   function analyzeGeometry(seqPts) {
     const m = seqPts.length;
-    if (m < 3) return {oscillations: 0, revisits: 0, apexIdx: 1, maxRadius: 0, angularSpan: 0, badStopSeqIdxs: []};
+    if (m < 3) {
+      return {
+        outboundBacktracks: 0, returnTowardApex: 0, extraSpikes: 0, returnRevisits: 0,
+        branchUsed: false, branchSeqIdx: -1, apexIdx: 1, maxRadius: 0, angularSpan: 0,
+        badStopSeqIdxs: []
+      };
+    }
     const home = seqPts[0];
     const rads = seqPts.map(p => hav(home, p));
     let apexIdx = 1, maxRadius = 0;
     for (let i = 1; i < m - 1; i++) {
       if (rads[i] > maxRadius) { maxRadius = rads[i]; apexIdx = i; }
     }
-
-    // 1. Đếm dao động khoảng cách tiến-lùi so với Phòng (đi ra -> vòng về gần -> lại phóng ra xa)
-    // Tuyến sạch 1 mạch chỉ có TỐI ĐA 1 đỉnh (tăng dần tới apex rồi giảm dần về 0).
-    let oscillations = 0;
-    let state = 'out'; // 'out' (đang đi ra) | 'back' (đang trên đường về)
-    let peak = 0, valley = Infinity;
+    const apexPt = seqPts[apexIdx];
+    const apexBearing = maxRadius > 0.5 ? bearing(home, apexPt) : 0;
     const badSet = new Set();
-    for (let i = 1; i < m - 1; i++) {
+
+    // 1. CHIỀU ĐI (0 -> apexIdx): phải tiến thẳng dần tới C, không đi ra rồi lùi về rồi mới ra C
+    let outboundBacktracks = 0;
+    let maxOutR = 0;
+    let minDistToApex = maxRadius;
+    for (let i = 1; i < apexIdx; i++) {
       const r = rads[i];
-      if (state === 'out') {
-        if (r >= peak) {
-          peak = r;
-        } else if (peak - r >= 1.5) {
-          // Đã quay đầu hướng về nhà đáng kể (>= 1.5 km)
-          state = 'back';
-          valley = r;
+      const dApex = hav(seqPts[i], apexPt);
+      if (maxOutR - r >= 1.3 && dApex > minDistToApex + 1.0) {
+        outboundBacktracks++;
+        badSet.add(i);
+      }
+      if (r > maxOutR) maxOutR = r;
+      if (dApex < minDistToApex) minDistToApex = dApex;
+    }
+
+    // 2. CHIỀU VỀ (apexIdx -> m-1): đi từ C về H (được trùng đường cũ, được rẽ tối đa 1 nhánh gọn D -> E -> H)
+    let returnTowardApex = 0;
+    let extraSpikes = 0;
+    let branchUsed = false;
+    let branchSeqIdx = -1;
+    let minRetR = rads[apexIdx];
+    let maxDistFromApex = 0;
+    let branchedOut = false; // đang ở trên nhánh rẽ phụ E
+
+    for (let i = apexIdx + 1; i < m - 1; i++) {
+      const cur = seqPts[i];
+      const prev = seqPts[i - 1];
+      const r = rads[i];
+      const dFromApex = hav(cur, apexPt);
+      const stepOut = r - minRetR;
+
+      // (a) Kiểm tra có quay ngược về phía đỉnh C cũ không
+      const curBearing = r > 0.5 ? bearing(home, cur) : apexBearing;
+      const sameCorridorAsC = angleDiff(curBearing, apexBearing) <= 55;
+      const movingBackToApex = dFromApex < maxDistFromApex - 1.5;
+
+      if (stepOut >= 1.3) {
+        if (sameCorridorAsC && movingBackToApex) {
+          // Đã đi về từ C rồi lại quay ngược lên hướng C cũ! -> NGƯỢC ĐƯỜNG!
+          returnTowardApex++;
+          badSet.add(i);
+        } else if (!branchUsed && r <= Math.max(5.5, maxRadius * 0.72)) {
+          // Chấp nhận 1 lần rẽ nhánh gọn D -> E (sang hướng khác C, không xa quá C)
+          branchUsed = true;
+          branchSeqIdx = i - 1; // D là điểm bắt đầu rẽ nhánh
+          branchedOut = true;
+          minRetR = r; // reset đáy để kiểm tra đoạn sau E phải đi về Phòng
+        } else {
+          // Nhánh rẽ quá xa (phóng sang hẳn tuyến đối lập > 5.5km / >72% C) hoặc rẽ lần 2!
+          extraSpikes++;
+          badSet.add(i);
         }
       } else {
-        if (r <= valley) {
-          valley = r;
-        } else if (r - valley >= 1.5) {
-          // Đang trên đường về nhưng lại vọt ngược ra xa >= 1.5 km -> ZÍC-ZẮC / KHÔNG THUẬN!
-          oscillations++;
-          badSet.add(i);
-          state = 'out';
-          peak = r;
+        if (r < minRetR) minRetR = r;
+        if (branchedOut && r < rads[i - 1] - 0.5) branchedOut = false;
+      }
+
+      if (dFromApex > maxDistFromApex) maxDistFromApex = dFromApex;
+
+      // (b) Kiểm tra đi vòng lùi về sát Phòng (< 1.1km) rồi lại phóng đi xa ra nhánh khác (> 4.5km)
+      if (r <= 1.1 && i < m - 2) {
+        const nxtR = rads[i + 1];
+        if (nxtR >= 4.5 && hav(home, prev) >= 2.2) {
+          extraSpikes++;
+          badSet.add(i + 1);
         }
       }
     }
 
-    // 2. Phát hiện chạy ngược lại gần vị trí cũ (hoặc sát Phòng) rồi lại phóng đi tiếp
-    let revisits = 0;
-    for (let k = 1; k < m - 1; k++) {
+    // 3. Chống quay lại gần 1 điểm đã ghé TRONG CÙNG CHIỀU VỀ (không cấm đi trùng đường chiều đi A-B-C!)
+    let returnRevisits = 0;
+    for (let k = apexIdx + 2; k < m - 1; k++) {
       const cur = seqPts[k];
-      const nextDist = hav(cur, seqPts[k + 1]);
-      if (nextDist < 1.6) continue; // sắp về tới đích sát bên thì không tính là "rồi đi tiếp"
-      for (let j = 0; j <= k - 2; j++) {
-        const old = seqPts[j];
-        const closeKm = hav(old, cur);
-        if (closeKm <= 1.2) {
-          // Kiểm tra xem giữa j và k có thực sự đã đi xa ra khỏi old (> 2.4 km) không
+      if (hav(cur, seqPts[k + 1]) < 1.5) continue;
+      for (let j = apexIdx; j <= k - 2; j++) {
+        if (hav(seqPts[j], cur) <= 1.0) {
           let wentFar = 0;
-          for (let u = j + 1; u < k; u++) wentFar = Math.max(wentFar, hav(old, seqPts[u]));
-          if (wentFar >= 2.4) {
-            revisits++;
+          for (let u = j + 1; u < k; u++) wentFar = Math.max(wentFar, hav(seqPts[j], seqPts[u]));
+          if (wentFar >= 2.2) {
+            returnRevisits++;
             badSet.add(k);
             break;
           }
@@ -212,22 +252,12 @@
       }
     }
 
-    // 3. Phát hiện chặng đi thẳng cắt sát ngang điểm đã ghé trước đó sau khi đã rời xa
-    for (let e = 2; e < m - 1; e++) {
-      const a = seqPts[e], b = seqPts[e + 1];
-      if (hav(a, b) < 1.5) continue;
-      for (let j = 1; j <= e - 1; j++) {
-        const old = seqPts[j];
-        if (hav(old, a) >= 1.6 && hav(old, b) >= 1.6 && ptSegDistKm(old, a, b) <= 0.65) {
-          revisits++;
-          badSet.add(e + 1 < m - 1 ? e + 1 : e);
-          break;
-        }
-      }
-    }
-
     const angularSpan = angularSpanDeg(home, seqPts.slice(1, -1));
-    return {oscillations, revisits, apexIdx, maxRadius, angularSpan, badStopSeqIdxs: [...badSet]};
+    return {
+      outboundBacktracks, returnTowardApex, extraSpikes, returnRevisits,
+      branchUsed, branchSeqIdx, apexIdx, maxRadius, angularSpan,
+      badStopSeqIdxs: [...badSet]
+    };
   }
 
   const cache = new Map();
@@ -275,12 +305,14 @@
     return {coords: [[a.lat, a.lng], [b.lat, b.lng]], dur: hav(a, b) * 1500 / (28 / 3.6), dist: hav(a, b) * 1500, est: true};
   }
 
-  // Mô phỏng thứ tự: giờ mở cửa thật + 1 mạch đi thẳng xong về + chống quay lại gần điểm cũ + chống cắt chéo
   function simulate(order, stops, M, endIdx, startT, pts) {
     let t = startT, cur = 0, prev = -1, cost = 0, bad = 0, softBad = 0, wait = 0, backtracks = 0, totalDistKm = 0, sched = [];
     const edges = [];
     const seqPts = pts ? [pts[0], ...order.map(i => pts[i + 1]), pts[endIdx]] : null;
-    const geom = seqPts ? analyzeGeometry(seqPts) : {oscillations: 0, revisits: 0, apexIdx: -1, maxRadius: 0, angularSpan: 0, badStopSeqIdxs: []};
+    const geom = seqPts ? analyzeGeometry(seqPts) : {
+      outboundBacktracks: 0, returnTowardApex: 0, extraSpikes: 0, returnRevisits: 0,
+      branchUsed: false, branchSeqIdx: -1, apexIdx: -1, maxRadius: 0, angularSpan: 0, badStopSeqIdxs: []
+    };
 
     for (let step = 0; step < order.length; step++) {
       const i = order[step];
@@ -313,16 +345,19 @@
       if (arr > maxArr) {
         late = arr - maxArr;
         if (customAt || arr > op[1]) bad += late;
-        else softBad += late; // vẫn còn mở cửa thật, chỉ lệch nhẹ khung gợi ý
+        else softBad += late;
       }
       wait += waited;
 
       cost += distKm * 5.0 + (realSec / 60) * 2.0 + tm * 0.12;
       if (pts && prev >= 0) {
-        const curSeqIdx = step; // cur là seqPts[step]
-        const tp = turnPenalty(pts[prev], pts[cur], pts[nextIdx], curSeqIdx === geom.apexIdx);
+        const curSeqIdx = step;
+        const role = curSeqIdx === geom.apexIdx ? 'apex'
+          : (geom.branchUsed && curSeqIdx === geom.branchSeqIdx) ? 'branch'
+          : 'mid';
+        const tp = turnPenalty(pts[prev], pts[cur], pts[nextIdx], role);
         cost += tp;
-        if (tp >= 25) backtracks++;
+        if (tp >= 24) backtracks++;
       }
       if (openConflict) cost += 260;
 
@@ -341,20 +376,24 @@
     cost += backKm * 5.0 + (backSec / 60) * 2.0 + back * 0.12;
     if (pts && prev >= 0) {
       const curSeqIdx = order.length;
-      const tp = turnPenalty(pts[prev], pts[cur], pts[endIdx], curSeqIdx === geom.apexIdx);
+      const role = curSeqIdx === geom.apexIdx ? 'apex' : 'mid';
+      const tp = turnPenalty(pts[prev], pts[cur], pts[endIdx], role);
       cost += tp;
-      if (tp >= 25) backtracks++;
+      if (tp >= 24) backtracks++;
     }
     edges.push([cur, endIdx]);
 
+    // Chỉ phạt cắt chéo giữa 2 đoạn thuộc CÙNG chiều đi hoặc CÙNG chiều về
+    // (không phạt khi chiều về đi trùng hoặc bắt ngang nhẹ trên chính hành lang chiều đi A-B-C)
     let crossings = 0;
     if (pts) {
       const home = pts[0];
       for (let i = 0; i < edges.length; i++) {
         for (let j = i + 2; j < edges.length; j++) {
           if (i === 0 && j === edges.length - 1) continue;
+          const samePhase = (i < geom.apexIdx && j < geom.apexIdx) || (i >= geom.apexIdx && j >= geom.apexIdx);
+          if (!samePhase) continue; // cho phép chiều về chạy trùng / cắt ngang hành lang chiều đi
           const e1 = edges[i], e2 = edges[j];
-          // Bỏ qua giao cắt giả ngay khu trung tâm sát Phòng (< 1.6km) khi kết nối trục ra ngoại ô
           const e1Core = hav(home, pts[e1[0]]) < 1.6 && hav(home, pts[e1[1]]) < 1.6;
           const e2Core = hav(home, pts[e2[0]]) < 1.6 && hav(home, pts[e2[1]]) < 1.6;
           if ((i === 0 && e2Core) || (j === edges.length - 1 && e1Core)) continue;
@@ -366,21 +405,29 @@
       }
     }
 
-    // Phạt mạnh dao động tiến-lùi & chạy ngược lại gần vị trí cũ rồi đi tiếp
-    cost += geom.oscillations * 55 + geom.revisits * 70;
+    // Tổng hợp phạt hình học
+    const oscillations = geom.outboundBacktracks + geom.returnTowardApex + geom.extraSpikes;
+    const revisits = geom.returnRevisits;
+    cost += geom.outboundBacktracks * 65 + geom.returnTowardApex * 75 + geom.extraSpikes * 60 + geom.returnRevisits * 65;
+    if (geom.branchUsed) cost += 6; // ưu tiên nhẹ đường thẳng không rẽ nếu 2 phương án ngang nhau
 
     t = up15(t + back);
     const over = Math.max(0, t - 1380);
-    const grade = (geom.revisits > 0 || geom.oscillations > 0 || crossings > 0 || backtracks > 1)
+    const grade = (geom.outboundBacktracks > 0 || geom.returnTowardApex > 0 || geom.extraSpikes > 0 || geom.returnRevisits > 0 || crossings > 0 || backtracks > 1)
       ? 'zigzag'
-      : (backtracks === 1 || geom.angularSpan > 115) ? 'minor' : 'clean';
+      : (geom.branchUsed || backtracks === 1) ? 'branch' : 'clean';
 
     return {
       sched, back, end: t,
       cost: cost + wait * 0.08 + bad * 75 + softBad * 4 + over * 15,
       bad, over, crossings, backtracks,
-      oscillations: geom.oscillations,
-      revisits: geom.revisits,
+      oscillations,
+      revisits,
+      outboundBacktracks: geom.outboundBacktracks,
+      returnTowardApex: geom.returnTowardApex,
+      extraSpikes: geom.extraSpikes,
+      branchUsed: geom.branchUsed,
+      apexSeqIdx: geom.apexIdx,
       angularSpan: Math.round(geom.angularSpan),
       badStopSeqIdxs: geom.badStopSeqIdxs,
       totalDistKm: Math.round(totalDistKm * 10) / 10,
@@ -398,7 +445,14 @@
 
   function solve(stops, M, startT, auto, endIdx, pts) {
     const n = stops.length;
-    if (!n) return {sched: [], back: 0, end: startT, cost: 0, bad: 0, order: [], startT, grade: 'clean', crossings: 0, backtracks: 0, oscillations: 0, revisits: 0, angularSpan: 0, badStopSeqIdxs: [], totalDistKm: 0};
+    if (!n) {
+      return {
+        sched: [], back: 0, end: startT, cost: 0, bad: 0, order: [], startT,
+        grade: 'clean', crossings: 0, backtracks: 0, oscillations: 0, revisits: 0,
+        outboundBacktracks: 0, returnTowardApex: 0, extraSpikes: 0, branchUsed: false,
+        apexSeqIdx: -1, angularSpan: 0, badStopSeqIdxs: [], totalDistKm: 0
+      };
+    }
     let best = null;
     if (n <= 9) {
       permute(n, ord => {

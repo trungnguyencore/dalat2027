@@ -1270,6 +1270,7 @@ form.f{display:grid;gap:10px}
   border-radius:10px;padding:8px 12px;margin-bottom:10px;font-size:13px;font-weight:700;
 }
 .route-grade.clean{background:var(--ok-bg);color:var(--ok);border:1px solid var(--pine-bd)}
+.route-grade.branch{background:var(--aft-bg);color:var(--aft-ink);border:1px solid var(--aft-bd)}
 .route-grade.minor{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 
 .corridor-box{
