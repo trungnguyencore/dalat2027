@@ -170,12 +170,53 @@
     <div class="cost-head">
       <h2>Chi phí</h2>
       <div class="subtabs" role="tablist" aria-label="Chế độ xem chi phí">
-        <button type="button" role="tab" data-sub="budget" class="on">Budget</button>
-        <button type="button" role="tab" data-sub="chia-tien">Chia tiền</button>
+        <button type="button" role="tab" data-sub="excel" class="on">Bảng Excel</button>
+        <button type="button" role="tab" data-sub="budget">Dự trù</button>
       </div>
     </div>
 
-    <div id="sub-budget">
+    <div id="sub-excel">
+      <div class="xls-bar">
+        <button type="button" id="xls-add" class="pri sm">+ Thêm dòng</button>
+        <button type="button" id="xls-split-toggle" class="sm">Chia đều nhanh</button>
+        <button type="button" id="xls-preset" class="sm">Tạo mục cố định</button>
+        <button type="button" id="xls-export" class="sm">Xuất Excel (.csv)</button>
+      </div>
+      <form id="xls-split-form" class="card xls-split-form" hidden>
+        <div class="row">
+          <input type="text" id="xs-date" placeholder="Ngày (vd: 13/1)" style="width:8.5em">
+          <input type="text" id="xs-item" placeholder="Mục chi (vd: lẩu gà Tao Ngộ)" required style="flex:1 1 180px">
+          <input type="number" id="xs-amt" placeholder="Tổng (k)" min="1" required style="width:7.5em">
+        </div>
+        <div class="row">
+          <label for="xs-who" class="note" style="margin:0">Người trả:</label>
+          <select id="xs-who" aria-label="Người trả"></select>
+          <input type="text" id="xs-note" placeholder="Ghi chú" style="flex:1 1 150px">
+        </div>
+        <div class="mem" id="xs-for"></div>
+        <div class="row">
+          <button type="submit" class="pri sm">Thêm vào bảng</button>
+          <button type="button" id="xls-split-cancel" class="sm">Đóng</button>
+        </div>
+      </form>
+      <div class="card xls-card">
+        <div class="xls-wrap">
+          <table id="xls-table" class="xls-table" aria-label="Bảng chi phí kiểu Excel"></table>
+        </div>
+      </div>
+      <div class="two" style="margin-top:12px">
+        <div class="card">
+          <h3 class="card-h">Tổng từng người (k)</h3>
+          <div id="balances"></div>
+        </div>
+        <div class="card">
+          <h3 class="card-h">Cần chuyển khoản</h3>
+          <div id="settle"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="sub-budget" hidden>
       <div class="two">
         <div class="card">
           <div class="total" id="b-total">—</div>
@@ -190,29 +231,6 @@
         </div>
       </div>
       <div class="card bud" id="b-rows" style="margin-top:12px"></div>
-    </div>
-
-    <div id="sub-chia-tien" hidden>
-      <div class="two">
-        <div class="card">
-          <form class="f" id="addexp">
-            <div class="row">
-              <select id="ex-who" aria-label="Người trả"></select>
-              <input type="number" id="ex-amt" placeholder="Số tiền (k)" min="1" required style="width:9em">
-            </div>
-            <input type="text" id="ex-note" placeholder="Nội dung khoản chi">
-            <div class="mem" id="ex-for"></div>
-            <button class="pri" type="submit">Ghi khoản chi</button>
-          </form>
-          <div id="explist" style="margin-top:12px"></div>
-        </div>
-        <div class="card">
-          <h3 class="card-h">Số dư</h3>
-          <div id="balances"></div>
-          <h3 class="card-h" style="margin-top:16px">Cần chuyển</h3>
-          <div id="settle"></div>
-        </div>
-      </div>
     </div>
   </section>
 

@@ -69,16 +69,13 @@ data = {
  'center': {'lat': 11.9434, 'lng': 108.4372, 'name': 'Chợ Đà Lạt (tạm, khi chưa chốt chỗ ở)'},
  'places': out, 'checklist': src['checklist'], 'rain': src['rain'], 'seeding': src['seeding'],
  'plan': {
-  'd1': {'start': 'bus', 'startT': 180, 'stops': [
-     {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'an-banhcan', 'w': 'breakfast'}, {'id': 'cf-lululola', 'w': 'day'},
-     {'id': 'an-nembahung', 'w': 'lunch'}, {'id': 'cf-gocctung', 'w': 'sunset'},
-     {'id': 'an-taongo', 'w': 'dinner'}, {'id': 'nh-chodem', 'w': 'night'}]},
+  'd1': {'start': 'home', 'startT': 180, 'stops': [
+     {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'an-banhcan', 'w': 'breakfast'},
+     {'id': 'cf-gocctung', 'w': 'sunset'}, {'id': 'an-taongo', 'w': 'dinner'}]},
   'd2': {'start': 'home', 'startT': 480, 'stops': [
-     {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-hxh', 'w': 'day'}, {'id': 'ci-lamvien', 'w': 'day'},
-     {'id': 'cf-thanhthoi', 'w': 'day'}, {'id': 'ci-cogiang', 'w': 'day'}, {'id': 'nh-laude', 'w': 'dinner'}, {'id': 'nh-oc1c', 'w': 'night'}]},
+     {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'nh-laude', 'w': 'dinner'}]},
   'd3': {'start': 'home', 'startT': 480, 'stops': [
-     {'id': 'an-xiumai', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'}, {'id': 'cf-wildernest', 'w': 'day'},
-     {'id': 'an-ganuong', 'w': 'lunch'}, {'id': 'cf-chiecla', 'w': 'sunset'}, {'id': 'an-lau668', 'w': 'dinner'}]},
+     {'id': 'an-xiumai', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'}]},
  }}
 ids = {p['id'] for p in out}
 for d in data['plan'].values():

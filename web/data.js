@@ -1053,7 +1053,7 @@ window.DATA = {
  ],
  "plan": {
   "d1": {
-   "start": "bus",
+   "start": "home",
    "startT": 180,
    "stops": [
     {
@@ -1065,24 +1065,12 @@ window.DATA = {
      "w": "breakfast"
     },
     {
-     "id": "cf-lululola",
-     "w": "day"
-    },
-    {
-     "id": "an-nembahung",
-     "w": "lunch"
-    },
-    {
      "id": "cf-gocctung",
      "w": "sunset"
     },
     {
      "id": "an-taongo",
      "w": "dinner"
-    },
-    {
-     "id": "nh-chodem",
-     "w": "night"
     }
    ]
   },
@@ -1095,28 +1083,8 @@ window.DATA = {
      "w": "breakfast"
     },
     {
-     "id": "ci-hxh",
-     "w": "day"
-    },
-    {
-     "id": "ci-lamvien",
-     "w": "day"
-    },
-    {
-     "id": "cf-thanhthoi",
-     "w": "day"
-    },
-    {
-     "id": "ci-cogiang",
-     "w": "day"
-    },
-    {
      "id": "nh-laude",
      "w": "dinner"
-    },
-    {
-     "id": "nh-oc1c",
-     "w": "night"
     }
    ]
   },
@@ -1131,22 +1099,6 @@ window.DATA = {
     {
      "id": "ci-tuyenlam",
      "w": "day"
-    },
-    {
-     "id": "cf-wildernest",
-     "w": "day"
-    },
-    {
-     "id": "an-ganuong",
-     "w": "lunch"
-    },
-    {
-     "id": "cf-chiecla",
-     "w": "sunset"
-    },
-    {
-     "id": "an-lau668",
-     "w": "dinner"
     }
    ]
   }

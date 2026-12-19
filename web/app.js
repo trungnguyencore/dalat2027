@@ -35,7 +35,7 @@ const SESSIONS = {
 const sessionOf = min => min < 690 ? 'morn' : min < 1050 ? 'aft' : 'eve';
 
 // ---------- state ----------
-let S = {avail: {}, votes: {}, places: {}, check: {}, exp: {}, cfg: {}, plan: {}, pos: {}};
+let S = {avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {}};
 let me = lsGet('dl27-me', '');
 let passcode = lsGet('dl27-passcode', '');
 let authed = false;
@@ -43,7 +43,7 @@ let gatePick = me || '';
 let filt = lsGet('dl27-filter', 'all');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
-let curCostSub = lsGet('dl27-cost-sub', 'budget');
+let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
 let wxData = null;
 let ready = false;
 let toastTimer = 0;
@@ -141,7 +141,8 @@ async function computeDay(dk) {
   const sig = sigOf(dk, H);
   if (dayCache[dk]?.sig === sig) return dayCache[dk].res;
   const stops = pl.stops.map(s => P[s.id] ? {...P[s.id], w: effW(s, dk), key: s.id, at: s.at, stay: s.stay} : null).filter(Boolean);
-  const startPt = pl.start === 'bus' ? {...D.bus, name: D.bus.name} : H;
+  // Start và End đều là Phòng / Chỗ ở để tạo vòng khép kín
+  const startPt = H;
   const pts = [startPt, ...stops, H];
   const M = await R.matrix(pts);
   const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1, pts);
@@ -430,7 +431,7 @@ function drawMap(res) {
     const last = i === res.seq.length - 1, first = i === 0;
     const isHl = (i - 1) === hlIdx && !first && !last;
     const m = L.marker([p.lat, p.lng], {
-      icon: pin(first ? 'B' : last ? 'H' : String(i), (last || (first && res.pl.start !== 'bus') ? 'h ' : '') + (p.approx ? 'ap ' : '') + (isHl ? 'active' : '')),
+      icon: pin((first || last) ? 'H' : String(i), ((first || last) ? 'h ' : '') + (p.approx ? 'ap ' : '') + (isHl ? 'active' : '')),
       zIndexOffset: isHl ? 900 : last ? 500 : 0
     });
     m.bindTooltip(p.name + (p.approx ? ' (vị trí gần đúng)' : ''));
@@ -613,7 +614,52 @@ function fillAltPanel(panel, dk, pi, sid, showAll) {
   panel.hidden = false;
 }
 
-// ---------- vẽ lộ trình (chia 3 buổi) ----------
+function defaultWindowForSession(sk, dk, place) {
+  if (sk === 'morn') {
+    if (place?.cat === 'may' && dk === 'd1') return 'dawn';
+    if (place?.cat === 'may') return 'early';
+    return 'breakfast';
+  }
+  if (sk === 'aft') {
+    if (place?.w === 'sunset') return 'sunset';
+    if (place?.cat === 'an') return 'lunch';
+    return 'day';
+  }
+  return place?.cat === 'nhau' ? 'night' : 'dinner';
+}
+
+function renderSessionListHtml(dk, sk, filterText) {
+  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
+  const qn = norm(String(filterText || '').trim());
+  const allCands = allPlaces().filter(p => p.cat !== 'o' && !used.has(p.id)).map(p => {
+    const op = R.parseOpenWindow(p.open);
+    const fits = sk === 'morn' ? op[0] < 690 : sk === 'aft' ? (op[0] < 1050 && op[1] > 690) : op[1] >= 1050;
+    const catMatch = (sk === 'morn' && (p.cat === 'may' || p.cat === 'an' || p.cat === 'cafe'))
+      || (sk === 'aft' && (p.cat === 'checkin' || p.cat === 'cafe' || p.cat === 'an'))
+      || (sk === 'eve' && (p.cat === 'an' || p.cat === 'nhau' || p.cat === 'cafe'));
+    const score = (fits ? 0 : 100) + (catMatch ? 0 : 20) - votesFor(p.id).net * 2 - (p.trust || 1);
+    return {p, fits, score};
+  }).sort((a, b) => a.score - b.score);
+  const filtered = qn ? allCands.filter(it => norm(it.p.name + ' ' + (D.zones[it.p.zone] || '') + ' ' + (CATS[it.p.cat] || '')).includes(qn)) : allCands;
+  const shown = qn ? filtered : filtered.slice(0, 6);
+  if (!shown.length) return '<span class="note">Không tìm thấy quán chưa dùng.</span>';
+  return `<div class="alt-list">${shown.map(it => altRowHtml(it.fits ? SESSIONS[sk].short : 'Khác giờ', it.fits ? 'near' : 'closed-warn', it,
+    `<button type="button" class="sm pri" data-spick="${esc(dk)}|${sk}|${esc(it.p.id)}">Thêm</button>`
+  )).join('')}</div>`;
+}
+
+function openSessionPicker(panel, dk, sk) {
+  if (!panel) return;
+  panel._newPt = null;
+  panel.innerHTML = `<div class="alt-head"><span>Thêm vào ${SESSIONS[sk].label}</span><button type="button" data-sclose="${esc(dk)}-${sk}" aria-label="Đóng">×</button></div>`
+    + `<input type="search" class="alt-search" data-sq="${esc(dk)}|${sk}" placeholder="Tìm nhanh quán có sẵn…">`
+    + `<button type="button" class="sm alt-new-btn" data-snew="${esc(dk)}|${sk}">+ Thêm vị trí mới bằng link Maps</button>`
+    + `<div class="alt-new-wrap" hidden></div>`
+    + `<div class="alt-body">${renderSessionListHtml(dk, sk, '')}</div>`;
+  panel.hidden = false;
+}
+
+// ---------- vẽ lộ trình (luôn đủ 3 buổi kèm 3 nút +, Start/End = Phòng) ----------
 async function renderDay() {
   const my = ++dayToken;
   $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
@@ -623,54 +669,59 @@ async function renderDay() {
   if (my !== dayToken) return;
   curRes = res;
   const {pl, stops, best, seq, legs, H} = res, di = DAYS.indexOf(curDay);
-  const km = legs.reduce((a, l) => a + l.dist, 0) / 1000, trav = best.sched.reduce((a, s) => a + s.travel, 0) + best.back;
 
-  const sessCounts = {morn: 0, aft: 0, eve: 0};
-  best.sched.forEach(s => sessCounts[sessionOf(s.arr)]++);
-  const activeSessions = ['morn', 'aft', 'eve'].filter(sk => sessCounts[sk] > 0);
+  const bySess = {morn: [], aft: [], eve: []};
+  best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
 
-  let h = '';
-  if (activeSessions.length) {
-    h += `<div class="sess-pills">${activeSessions.map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${sessCounts[sk]})</span></button>`).join('')}</div>`;
+  let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
+
+  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Rời ${esc(H.name)}</span></h4>
+    <div class="sub">${di === 0 ? 'Đi sớm săn mây 4–7h' : 'Bắt đầu ngày'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
+
+  for (const sk of ['morn', 'aft', 'eve']) {
+    const items = bySess[sk];
+    h += `<div class="session-head ${sk}" id="sess-${sk}">
+      <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
+      <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm</button></span>
+    </div>
+    <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
+
+    if (!items.length) {
+      h += `<div class="sess-empty">Chưa có điểm — bấm + Thêm nếu muốn đi.</div>`;
+      continue;
+    }
+
+    for (const {s, idx} of items) {
+      const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
+      const curStay = s.stay || R.STAY[st.cat] || 60;
+      const stayOpts = [30, 45, 60, 90, 120, 180];
+      if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+      stayOpts.sort((a, b) => a - b);
+      h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+      h += `<div class="node"><div class="tm">
+          <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
+          <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
+          ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
+        </div>
+        <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
+        <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+        ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
+        ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
+        <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+          <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
+          <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
+          <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
+        <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+    }
   }
 
-  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span><span>${pl.start === 'bus' ? 'Rời ' + esc(D.bus.name) : 'Rời ' + esc(H.name)}</span></h4>
-    <div class="sub">${pl.start === 'bus' ? 'Xuống xe 2–3h → săn mây 4–7h · 14:00 nhận phòng' : pl.startT == null ? 'Tự tính giờ đi theo điểm đầu' : 'Xuất phát cố định'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
-
-  let lastSess = '';
-  best.sched.forEach((s, idx) => {
-    const sk = sessionOf(s.arr);
-    if (sk !== lastSess) {
-      lastSess = sk;
-      h += `<div class="session-head ${sk}" id="sess-${sk}"><span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span><span class="s-meta">${sessCounts[sk]} điểm · ${SESSIONS[sk].range}</span></div>`;
-    }
-    const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
-    const curStay = s.stay || R.STAY[st.cat] || 60;
-    const stayOpts = [30, 45, 60, 90, 120, 180];
-    if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
-    stayOpts.sort((a, b) => a - b);
-    h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
-    h += `<div class="node"><div class="tm">
-        <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
-        <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
-        ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
-      </div>
-      <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
-      <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
-      ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
-      ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
-      <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
-        <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
-        <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
-        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
-      <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
-  });
   const lastL = legs[legs.length - 1];
-  h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL.dist / 1000).toFixed(1)} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(seq[seq.length - 2], H))}">Chỉ đường</a></div></div>
-    <div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
-  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
-  const cand = allPlaces().filter(p => p.cat !== 'o' && !used.has(p.id)).sort((a, b) => votesFor(b.id).net - votesFor(a.id).net);
-  h += `<div class="addrow"><select id="add-sel" aria-label="Điểm muốn thêm"><option value="">Thêm điểm vào ngày này…</option>${cand.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${votesFor(p.id).net >= 0 ? '+' : ''}${votesFor(p.id).net})</option>`).join('')}</select><button type="button" id="add-btn" class="pri">Thêm</button></div>`;
+  const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
+  if (best.sched.length) {
+    h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">Chỉ đường</a></div></div>`;
+  }
+  h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
+
   $('daylist').innerHTML = h;
   $('b-all').href = allUrl(res);
   drawMap(res);
@@ -760,26 +811,129 @@ function renderBudget() {
   $('b-rows').innerHTML = b.items.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b>${k(v)}</b></div>`).join('');
   const H = homePoint(); $('stay-now').textContent = H.temp ? 'Chưa chốt' : H.name;
 }
-function renderSplit() {
-  const ms = members(), whoSel = $('ex-who'), keep = whoSel.value;
-  whoSel.innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-  whoSel.value = (whoSel.dataset.touched && keep) || me || ms[0].id;
-  const fb = $('ex-for'); if (fb.children.length !== ms.length) fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
-  const ex = Object.entries(S.exp).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
-  $('explist').innerHTML = ex.map(([id, e]) => `<div class="exp"><div><b>${esc(mname(e.who))}</b> trả ${k(Number(e.amt) || 0)}${e.note ? ' · ' + esc(e.note) : ''}<div class="note">Chia ${Array.isArray(e.for) ? e.for.length : 0} người</div></div><span></span><button type="button" class="sm" data-delexp="${esc(id)}">Xoá</button></div>`).join('') || '<p class="note">Chưa có khoản nào.</p>';
-  const bal = {}; ms.forEach(m => bal[m.id] = 0);
-  for (const [, e] of ex) {
-    const amt = Number(e.amt) || 0, f = (Array.isArray(e.for) ? e.for : []).filter(i => i in bal);
-    if (!f.length || !(e.who in bal)) continue; bal[e.who] += amt; f.forEach(i => bal[i] -= amt / f.length);
+function fmtSheetNum(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v === 0) return '';
+  return Number.isInteger(v) ? String(v) : v.toFixed(1);
+}
+function sheetRowsSorted() {
+  return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+}
+function computeSheetTotals(ms, rows) {
+  const bal = {};
+  ms.forEach(m => bal[m.id] = 0);
+  let grand = 0;
+  for (const [, r] of rows) {
+    const vals = r.vals || {};
+    for (const m of ms) {
+      const v = Number(vals[m.id]) || 0;
+      bal[m.id] += v;
+      grand += v;
+    }
   }
+  return {bal, grand};
+}
+function renderSheetSummary(ms, bal) {
   const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
-  $('balances').innerHTML = ms.map(m => { const v = bal[m.id]; return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${v >= 0 ? 'var(--ok)' : 'var(--err)'}"></i></div><b class="${v >= 0 ? 'ok' : 'over'}" style="text-align:right">${v >= 0 ? '+' : ''}${k(v)}</b></div>`; }).join('');
+  $('balances').innerHTML = ms.map(m => {
+    const v = bal[m.id];
+    const cls = v > 0.4 ? 'ok' : v < -0.4 ? 'over' : '';
+    const barColor = v >= 0 ? 'var(--ok)' : 'var(--err)';
+    return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><b class="${cls}" style="text-align:right">${v > 0 ? '+' : ''}${k(v)}</b></div>`;
+  }).join('');
   const pos = [], neg = [];
-  for (const [id, v] of Object.entries(bal)) { if (v > .5) pos.push([id, v]); else if (v < -.5) neg.push([id, -v]); }
+  for (const [id, v] of Object.entries(bal)) { if (v > 0.5) pos.push([id, v]); else if (v < -0.5) neg.push([id, -v]); }
   pos.sort((a, b) => b[1] - a[1]); neg.sort((a, b) => b[1] - a[1]);
   const tx = []; let i = 0, j = 0;
-  while (i < neg.length && j < pos.length) { const a = Math.min(neg[i][1], pos[j][1]); tx.push([neg[i][0], pos[j][0], a]); neg[i][1] -= a; pos[j][1] -= a; if (neg[i][1] < .5) i++; if (pos[j][1] < .5) j++; }
+  while (i < neg.length && j < pos.length) {
+    const a = Math.min(neg[i][1], pos[j][1]);
+    tx.push([neg[i][0], pos[j][0], a]);
+    neg[i][1] -= a; pos[j][1] -= a;
+    if (neg[i][1] < 0.5) i++;
+    if (pos[j][1] < 0.5) j++;
+  }
   $('settle').innerHTML = tx.map(([a, b, v]) => `<div class="exp"><div><b>${esc(mname(a))}</b> chuyển <b>${esc(mname(b))}</b></div><span></span><b>${k(v)}</b></div>`).join('') || '<p class="note">Đã cân bằng.</p>';
+}
+function renderExcel() {
+  const table = $('xls-table');
+  if (!table) return;
+  const ms = members();
+  const whoSel = $('xs-who');
+  if (whoSel) {
+    const keep = whoSel.value;
+    whoSel.innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+    whoSel.value = keep || me || ms[0].id;
+  }
+  const fb = $('xs-for');
+  if (fb && fb.children.length !== ms.length) {
+    fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
+  }
+
+  const rows = sheetRowsSorted();
+  const {bal, grand} = computeSheetTotals(ms, rows);
+  const thead = `<thead><tr>
+    <th class="left">Ngày</th>
+    <th class="left">Mục chi</th>
+    ${ms.map(m => `<th>${esc(m.name)}</th>`).join('')}
+    <th>Tổng</th>
+    <th class="left">Ghi chú</th>
+    <th></th>
+  </tr></thead>`;
+
+  const tbody = rows.length
+    ? `<tbody>${rows.map(([id, r]) => {
+        const vals = r.vals || {};
+        let rowSum = 0;
+        const mCells = ms.map(m => {
+          const v = Number(vals[m.id]) || 0;
+          rowSum += v;
+          const cls = v > 0 ? ' pos' : v < 0 ? ' neg' : '';
+          return `<td class="c-mem"><input type="number" step="any" class="xls-cell xls-num${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)}"></td>`;
+        }).join('');
+        return `<tr data-xrow="${esc(id)}">
+          <td class="c-date"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="13/1" aria-label="Ngày"></td>
+          <td class="c-item"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" placeholder="Tên khoản chi" aria-label="Mục chi"></td>
+          ${mCells}
+          <td class="c-sum">${Math.round(rowSum).toLocaleString('vi-VN')}</td>
+          <td class="c-note"><input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" placeholder="Ghi chú" aria-label="Ghi chú"></td>
+          <td class="c-del"><button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá dòng">×</button></td>
+        </tr>`;
+      }).join('')}</tbody>`
+    : `<tbody><tr><td colspan="${ms.length + 5}" style="padding:14px;text-align:center;color:var(--mute)">Chưa có dòng nào — bấm <b>+ Thêm dòng</b>, <b>Chia đều nhanh</b> hoặc <b>Tạo mục cố định</b>. Ghi dương (+) người trả trước, âm (-) phần phải đóng.</td></tr></tbody>`;
+
+  const tfoot = `<tfoot><tr>
+    <td colspan="2">TỔNG CỘNG (k)</td>
+    ${ms.map(m => {
+      const v = bal[m.id];
+      const cls = v > 0.4 ? 'pos' : v < -0.4 ? 'neg' : '';
+      return `<td class="num ${cls}">${v > 0 ? '+' : ''}${Math.round(v).toLocaleString('vi-VN')}</td>`;
+    }).join('')}
+    <td class="num">${Math.round(grand).toLocaleString('vi-VN')}</td>
+    <td colspan="2"></td>
+  </tr></tfoot>`;
+
+  table.innerHTML = thead + tbody + tfoot;
+  renderSheetSummary(ms, bal);
+}
+function exportExcelCsv() {
+  const ms = members(), rows = sheetRowsSorted();
+  const {bal, grand} = computeSheetTotals(ms, rows);
+  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const lines = [['Ngày', 'Mục chi', ...ms.map(m => m.name), 'Tổng (k)', 'Ghi chú'].map(q).join(',')];
+  for (const [, r] of rows) {
+    const vals = r.vals || {};
+    let sum = 0;
+    const nums = ms.map(m => { const v = Number(vals[m.id]) || 0; sum += v; return Math.round(v * 10) / 10; });
+    lines.push([r.date || '', r.item || '', ...nums, Math.round(sum * 10) / 10, r.note || ''].map(q).join(','));
+  }
+  lines.push(['', 'TỔNG CỘNG', ...ms.map(m => Math.round(bal[m.id] * 10) / 10), Math.round(grand * 10) / 10, ''].map(q).join(','));
+  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'dalat2027-chiphi.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(url);
+  toast('Đã xuất file dalat2027-chiphi.csv', 'ok');
 }
 function renderChecks() {
   const groups = {}; for (const c of D.checklist) (groups[c.g] ||= []).push(c);
@@ -801,10 +955,10 @@ function showGateErr(msg) {
   el.hidden = !msg;
 }
 function setCostSub(sub) {
-  curCostSub = (sub === 'chia-tien') ? 'chia-tien' : 'budget';
+  curCostSub = (sub === 'budget') ? 'budget' : 'excel';
   lsSet('dl27-cost-sub', curCostSub);
+  $('sub-excel').hidden = curCostSub !== 'excel';
   $('sub-budget').hidden = curCostSub !== 'budget';
-  $('sub-chia-tien').hidden = curCostSub !== 'chia-tien';
   document.querySelectorAll('.subtabs [data-sub]').forEach(b => {
     b.classList.toggle('on', b.dataset.sub === curCostSub);
     b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
@@ -813,6 +967,7 @@ function setCostSub(sub) {
 function renderCommon() {
   const ae = document.activeElement;
   const typingFix = ae && ae.id && ae.id.startsWith('fix-');
+  const typingSheet = ae && ae.closest && ae.closest('#xls-table');
   const keepId = ae?.id || '';
   const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
   renderHead();
@@ -820,7 +975,7 @@ function renderCommon() {
   renderAvail();
   if (!typingFix) renderPlaces();
   renderBudget();
-  renderSplit();
+  if (!typingSheet) renderExcel();
   renderChecks();
   setCostSub(curCostSub);
   if (keepId && $(keepId) && keepId !== 'add-sel' && $(keepId) !== document.activeElement) {
@@ -880,7 +1035,7 @@ async function startStore(authRes) {
     SUPABASE_ANON_KEY: authRes.supabaseAnonKey || c.SUPABASE_ANON_KEY || '',
     GROUP_PASSCODE: authRes.passcode || passcode
   }, st => {
-    S = Object.assign({avail: {}, votes: {}, places: {}, check: {}, exp: {}, cfg: {}, plan: {}, pos: {}}, st);
+    S = Object.assign({avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {}}, st);
     ready = true;
     renderAll();
   }, setSyncStatus);
@@ -891,7 +1046,7 @@ const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi', 'lich-ranh', 'checklist'];
 function route() {
   let h = location.hash.slice(1);
   if (h === 'budget' || h === 'chia-tien') {
-    setCostSub(h);
+    setCostSub(h === 'budget' ? 'budget' : 'excel');
     h = 'chi-phi';
   }
   const r = ROUTES.includes(h) ? h : 'lo-trinh';
@@ -971,10 +1126,18 @@ $('b-speed').addEventListener('click', () => {
 
 document.addEventListener('input', e => {
   const qEl = e.target.closest('[data-altq]');
-  if (!qEl) return;
-  const [dk, pi, sid] = qEl.dataset.altq.split('|');
-  const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
-  if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
+  if (qEl) {
+    const [dk, pi, sid] = qEl.dataset.altq.split('|');
+    const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
+    if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
+    return;
+  }
+  const sqEl = e.target.closest('[data-sq]');
+  if (sqEl) {
+    const [dk, sk] = sqEl.dataset.sq.split('|');
+    const body = sqEl.closest('.alt-panel')?.querySelector('.alt-body');
+    if (body) body.innerHTML = renderSessionListHtml(dk, sk, sqEl.value);
+  }
 });
 
 $('place-search').addEventListener('input', e => {
@@ -995,6 +1158,116 @@ document.addEventListener('click', async e => {
   if (!t) {
     const stopCard = e.target.closest('.stop[data-hl]');
     if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+    return;
+  }
+  if (t.dataset.sadd) {
+    const [dk, sk] = t.dataset.sadd.split('|');
+    const panel = $(`sadd-${dk}-${sk}`);
+    if (!panel) return;
+    if (!panel.hidden) { panel.hidden = true; return; }
+    openSessionPicker(panel, dk, sk);
+    return;
+  }
+  if (t.dataset.sclose) {
+    const panel = $(`sadd-${t.dataset.sclose}`);
+    if (panel) panel.hidden = true;
+    return;
+  }
+  if (t.dataset.spick) {
+    if (!needMe()) return;
+    const [dk, sk, pid] = t.dataset.spick.split('|');
+    const pl = planOf(dk);
+    if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
+    const p = pmap()[pid]; if (!p) return;
+    const w = defaultWindowForSession(sk, dk, p);
+    delete dayCache[dk];
+    const ok = await savePlan(dk, pl.stops.concat([{id: pid, w}]));
+    if (ok) toast(`Đã thêm "${p.name}" vào ${SESSIONS[sk].label}`, 'ok');
+    return;
+  }
+  if (t.dataset.snew) {
+    const [dk, sk] = t.dataset.snew.split('|');
+    const panel = $(`sadd-${dk}-${sk}`);
+    const wrap = panel?.querySelector('.alt-new-wrap');
+    if (!wrap) return;
+    if (!wrap.hidden) { wrap.hidden = true; return; }
+    wrap.innerHTML = `
+      <div class="alt-new-row">
+        <input type="text" class="an-link" placeholder="Dán link Google Maps">
+        <button type="button" class="sm" data-anfetch>Đọc</button>
+      </div>
+      <p class="alt-new-status">Lấy toạ độ từ link Google Maps trước khi lưu.</p>
+      <input type="text" class="an-name" placeholder="Tên quán mới">
+      <div class="alt-new-row">
+        <select class="an-cat" aria-label="Loại quán">${Object.entries(CATS).filter(([id]) => id !== 'o').map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('')}</select>
+        <input type="number" class="an-price" placeholder="Giá/người (k)" min="0">
+      </div>
+      <button type="button" class="sm pri" data-snewsave="${esc(dk)}|${sk}">Lưu & thêm vào buổi</button>`;
+    wrap.hidden = false;
+    return;
+  }
+  if (t.dataset.snewsave) {
+    if (!needMe()) return;
+    const [dk, sk] = t.dataset.snewsave.split('|');
+    const panel = t.closest('.alt-panel');
+    const stEl = panel?.querySelector('.alt-new-status');
+    const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
+    if (!panel._newPt && linkVal) {
+      try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
+    }
+    if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps rồi bấm Đọc.'; return; }
+    const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
+    if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
+    const cat = panel.querySelector('.an-cat')?.value || 'cafe';
+    const price = Number(panel.querySelector('.an-price')?.value) || 0;
+    const pid = 'p' + Date.now().toString(36);
+    const okAdd = await put('places', pid, {
+      name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
+      link: okUrl(panel._newPt.url) ? panel._newPt.url.slice(0, 500) : '', note: '', by: me
+    });
+    if (!okAdd) return;
+    const pl = planOf(dk);
+    if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
+    const w = defaultWindowForSession(sk, dk, {cat});
+    delete dayCache[dk];
+    await savePlan(dk, pl.stops.concat([{id: 'u-' + pid, w}]));
+    toast(`Đã thêm "${name}" vào ${SESSIONS[sk].label}`, 'ok');
+    return;
+  }
+  if (t.id === 'xls-add') {
+    if (!needMe()) return;
+    const id = 'r' + Date.now().toString(36);
+    await put('sheet', id, {date: '', item: '', vals: {}, note: '', at: Date.now()});
+    return;
+  }
+  if (t.id === 'xls-split-toggle') {
+    $('xls-split-form').hidden = !$('xls-split-form').hidden;
+    return;
+  }
+  if (t.id === 'xls-split-cancel') {
+    $('xls-split-form').hidden = true;
+    return;
+  }
+  if (t.id === 'xls-preset') {
+    if (!needMe()) return;
+    const baseAt = Date.now();
+    const presets = [
+      {date: '12/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, note: '580k/người'},
+      {date: '13/1', item: 'Chỗ ở 2 đêm', vals: {}, note: 'Trần 400k/người'},
+      {date: '13/1', item: 'Thuê 3 xe máy (3 ngày)', vals: {}, note: '150k/xe/ngày'},
+      {date: '13/1', item: 'Xăng xe', vals: {}, note: '150k/xe'}
+    ];
+    for (let i = 0; i < presets.length; i++) {
+      await put('sheet', 'r' + (baseAt + i).toString(36), {...presets[i], at: baseAt + i});
+    }
+    toast('Đã thêm 4 mục cố định vào bảng', 'ok');
+    return;
+  }
+  if (t.id === 'xls-export') { exportExcelCsv(); return; }
+  if (t.dataset.xdel) {
+    if (!needMe()) return;
+    const ok = await del('sheet', t.dataset.xdel);
+    if (ok) toast('Đã xoá dòng', 'ok');
     return;
   }
   if (t.dataset.tclear) {
@@ -1241,6 +1514,21 @@ document.addEventListener('click', async e => {
 let np = null, searchRes = [];
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.xid && t.dataset.xcol) {
+    if (!needMe()) return;
+    const id = t.dataset.xid, col = t.dataset.xcol;
+    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}} : {date: '', item: '', vals: {}, note: '', at: Date.now()};
+    if (col.startsWith('m:')) {
+      const mid = col.slice(2);
+      const raw = t.value.trim();
+      if (raw === '' || Number(raw) === 0) delete cur.vals[mid];
+      else cur.vals[mid] = Number(raw);
+    } else {
+      cur[col] = t.value.trim().slice(0, 120);
+    }
+    await put('sheet', id, cur);
+    return;
+  }
   if (t.dataset.startt) {
     if (!needMe()) return;
     const dk = t.dataset.startt, m = fromHHMM(t.value);
@@ -1291,13 +1579,30 @@ $('addplace').addEventListener('submit', async e => {
     toast('Đã thêm địa điểm mới', 'ok');
   }
 });
-$('addexp').addEventListener('submit', async e => {
+$('xls-split-form').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
-  const amt = Number($('ex-amt').value); if (!(amt > 0)) return;
-  const f = [...$('ex-for').querySelectorAll('input:checked')].map(x => x.value);
-  if (!f.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
-  const ok = await put('exp', 'e' + Date.now().toString(36), {who: $('ex-who').value, amt, note: $('ex-note').value.trim().slice(0, 120), for: f, at: Date.now(), by: me});
-  if (ok) { $('ex-amt').value = ''; $('ex-note').value = ''; toast('Đã ghi khoản chi', 'ok'); }
+  const amt = Number($('xs-amt').value); if (!(amt > 0)) return;
+  const payer = $('xs-who').value;
+  const forIds = [...$('xs-for').querySelectorAll('input:checked')].map(x => x.value);
+  if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
+  const share = amt / forIds.length;
+  const vals = {};
+  for (const m of members()) {
+    const net = (m.id === payer ? amt : 0) - (forIds.includes(m.id) ? share : 0);
+    if (Math.abs(net) >= 0.05) vals[m.id] = Math.round(net * 10) / 10;
+  }
+  const ok = await put('sheet', 'r' + Date.now().toString(36), {
+    date: $('xs-date').value.trim().slice(0, 16),
+    item: $('xs-item').value.trim().slice(0, 80),
+    vals,
+    note: ($('xs-note').value.trim() || `${mname(payer)} trả ${k(amt)} chia ${forIds.length}`).slice(0, 120),
+    at: Date.now()
+  });
+  if (ok) {
+    e.target.reset();
+    e.target.hidden = true;
+    toast('Đã thêm vào bảng Excel', 'ok');
+  }
 });
 
 // ---------- khởi động ----------
