@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=18">
+  <link rel="stylesheet" href="styles.css?v=19">
 </head>
 
 <body>
@@ -157,7 +157,15 @@
             </svg>
             <span id="map-toggle-lbl">Xem bản đồ</span>
           </button>
-          <button id="b-build-route-mob" class="sm pri" type="button">Tạo đường đi</button>
+          <button id="b-build-route-mob" class="sm pri" type="button">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="6" cy="19" r="3" />
+              <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+              <circle cx="18" cy="5" r="3" />
+            </svg>
+            <span id="build-route-mob-lbl">Tạo đường đi</span>
+          </button>
         </div>
       </div>
       <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
@@ -181,7 +189,15 @@
               <span id="sim-now" class="sim-now">Đang hiện các địa điểm — bấm Tạo đường đi hợp lí</span>
             </div>
             <div class="map-actions">
-              <button id="b-build-route" class="pri sm" type="button">Tạo đường đi hợp lí</button>
+              <button id="b-build-route" class="pri sm" type="button">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="6" cy="19" r="3" />
+                  <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+                  <circle cx="18" cy="5" r="3" />
+                </svg>
+                <span id="build-route-lbl">Tạo đường đi hợp lí</span>
+              </button>
               <button id="b-me" class="sm" type="button">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -443,11 +459,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=18"></script>
-  <script src="data.js?v=18"></script>
-  <script src="route.js?v=18"></script>
-  <script src="store.js?v=18"></script>
-  <script src="app.js?v=18"></script>
+  <script src="config.js?v=19"></script>
+  <script src="data.js?v=19"></script>
+  <script src="route.js?v=19"></script>
+  <script src="store.js?v=19"></script>
+  <script src="app.js?v=19"></script>
 </body>
 
 </html>

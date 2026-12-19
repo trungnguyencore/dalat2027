@@ -516,14 +516,16 @@ function syncMapButtons() {
   }
 
   const buildBtn = $('b-build-route');
+  const buildLbl = $('build-route-lbl');
   if (buildBtn && !buildBtn.disabled) {
-    buildBtn.textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
+    (buildLbl || buildBtn).textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
     buildBtn.classList.toggle('pri', !built);
     buildBtn.classList.toggle('swap-trigger', built);
   }
   const buildMob = $('b-build-route-mob');
+  const buildMobLbl = $('build-route-mob-lbl');
   if (buildMob && !buildMob.disabled) {
-    buildMob.textContent = built ? 'Tính lại đường' : 'Tạo đường đi';
+    (buildMobLbl || buildMob).textContent = built ? 'Tính lại đường' : 'Tạo đường đi';
     buildMob.classList.toggle('pri', !built);
     buildMob.classList.toggle('swap-trigger', built);
   }
@@ -634,15 +636,18 @@ function drawPinsOnly(dk) {
 }
 
 async function buildRouteNow() {
-  const btns = [$('b-build-route'), $('b-build-route-mob')].filter(Boolean);
-  btns.forEach(b => { b.disabled = true; b.textContent = 'Đang tính…'; });
+  const pairs = [
+    [$('b-build-route'), $('build-route-lbl')],
+    [$('b-build-route-mob'), $('build-route-mob-lbl')]
+  ].filter(([b]) => b);
+  pairs.forEach(([b, l]) => { b.disabled = true; (l || b).textContent = 'Đang tính…'; });
   const H = homePoint();
   routeBuiltSig[curDay] = sigOf(curDay, H);
   delete dayCache[curDay];
   if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true, {scroll: true});
   else if (window.innerWidth <= 960) $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
   await renderDay();
-  btns.forEach(b => { b.disabled = false; });
+  pairs.forEach(([b]) => { b.disabled = false; });
   syncMapButtons();
   toast('Đã tạo đường đi hợp lí', 'ok');
 }
