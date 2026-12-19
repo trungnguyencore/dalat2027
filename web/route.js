@@ -264,17 +264,22 @@
   try { const c = JSON.parse(localStorage.getItem('dl27-osrm') || '{}'); for (const k in c) cache.set(k, c[k]); } catch {}
   const persist = () => { try { localStorage.setItem('dl27-osrm', JSON.stringify(Object.fromEntries(cache))); } catch {} };
   const key = p => p.lng.toFixed(5) + ',' + p.lat.toFixed(5);
+  const emitOsrm = (op, ms, ok, cached) => {
+    try { window.dispatchEvent(new CustomEvent('dl:api', { detail: { service: 'osrm', op, ms: Math.round(ms), ok, cached: !!cached } })); } catch {}
+  };
 
   async function matrix(pts) {
     const ks = pts.map(key), id = 'M|' + ks.join(';');
-    if (cache.has(id)) return cache.get(id);
+    if (cache.has(id)) { emitOsrm('matrix (cache)', 0, true, true); return cache.get(id); }
     let res = null;
+    const t0 = performance.now();
     try {
       const url = 'https://router.project-osrm.org/table/v1/driving/' + ks.join(';') + '?annotations=duration,distance';
       const r = await fetch(url);
       const j = await r.json();
       if (j.code === 'Ok' && j.durations.every(row => row.every(x => x != null))) res = {dur: j.durations, dist: j.distances, est: false};
-    } catch {}
+      emitOsrm('table', performance.now() - t0, !!res, false);
+    } catch { emitOsrm('table', performance.now() - t0, false, false); }
     if (!res) {
       const n = pts.length, dur = [], dist = [];
       for (let i = 0; i < n; i++) {
@@ -293,15 +298,18 @@
 
   async function leg(a, b) {
     const id = 'L|' + key(a) + ';' + key(b);
-    if (cache.has(id)) return cache.get(id);
+    if (cache.has(id)) { emitOsrm('leg (cache)', 0, true, true); return cache.get(id); }
+    const t0 = performance.now();
     try {
       const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + key(a) + ';' + key(b) + '?overview=full&geometries=geojson');
       const j = await r.json();
       if (j.code === 'Ok') {
         const x = {coords: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), dur: j.routes[0].duration, dist: j.routes[0].distance};
+        emitOsrm('route', performance.now() - t0, true, false);
         cache.set(id, x); persist(); return x;
       }
-    } catch {}
+      emitOsrm('route', performance.now() - t0, false, false);
+    } catch { emitOsrm('route', performance.now() - t0, false, false); }
     return {coords: [[a.lat, a.lng], [b.lat, b.lng]], dur: hav(a, b) * 1500 / (28 / 3.6), dist: hav(a, b) * 1500, est: true};
   }
 

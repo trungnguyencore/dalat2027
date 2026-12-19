@@ -27,31 +27,41 @@ function safeEqual(a, b) {
 }
 
 module.exports = async (req, res) => {
+  const t0 = performance.now();
+  const reply = (code, payload) => {
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    res.setHeader('Server-Timing', `auth;dur=${ms}`);
+    return res.status(code).json({...payload, ms});
+  };
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
 
-  const expected = String(process.env.GROUP_PASSCODE || 'dalat2027').trim().toLowerCase();
+  const expected = String(process.env.GROUP_PASSCODE || '').trim().toLowerCase();
   const supabaseUrl = String(process.env.SUPABASE_URL || '').trim();
   const supabaseAnonKey = String(process.env.SUPABASE_ANON_KEY || '').trim();
   const hasCloud = Boolean(supabaseUrl && supabaseAnonKey);
 
+  if (!expected) {
+    return reply(500, { ok: false, error: 'Chưa cấu hình GROUP_PASSCODE trong biến môi trường.' });
+  }
+
   if (req.method === 'GET') {
-    return res.status(200).json({ ok: true, requirePasscode: true, hasCloud });
+    return reply(200, { ok: true, requirePasscode: true, hasCloud });
   }
 
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'GET, POST');
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    return reply(405, { ok: false, error: 'Method not allowed' });
   }
 
   const body = await readBody(req);
   const passcode = String(body.passcode || '').trim().toLowerCase();
 
   if (!passcode || !safeEqual(passcode, expected)) {
-    return res.status(401).json({ ok: false, error: 'Sai mã nhóm. Kiểm tra lại với cả nhóm nhé.' });
+    return reply(401, { ok: false, error: 'Sai mã nhóm. Kiểm tra lại với cả nhóm nhé.' });
   }
 
-  return res.status(200).json({
+  return reply(200, {
     ok: true,
     passcode,
     hasCloud,

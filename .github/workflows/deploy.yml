@@ -2,12 +2,12 @@ name: Check & Auto-Deploy Da Lat 2027
 
 on:
   push:
-    branches: [master]
+    branches: [main, dev]
     paths:
       - 'web/**'
       - '.github/workflows/deploy.yml'
   pull_request:
-    branches: [master]
+    branches: [main, dev]
     paths:
       - 'web/**'
   workflow_dispatch:
@@ -49,10 +49,10 @@ jobs:
           "
 
   deploy:
-    name: Kích hoạt deploy Vercel (cho collaborator / chạy tay)
+    name: Deploy Production lên Vercel (chỉ khi vào main)
     needs: check
     if: |
-      github.ref == 'refs/heads/master' &&
+      github.ref == 'refs/heads/main' &&
       (github.event_name == 'workflow_dispatch' ||
        (github.event_name == 'push' && github.actor != 'trungnguyencore'))
     runs-on: ubuntu-latest
@@ -66,4 +66,4 @@ jobs:
             exit 1
           fi
           curl -fsS -X POST "$VERCEL_DEPLOY_HOOK" > /dev/null
-          echo "Đã gửi lệnh deploy production tới Vercel!"
+          echo "Đã gửi lệnh deploy production (main) tới Vercel!"

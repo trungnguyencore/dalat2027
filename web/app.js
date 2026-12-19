@@ -55,6 +55,82 @@ let wxData = null;
 let ready = false;
 let toastTimer = 0;
 
+// ---------- theo dõi tương tác & độ trễ API (ms) ----------
+const API_META = {
+  auth:     {label: 'Auth API', sub: '/api/auth'},
+  supabase: {label: 'Supabase DB', sub: 'public.kv · Realtime'},
+  osrm:     {label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách'},
+  weather:  {label: 'Weather API', sub: 'Open-Meteo Đà Lạt'},
+  resolve:  {label: 'Maps Resolver', sub: '/api/resolve'}
+};
+const apiStats = {};
+
+function msClass(ms, ok) {
+  if (ok === false) return 'err';
+  if (ms == null) return '';
+  return ms <= 250 ? 'fast' : ms <= 700 ? 'mid' : 'slow';
+}
+function recordApi(service, op, ms, ok = true, cached = false) {
+  const val = Math.max(0, Math.round(Number(ms) || 0));
+  apiStats[service] = {op: String(op || ''), ms: val, ok: !!ok, cached: !!cached, at: Date.now()};
+  const pill = $('api-ms');
+  if (pill) {
+    pill.textContent = cached ? '0 ms' : `${val} ms`;
+    pill.className = 'api-ms ' + msClass(val, ok);
+  }
+  renderApiPop();
+}
+function renderApiPop() {
+  const el = $('api-list');
+  if (!el) return;
+  el.innerHTML = Object.entries(API_META).map(([key, meta]) => {
+    const st = apiStats[key];
+    const cls = st ? msClass(st.ms, st.ok) : '';
+    const msTxt = !st ? 'Chưa gọi' : st.cached ? '0 ms · cache' : `${st.ms} ms`;
+    const opTxt = st?.op ? ` · ${esc(st.op)}` : '';
+    return `<div class="api-row">
+      <div class="api-info">
+        <span class="api-name"><i class="api-dot ${cls}"></i>${esc(meta.label)}</span>
+        <span class="api-sub">${esc(meta.sub)}${opTxt}</span>
+      </div>
+      <span class="api-badge ${cls}">${msTxt}</span>
+    </div>`;
+  }).join('');
+}
+async function pingAllApis() {
+  const btn = $('api-ping-all');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang ping…'; }
+  const tAll = performance.now();
+  await Promise.all([
+    (async () => {
+      const t0 = performance.now();
+      try {
+        const r = await fetch('/api/auth');
+        const dt = performance.now() - t0;
+        const j = await r.json().catch(() => ({}));
+        recordApi('auth', j.ms ? `GET (srv ${j.ms}ms)` : 'GET', dt, r.ok);
+      } catch { recordApi('auth', 'local', 0, true, true); }
+    })(),
+    (async () => {
+      if (Store.mode === 'cloud') await Store.refresh();
+      else recordApi('supabase', 'offline local', 0, true, true);
+    })(),
+    (async () => {
+      const t0 = performance.now();
+      try {
+        const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
+        recordApi('weather', 'ping', performance.now() - t0, r.ok);
+      } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
+    })()
+  ]);
+  if (btn) { btn.disabled = false; btn.textContent = 'Ping tất cả'; }
+  toast(`Đã đo độ trễ API (${Math.round(performance.now() - tAll)} ms)`, 'ok');
+}
+window.addEventListener('dl:api', ev => {
+  const d = ev.detail || {};
+  if (d.service) recordApi(d.service, d.op, d.ms, d.ok, d.cached);
+});
+
 const ICO_CLOUD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>';
 const ICO_RAIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>';
 
@@ -630,17 +706,21 @@ async function loadWeather() {
   const cached = lsGet('dl27-wx', null);
   if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000 && cached.data) {
     wxData = cached.data;
+    recordApi('weather', 'forecast', 0, true, true);
     renderWeather();
     return;
   }
+  const t0 = performance.now();
   try {
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4';
     const r = await fetch(url);
     if (!r.ok) throw new Error('wx');
     const j = await r.json();
+    recordApi('weather', 'forecast', performance.now() - t0, true);
     wxData = j;
     lsSet('dl27-wx', {ts: Date.now(), data: j});
   } catch {
+    recordApi('weather', 'offline', performance.now() - t0, false);
     wxData = null;
   }
   renderWeather();
@@ -1586,6 +1666,7 @@ function renderAll() {
 async function verifyPasscode(code) {
   code = String(code || '').trim().toLowerCase();
   if (!code) return {ok: false, error: 'Vui lòng nhập mã nhóm.'};
+  const t0 = performance.now();
   try {
     const r = await fetch('/api/auth', {
       method: 'POST',
@@ -1593,7 +1674,9 @@ async function verifyPasscode(code) {
       body: JSON.stringify({passcode: code})
     });
     if (r.status === 404 || r.status === 405) throw new Error('NO_API');
+    const dt = performance.now() - t0;
     const j = await r.json().catch(() => ({}));
+    recordApi('auth', j.ms ? `POST (srv ${j.ms}ms)` : 'POST', dt, r.ok && j.ok);
     if (!r.ok || !j.ok) return {ok: false, error: j.error || 'Sai mã nhóm.'};
     return {
       ok: true,
@@ -1603,7 +1686,11 @@ async function verifyPasscode(code) {
     };
   } catch (e) {
     const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
-    if (code === localCode) return {ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true};
+    if (code === localCode) {
+      recordApi('auth', 'local', 0, true, true);
+      return {ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true};
+    }
+    recordApi('auth', 'sai mã', performance.now() - t0, false);
     return {ok: false, error: 'Sai mã nhóm (chế độ local).'};
   }
 }
@@ -1657,12 +1744,22 @@ const needMe = () => {
 async function resolveLink(url) {
   url = url.trim();
   const local = u => { let m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/); const n = u.match(/\/maps\/place\/([^/@?]+)/); return m ? {lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u} : null; };
+  const t0 = performance.now();
   try {
     const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
-    if (r.ok) return await r.json();
-    const j = await r.json().catch(() => ({})); if (!/^https?:/.test(location.protocol)) throw 0; throw new Error(j.error || 'Không đọc được link');
+    const dt = performance.now() - t0;
+    if (r.ok) {
+      const j = await r.json();
+      recordApi('resolve', j.ms ? `resolve (srv ${j.ms}ms)` : 'resolve', dt, true);
+      return j;
+    }
+    const j = await r.json().catch(() => ({}));
+    recordApi('resolve', 'lỗi', dt, false);
+    if (!/^https?:/.test(location.protocol)) throw 0;
+    throw new Error(j.error || 'Không đọc được link');
   } catch (e) {
-    const x = local(url); if (x) return x;
+    const x = local(url);
+    if (x) { recordApi('resolve', 'regex local', 0, true, true); return x; }
     throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", hoặc tìm theo tên.');
   }
 }
@@ -1796,9 +1893,35 @@ $('place-search-clear').addEventListener('click', () => {
 
 document.addEventListener('click', async e => {
   const t = e.target.closest('button');
+  if (!e.target.closest('.api-anchor')) {
+    const pop = $('api-popover');
+    if (pop && !pop.hidden) {
+      pop.hidden = true;
+      $('api-toggle')?.setAttribute('aria-expanded', 'false');
+    }
+  }
   if (!t) {
     const stopCard = e.target.closest('.stop[data-hl]');
     if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+    return;
+  }
+  if (t.id === 'api-toggle') {
+    const pop = $('api-popover');
+    if (pop) {
+      pop.hidden = !pop.hidden;
+      t.setAttribute('aria-expanded', String(!pop.hidden));
+      if (!pop.hidden) renderApiPop();
+    }
+    return;
+  }
+  if (t.id === 'api-close') {
+    const pop = $('api-popover');
+    if (pop) pop.hidden = true;
+    $('api-toggle')?.setAttribute('aria-expanded', 'false');
+    return;
+  }
+  if (t.id === 'api-ping-all') {
+    await pingAllApis();
     return;
   }
   if (t.dataset.sadd) {
@@ -2385,6 +2508,7 @@ $('xls-split-form').addEventListener('submit', async e => {
 // ---------- khởi động ----------
 (async function boot() {
   $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+  renderApiPop();
   if (window.innerWidth <= 960) setMapOpen(false);
   else setMapOpen(true);
   route();

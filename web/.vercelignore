@@ -1,3 +1,5 @@
 tools/
 README.md
 supabase.sql
+.env
+.env.*

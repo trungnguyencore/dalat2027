@@ -5,6 +5,9 @@
   let sb = null, channel = null, mode = 'local', onChange = () => {}, status = () => {};
   const LS = 'dl27-kv';
   const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(rows)); } catch {} };
+  const emitApi = (op, ms, ok) => {
+    try { window.dispatchEvent(new CustomEvent('dl:api', { detail: { service: 'supabase', op, ms: Math.round(ms), ok } })); } catch {}
+  };
 
   function split() {
     const out = {};
@@ -22,7 +25,9 @@
   }
 
   async function loadAllFromCloud() {
+    const t0 = performance.now();
     const { data, error } = await sb.from('kv').select('id,data');
+    emitApi('select kv', performance.now() - t0, !error);
     if (error) throw error;
     for (const k of Object.keys(rows)) delete rows[k];
     data.forEach(r => rows[r.id] = r.data);
@@ -97,7 +102,9 @@
     const prev = Object.prototype.hasOwnProperty.call(rows, id) ? rows[id] : undefined;
     rows[id] = data;
     if (mode === 'cloud') {
+      const t0 = performance.now();
       const { error } = await sb.from('kv').upsert({ id, data, updated_at: new Date().toISOString() });
+      emitApi('upsert ' + id.split(':')[0], performance.now() - t0, !error);
       if (error) {
         if (prev === undefined) delete rows[id]; else rows[id] = prev;
         status(isAuthError(error) ? 'auth_error' : 'error', error.message);
@@ -115,7 +122,9 @@
     const prev = Object.prototype.hasOwnProperty.call(rows, id) ? rows[id] : undefined;
     delete rows[id];
     if (mode === 'cloud') {
+      const t0 = performance.now();
       const { error } = await sb.from('kv').delete().eq('id', id);
+      emitApi('delete ' + id.split(':')[0], performance.now() - t0, !error);
       if (error) {
         if (prev !== undefined) rows[id] = prev;
         status(isAuthError(error) ? 'auth_error' : 'error', error.message);

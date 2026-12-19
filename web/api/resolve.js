@@ -29,13 +29,18 @@ async function resolve(input) {
 }
 
 module.exports = async (req, res) => {
+  const t0 = performance.now();
   res.setHeader('Access-Control-Allow-Origin', '*');
   const u = (req.query && req.query.url) || new URL(req.url, 'http://x').searchParams.get('url') || '';
   try {
     const out = await resolve(String(u).slice(0, 600));
-    res.status(200).json(out);
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    res.setHeader('Server-Timing', `resolve;dur=${ms}`);
+    res.status(200).json({...out, ms});
   } catch (e) {
-    res.status(400).json({error: e.message});
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    res.setHeader('Server-Timing', `resolve;dur=${ms}`);
+    res.status(400).json({error: e.message, ms});
   }
 };
 module.exports.resolve = resolve;
