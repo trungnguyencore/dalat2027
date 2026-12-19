@@ -1,254 +1,308 @@
 <!DOCTYPE html>
 <html lang="vi">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Đà Lạt 2027</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=8">
-</head>
-<body>
-<div class="banner" id="banner" hidden></div>
 
-<div id="gate" class="gate" hidden>
-  <div class="gate-box" role="dialog" aria-modal="true" aria-labelledby="gate-title">
-    <h2 id="gate-title">Đà Lạt 2027</h2>
-    <p id="gate-desc" class="note">Nhập mã nhóm và chọn tên.</p>
-    <form id="gate-form" class="gate-form" autocomplete="off">
-      <div id="gate-code-wrap" class="gate-code-wrap">
-        <label for="gate-code">Mã nhóm</label>
-        <div class="pw-row">
-          <input type="password" id="gate-code" placeholder="Nhập mã nhóm" autocomplete="current-password">
-          <button type="button" id="gate-eye" class="sm" aria-label="Hiện hoặc ẩn mã nhóm">Hiện</button>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Đà Lạt 2027</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="styles.css?v=9">
+</head>
+
+<body>
+  <div class="banner" id="banner" hidden></div>
+
+  <div id="gate" class="gate" hidden>
+    <div class="gate-box" role="dialog" aria-modal="true" aria-labelledby="gate-title">
+      <h2 id="gate-title">Đà Lạt 2027</h2>
+      <p id="gate-desc" class="note">Nhập mã nhóm và chọn tên.</p>
+      <form id="gate-form" class="gate-form" autocomplete="off">
+        <div id="gate-code-wrap" class="gate-code-wrap">
+          <label for="gate-code">Mã nhóm</label>
+          <div class="pw-row">
+            <input type="password" id="gate-code" placeholder="Nhập mã nhóm" autocomplete="current-password">
+            <button type="button" id="gate-eye" class="sm" aria-label="Hiện hoặc ẩn mã nhóm">Hiện</button>
+          </div>
+        </div>
+        <div>
+          <span class="gate-label">Chọn tên</span>
+          <div id="gate-btns" class="gate-btns"></div>
+        </div>
+        <div id="gate-err" class="gate-err" role="alert" hidden></div>
+        <button type="submit" id="gate-submit" class="pri gate-submit">Vào nhóm</button>
+      </form>
+    </div>
+  </div>
+
+  <header>
+    <div class="wrap">
+      <div class="topbar">
+        <h1>Đà Lạt 2027</h1>
+        <div class="topbar-r">
+          <span class="sync-wrap">
+            <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
+            <span class="sync" id="sync">Đang tải</span>
+            <button id="sync-refresh" class="icon-btn" type="button" aria-label="Đồng bộ lại">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+                <path d="M21 3v6h-6" />
+              </svg>
+            </button>
+          </span>
+          <button id="theme-toggle" class="sm icon-text-btn" type="button" aria-label="Đổi giao diện sáng hoặc tối">
+            <span id="theme-icon" aria-hidden="true"></span>
+            <span id="theme-label">Tối</span>
+          </button>
         </div>
       </div>
-      <div>
-        <span class="gate-label">Chọn tên</span>
-        <div id="gate-btns" class="gate-btns"></div>
+      <div class="who">
+        <span id="who-name">—</span>
+        <button id="who-change" class="sm" type="button">Đổi người</button>
+        <button id="who-logout" class="sm" type="button">Thoát</button>
       </div>
-      <div id="gate-err" class="gate-err" role="alert" hidden></div>
-      <button type="submit" id="gate-submit" class="pri gate-submit">Vào nhóm</button>
-    </form>
-  </div>
-</div>
+    </div>
+  </header>
+  <nav aria-label="Điều hướng chính">
+    <div class="wrap" id="nav">
+      <a href="#lo-trinh">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+          <path d="M9 3v15" />
+          <path d="M15 6v15" />
+        </svg>
+        <span>Lộ trình</span>
+      </a>
+      <a href="#dia-diem">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" />
+          <circle cx="12" cy="10" r="3" />
+        </svg>
+        <span>Địa điểm</span>
+      </a>
+      <a href="#chi-phi">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5" />
+          <circle cx="16" cy="14" r="1" />
+        </svg>
+        <span>Chi phí</span>
+      </a>
+      <a href="#lich-ranh">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4" />
+          <path d="M8 2v4" />
+          <path d="M3 10h18" />
+        </svg>
+        <span>Lịch</span>
+      </a>
+      <a href="#checklist">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 11l3 3L22 4" />
+          <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+        </svg>
+        <span>Checklist</span>
+      </a>
+    </div>
+  </nav>
 
-<header>
-  <div class="wrap">
-    <div class="topbar">
-      <h1>Đà Lạt 2027</h1>
-      <div class="topbar-r">
-        <span class="sync-wrap">
-          <span class="sync-dot" id="sync-dot" aria-hidden="true"></span>
-          <span class="sync" id="sync">Đang tải</span>
-          <button id="sync-refresh" class="icon-btn" type="button" aria-label="Đồng bộ lại">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          </button>
-        </span>
-        <button id="theme-toggle" class="sm icon-text-btn" type="button" aria-label="Đổi giao diện sáng hoặc tối">
-          <span id="theme-icon" aria-hidden="true"></span>
-          <span id="theme-label">Tối</span>
+  <main class="wrap">
+    <section id="lo-trinh">
+      <div class="daytabs-row">
+        <div class="daytabs" id="daytabs"></div>
+        <button id="b-toggle-map" class="mobile-only sm map-toggle-btn" type="button">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+            <path d="M9 3v15" />
+            <path d="M15 6v15" />
+          </svg>
+          <span id="map-toggle-lbl">Xem bản đồ</span>
         </button>
       </div>
-    </div>
-    <div class="who">
-      <span id="who-name">—</span>
-      <button id="who-change" class="sm" type="button">Đổi người</button>
-      <button id="who-logout" class="sm" type="button">Thoát</button>
-    </div>
-  </div>
-</header>
-<nav aria-label="Điều hướng chính"><div class="wrap" id="nav">
-    <a href="#lo-trinh">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
-      <span>Lộ trình</span>
-    </a>
-    <a href="#dia-diem">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>
-      <span>Địa điểm</span>
-    </a>
-    <a href="#chi-phi">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5"/><circle cx="16" cy="14" r="1"/></svg>
-      <span>Chi phí</span>
-    </a>
-    <a href="#lich-ranh">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
-      <span>Lịch</span>
-    </a>
-    <a href="#checklist">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
-      <span>Checklist</span>
-    </a>
-</div></nav>
-
-<main class="wrap">
-  <section id="lo-trinh">
-    <div class="daytabs-row">
-      <div class="daytabs" id="daytabs"></div>
-      <button id="b-toggle-map" class="mobile-only sm map-toggle-btn" type="button">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
-        <span id="map-toggle-lbl">Xem bản đồ</span>
-      </button>
-    </div>
-    <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
-    <div class="daygrid">
-      <div id="daylist" class="daylist"></div>
-      <div class="mapcol" id="mapcol">
-        <div id="map" aria-label="Bản đồ lộ trình"></div>
-        <div class="player card" aria-label="Trình phát lộ trình">
-          <div class="player-main">
-            <button id="b-sim" class="play-btn" type="button" aria-label="Phát lộ trình">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>
-            </button>
-            <input type="range" id="sim-scrub" class="scrubber" min="0" max="1000" value="0" aria-label="Kéo tua lộ trình theo giờ">
-            <button id="b-speed" class="sm speed-btn" type="button" aria-label="Tốc độ phát">1x</button>
-          </div>
-          <div class="player-meta">
-            <span id="sim-clock" class="clock">—</span>
-            <span id="sim-now" class="sim-now">Đang hiện các địa điểm — bấm Tạo đường đi hợp lí</span>
-          </div>
-          <div class="map-actions">
-            <button id="b-build-route" class="pri sm" type="button">Tạo đường đi hợp lí</button>
-            <button id="b-me" class="sm" type="button">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
-              <span>Vị trí của tôi</span>
-            </button>
-            <a id="b-all" target="_blank" rel="noopener" class="btn sm">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
-              <span>Mở Google Maps</span>
-            </a>
+      <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
+      <div class="daygrid">
+        <div id="daylist" class="daylist"></div>
+        <div class="mapcol" id="mapcol">
+          <div id="map" aria-label="Bản đồ lộ trình"></div>
+          <div class="player card" aria-label="Trình phát lộ trình">
+            <div class="player-main">
+              <button id="b-sim" class="play-btn" type="button" aria-label="Phát lộ trình">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M6 4l15 8-15 8z" />
+                </svg>
+              </button>
+              <input type="range" id="sim-scrub" class="scrubber" min="0" max="1000" value="0"
+                aria-label="Kéo tua lộ trình theo giờ">
+              <button id="b-speed" class="sm speed-btn" type="button" aria-label="Tốc độ phát">1x</button>
+            </div>
+            <div class="player-meta">
+              <span id="sim-clock" class="clock">—</span>
+              <span id="sim-now" class="sim-now">Đang hiện các địa điểm — bấm Tạo đường đi hợp lí</span>
+            </div>
+            <div class="map-actions">
+              <button id="b-build-route" class="pri sm" type="button">Tạo đường đi hợp lí</button>
+              <button id="b-me" class="sm" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="7" />
+                  <circle cx="12" cy="12" r="2" />
+                  <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                </svg>
+                <span>Vị trí của tôi</span>
+              </button>
+              <a id="b-all" target="_blank" rel="noopener" class="btn sm">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                  <path d="M15 3h6v6" />
+                  <path d="M10 14L21 3" />
+                </svg>
+                <span>Mở Google Maps</span>
+              </a>
+            </div>
           </div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <section id="lich-ranh">
-    <h2>Lịch rảnh 12–17/1</h2>
-    <div class="card scroll"><table id="avail"></table></div>
-    <h3 class="subhead">Các khung có thể đi</h3>
-    <div id="windows"></div>
-  </section>
-
-  <section id="dia-diem">
-    <h2>Địa điểm</h2>
-    <div class="search-bar">
-      <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, khu vực…" aria-label="Tìm nhanh địa điểm">
-      <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
-    </div>
-    <div class="filters" id="filters"></div>
-    <div class="grid" id="places"></div>
-    <details class="card" style="margin-top:14px">
-      <summary>Thêm địa điểm mới</summary>
-      <form class="f" id="addplace" style="margin-top:10px">
-        <div class="row">
-          <input type="text" id="np-link" placeholder="Dán link Google Maps" style="flex:1 1 220px">
-          <button type="button" id="np-fetch">Đọc link</button>
-        </div>
-        <div class="note" id="np-status">Dán link Google Maps hoặc tìm theo tên bên dưới.</div>
-        <div class="row">
-          <input type="text" id="np-q" placeholder="Hoặc tìm theo tên" style="flex:1 1 180px">
-          <button type="button" id="np-search">Tìm</button>
-        </div>
-        <div id="np-results" class="row"></div>
-        <input type="text" id="np-name" placeholder="Tên quán" required>
-        <div class="row">
-          <select id="np-cat" aria-label="Loại"></select>
-          <input type="number" id="np-price" placeholder="Giá/người (k)" min="0" style="width:10em">
-        </div>
-        <input type="text" id="np-note" placeholder="Ghi chú ngắn">
-        <button class="pri" type="submit">Thêm vào danh sách</button>
-      </form>
-    </details>
-    <details class="card subtle" style="margin-top:10px">
-      <summary>Cách check review seeding</summary>
-      <ul class="plain" id="seeding"></ul>
-    </details>
-  </section>
-
-  <section id="chi-phi">
-    <div class="cost-head">
-      <h2>Chi phí</h2>
-      <div class="subtabs" role="tablist" aria-label="Chế độ xem chi phí">
-        <button type="button" role="tab" data-sub="excel" class="on">Bảng Excel</button>
-        <button type="button" role="tab" data-sub="budget">Dự trù</button>
+    <section id="lich-ranh">
+      <h2>Lịch rảnh 12–17/1</h2>
+      <div class="card scroll">
+        <table id="avail"></table>
       </div>
-    </div>
+      <h3 class="subhead">Các khung có thể đi</h3>
+      <div id="windows"></div>
+    </section>
 
-    <div id="sub-excel">
-      <div class="xls-bar">
-        <button type="button" id="xls-add" class="pri sm">+ Thêm dòng</button>
-        <button type="button" id="xls-split-toggle" class="sm">Chia đều nhanh</button>
-        <button type="button" id="xls-preset" class="sm">Tạo mục cố định</button>
-        <button type="button" id="xls-export" class="sm">Xuất Excel (.csv)</button>
+    <section id="dia-diem">
+      <h2>Địa điểm</h2>
+      <div class="search-bar">
+        <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, khu vực…"
+          aria-label="Tìm nhanh địa điểm">
+        <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
       </div>
-      <form id="xls-split-form" class="card xls-split-form" hidden>
-        <div class="row">
-          <input type="text" id="xs-date" placeholder="Ngày (vd: 13/1)" style="width:8.5em">
-          <input type="text" id="xs-item" placeholder="Mục chi (vd: lẩu gà Tao Ngộ)" required style="flex:1 1 180px">
-          <input type="number" id="xs-amt" placeholder="Tổng (k)" min="1" required style="width:7.5em">
-        </div>
-        <div class="row">
-          <label for="xs-who" class="note" style="margin:0">Người trả:</label>
-          <select id="xs-who" aria-label="Người trả"></select>
-          <input type="text" id="xs-note" placeholder="Ghi chú" style="flex:1 1 150px">
-        </div>
-        <div class="mem" id="xs-for"></div>
-        <div class="row">
-          <button type="submit" class="pri sm">Thêm vào bảng</button>
-          <button type="button" id="xls-split-cancel" class="sm">Đóng</button>
-        </div>
-      </form>
-      <div class="card xls-card">
-        <div class="xls-wrap">
-          <table id="xls-table" class="xls-table" aria-label="Bảng chi phí kiểu Excel"></table>
+      <div class="filters" id="filters"></div>
+      <div class="grid" id="places"></div>
+      <details class="card" style="margin-top:14px">
+        <summary>Thêm địa điểm mới</summary>
+        <form class="f" id="addplace" style="margin-top:10px">
+          <div class="row">
+            <input type="text" id="np-link" placeholder="Dán link Google Maps" style="flex:1 1 220px">
+            <button type="button" id="np-fetch">Đọc link</button>
+          </div>
+          <div class="note" id="np-status">Dán link Google Maps hoặc tìm theo tên bên dưới.</div>
+          <div class="row">
+            <input type="text" id="np-q" placeholder="Hoặc tìm theo tên" style="flex:1 1 180px">
+            <button type="button" id="np-search">Tìm</button>
+          </div>
+          <div id="np-results" class="row"></div>
+          <input type="text" id="np-name" placeholder="Tên quán" required>
+          <div class="row">
+            <select id="np-cat" aria-label="Loại"></select>
+            <input type="number" id="np-price" placeholder="Giá/người (k)" min="0" style="width:10em">
+          </div>
+          <input type="text" id="np-note" placeholder="Ghi chú ngắn">
+          <button class="pri" type="submit">Thêm vào danh sách</button>
+        </form>
+      </details>
+      <details class="card subtle" style="margin-top:10px">
+        <summary>Cách check review seeding</summary>
+        <ul class="plain" id="seeding"></ul>
+      </details>
+    </section>
+
+    <section id="chi-phi">
+      <div class="cost-head">
+        <h2>Chi phí</h2>
+        <div class="subtabs" role="tablist" aria-label="Chế độ xem chi phí">
+          <button type="button" role="tab" data-sub="excel" class="on">Bảng Excel</button>
+          <button type="button" role="tab" data-sub="budget">Dự trù</button>
         </div>
       </div>
-      <div class="two" style="margin-top:12px">
-        <div class="card">
-          <h3 class="card-h">Tổng từng người (k)</h3>
-          <div id="balances"></div>
+
+      <div id="sub-excel">
+        <div class="xls-bar">
+          <button type="button" id="xls-add" class="pri sm">+ Thêm dòng</button>
+          <button type="button" id="xls-split-toggle" class="sm">Chia đều nhanh</button>
+          <button type="button" id="xls-preset" class="sm">Tạo mục cố định</button>
+          <button type="button" id="xls-export" class="sm">Xuất Excel (.csv)</button>
         </div>
-        <div class="card">
-          <h3 class="card-h">Cần chuyển khoản</h3>
-          <div id="settle"></div>
+        <form id="xls-split-form" class="card xls-split-form" hidden>
+          <div class="row">
+            <input type="text" id="xs-date" placeholder="Ngày (vd: 13/1)" style="width:8.5em">
+            <input type="text" id="xs-item" placeholder="Mục chi (vd: lẩu gà Tao Ngộ)" required style="flex:1 1 180px">
+            <input type="number" id="xs-amt" placeholder="Tổng (k)" min="1" required style="width:7.5em">
+          </div>
+          <div class="row">
+            <label for="xs-who" class="note" style="margin:0">Người trả:</label>
+            <select id="xs-who" aria-label="Người trả"></select>
+            <input type="text" id="xs-note" placeholder="Ghi chú" style="flex:1 1 150px">
+          </div>
+          <div class="mem" id="xs-for"></div>
+          <div class="row">
+            <button type="submit" class="pri sm">Thêm vào bảng</button>
+            <button type="button" id="xls-split-cancel" class="sm">Đóng</button>
+          </div>
+        </form>
+        <div class="card xls-card">
+          <div class="xls-wrap">
+            <table id="xls-table" class="xls-table" aria-label="Bảng chi phí kiểu Excel"></table>
+          </div>
+        </div>
+        <div class="two" style="margin-top:12px">
+          <div class="card">
+            <h3 class="card-h">Tổng từng người (k)</h3>
+            <div id="balances"></div>
+          </div>
+          <div class="card">
+            <h3 class="card-h">Cần chuyển khoản</h3>
+            <div id="settle"></div>
+          </div>
         </div>
       </div>
-    </div>
 
-    <div id="sub-budget" hidden>
-      <div class="two">
-        <div class="card">
-          <div class="total" id="b-total">—</div>
-          <div id="b-verdict" class="verdict"></div>
-          <div class="gauge" id="b-gauge"></div>
-          <div class="note">Mục tiêu 3–4 triệu/người.</div>
+      <div id="sub-budget" hidden>
+        <div class="two">
+          <div class="card">
+            <div class="total" id="b-total">—</div>
+            <div id="b-verdict" class="verdict"></div>
+            <div class="gauge" id="b-gauge"></div>
+            <div class="note">Mục tiêu 3–4 triệu/người.</div>
+          </div>
+          <div class="card">
+            <div class="label-sm">Chỗ ở đã chốt</div>
+            <div id="stay-now" style="font-weight:600;margin:6px 0"></div>
+            <p class="note">Đổi ở tab Địa điểm, lọc Chỗ ở.</p>
+          </div>
         </div>
-        <div class="card">
-          <div class="label-sm">Chỗ ở đã chốt</div>
-          <div id="stay-now" style="font-weight:600;margin:6px 0"></div>
-          <p class="note">Đổi ở tab Địa điểm, lọc Chỗ ở.</p>
-        </div>
+        <div class="card bud" id="b-rows" style="margin-top:12px"></div>
       </div>
-      <div class="card bud" id="b-rows" style="margin-top:12px"></div>
-    </div>
-  </section>
+    </section>
 
-  <section id="checklist">
-    <h2>Checklist</h2>
-    <div class="grid" id="checks"></div>
-  </section>
-</main>
+    <section id="checklist">
+      <h2>Checklist</h2>
+      <div class="grid" id="checks"></div>
+    </section>
+  </main>
 
-<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=8"></script>
-<script src="data.js?v=8"></script>
-<script src="route.js?v=8"></script>
-<script src="store.js?v=8"></script>
-<script src="app.js?v=8"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+  <script src="config.js?v=9"></script>
+  <script src="data.js?v=9"></script>
+  <script src="route.js?v=9"></script>
+  <script src="store.js?v=9"></script>
+  <script src="app.js?v=9"></script>
 </body>
+
 </html>

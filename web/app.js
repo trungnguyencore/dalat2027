@@ -105,7 +105,7 @@ function votesFor(pid) {
 }
 function homePoint() {
   const st = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
-  return st ? {id: st.id, name: st.name, lat: st.lat, lng: st.lng, temp: false} : {id: 'home', name: D.center.name, lat: D.center.lat, lng: D.center.lng, temp: true};
+  return st ? {id: st.id, name: st.name, lat: st.lat, lng: st.lng, temp: false} : {id: 'home', name: 'Phòng / Homestay', lat: D.center.lat, lng: D.center.lng, temp: true};
 }
 
 // ---------- ngày đi ----------
@@ -485,7 +485,7 @@ function drawPinsOnly(dk) {
   const bounds = [];
 
   const hm = L.marker([H.lat, H.lng], {
-    icon: pin('H', 'h', H.temp ? 'Phòng (tạm)' : H.name),
+    icon: pin('H', 'h', H.temp ? 'Phòng' : H.name),
     zIndexOffset: 500
   });
   hm.bindPopup(popupHtml(H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
@@ -545,7 +545,7 @@ function drawMap(res) {
     const sc = (!first && !last) ? res.best.sched[i - 1] : null;
     const sk = sc ? sessionOf(sc.arr) : '';
     const pi = (!first && !last) ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
-    const lbl = (first || last) ? (res.H.temp ? 'Phòng (tạm)' : res.H.name) : p.name;
+    const lbl = (first || last) ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
     const cls = (first || last) ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
     const m = L.marker([p.lat, p.lng], {
       icon: pin((first || last) ? 'H' : String(i), cls, lbl),
@@ -860,14 +860,15 @@ async function renderDay() {
     rawStops.forEach((item, idx) => bySess[sessionOfWindow(item.s.w, item.s.at)].push({...item, idx}));
 
     let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
-    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Rời ${esc(H.name)}</span></h4>
-      <div class="sub">${di === 0 ? 'Đi sớm săn mây 4–7h' : 'Bắt đầu ngày'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
+    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+      <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
+      ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
       const items = bySess[sk];
       h += `<div class="session-head ${sk}" id="sess-${sk}">
         <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
-        <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+</button></span>
+        <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+ Thêm</button></span>
       </div>`;
       if (!items.length) {
         h += `<button type="button" class="sess-empty-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
@@ -889,13 +890,13 @@ async function renderDay() {
           <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
             <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
             <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
-            <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
+            <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
           <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
       }
       h += `<div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
     }
 
-    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Kết thúc vòng đi.'}</div></div></div>`;
+    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
     $('daylist').innerHTML = h;
     const wp = rawStops.map(x => x.st.lat + ',' + x.st.lng).join('|');
     $('b-all').href = `https://www.google.com/maps/dir/?api=1&origin=${H.lat},${H.lng}&destination=${H.lat},${H.lng}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
@@ -920,14 +921,15 @@ async function renderDay() {
     h += `<div class="route-warn"><span>Giờ khoá tay đang làm đường đi cắt chéo — nên sắp thẳng lại.</span><button type="button" class="sm pri" data-optimize="${esc(curDay)}">Tối ưu lại</button></div>`;
   }
 
-  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Rời ${esc(H.name)}</span></h4>
-    <div class="sub">${di === 0 ? 'Đi sớm săn mây 4–7h' : 'Bắt đầu ngày'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
+  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+    <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
+    ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
 
   for (const sk of ['morn', 'aft', 'eve']) {
     const items = bySess[sk];
     h += `<div class="session-head ${sk}" id="sess-${sk}">
       <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
-      <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+</button></span>
+      <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+ Thêm</button></span>
     </div>`;
 
     if (!items.length) {
@@ -1417,6 +1419,14 @@ document.addEventListener('click', async e => {
   if (t.dataset.sclose) {
     const panel = $(`sadd-${t.dataset.sclose}`);
     if (panel) panel.hidden = true;
+    return;
+  }
+  if (t.dataset.pickstay) {
+    filt = 'o'; lsSet('dl27-filter', 'o');
+    location.hash = '#dia-diem';
+    route();
+    renderPlaces();
+    toast('Chọn chỗ ở và bấm "Chốt làm chỗ ở"', '');
     return;
   }
   if (t.dataset.optimize) {
