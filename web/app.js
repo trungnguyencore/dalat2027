@@ -134,6 +134,7 @@ const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) 
 const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd1') ? 'day' : s.w;
 const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
 const dayCache = {};
+const routeBuiltSig = {};
 let dayToken = 0;
 
 async function computeDay(dk) {
@@ -395,8 +396,13 @@ function setMapOpen(open) {
   }
 }
 
-function togglePlay() {
-  if (!curRes || !playTrack || !map) return;
+async function togglePlay() {
+  if (!playTrack || !map) {
+    if (!isRouteBuilt(curDay)) {
+      await buildRouteNow();
+      if (!playTrack || !map) return;
+    } else return;
+  }
   if (simPlaying) {
     stopSim(false);
     return;
@@ -413,6 +419,60 @@ function togglePlay() {
   setPlayBtn(true);
   applyPlayAtV(simV, {scrollTimeline: true, openTip: true, panIfOutside: true});
   simRaf = requestAnimationFrame(playLoop);
+}
+
+const isRouteBuilt = dk => routeBuiltSig[dk] && routeBuiltSig[dk] === sigOf(dk, homePoint());
+
+function sessionOfWindow(w, atMin) {
+  if (typeof atMin === 'number' && atMin >= 0) return sessionOf(atMin);
+  if (w === 'dawn' || w === 'early' || w === 'breakfast') return 'morn';
+  if (w === 'dinner' || w === 'night') return 'eve';
+  return 'aft';
+}
+
+function drawPinsOnly(dk) {
+  ensureMap(); if (!map) return;
+  layer.clearLayers();
+  progressLine = null;
+  runner = null;
+  playTrack = null;
+  stopSim(false);
+  mapMarkers = [];
+  const H = homePoint(), P = pmap(), pl = planOf(dk);
+  const stops = pl.stops.map(s => P[s.id]).filter(Boolean);
+  const allPts = [H, ...stops];
+  const bounds = [];
+
+  allPts.forEach((p, i) => {
+    const isHome = i === 0;
+    const m = L.marker([p.lat, p.lng], {
+      icon: pin(isHome ? 'H' : String(i), (isHome ? 'h ' : '') + (p.approx ? 'ap ' : '')),
+      zIndexOffset: isHome ? 500 : 0
+    });
+    m.bindTooltip(p.name + (p.approx ? ' (vị trí gần đúng)' : ''));
+    m.addTo(layer);
+    mapMarkers.push(m);
+    bounds.push([p.lat, p.lng]);
+  });
+
+  if (bounds.length) map.fitBounds(bounds, {padding: [34, 34], maxZoom: 15});
+  if ($('sim-scrub')) $('sim-scrub').value = '0';
+  if ($('sim-clock')) $('sim-clock').textContent = `${stops.length} điểm`;
+  if ($('sim-now')) $('sim-now').textContent = stops.length
+    ? 'Đã hiện các địa điểm — bấm Tạo đường đi hợp lí'
+    : 'Chưa có địa điểm — bấm + để thêm';
+}
+
+async function buildRouteNow() {
+  const btn = $('b-build-route');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang tính đường…'; }
+  const H = homePoint();
+  routeBuiltSig[curDay] = sigOf(curDay, H);
+  delete dayCache[curDay];
+  if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true);
+  await renderDay();
+  if (btn) btn.disabled = false;
+  toast('Đã tạo đường đi hợp lí', 'ok');
 }
 
 function drawMap(res) {
@@ -448,15 +508,22 @@ function drawMap(res) {
 }
 
 function seekToStop(idx) {
-  if (!curRes || !playTrack) return;
+  if ($('mapcol')?.classList.contains('collapsed')) {
+    setMapOpen(true);
+  }
+  if (!curRes || !playTrack) {
+    const m = mapMarkers[idx + 1];
+    if (map && m) {
+      map.panTo(m.getLatLng(), {animate: true, duration: 0.4});
+      m.openTooltip();
+    }
+    return;
+  }
   const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === idx);
   if (!seg) return;
   stopSim(false);
   hlIdx = idx;
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
-  if ($('mapcol')?.classList.contains('collapsed')) {
-    setMapOpen(true);
-  }
   applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: true, panIfOutside: false});
   const p = curRes.seq[idx + 1];
   if (map && p) map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
@@ -711,16 +778,76 @@ function openSessionPicker(panel, dk, sk) {
   panel.hidden = false;
 }
 
-// ---------- vẽ lộ trình (luôn đủ 3 buổi kèm 3 nút +, Start/End = Phòng) ----------
+// ---------- vẽ lộ trình: hiện các địa điểm trước, bấm "Tạo đường đi hợp lí" mới tối ưu & vẽ đường ----------
 async function renderDay() {
   const my = ++dayToken;
   $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
+  const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
+  const built = isRouteBuilt(curDay);
+  const buildBtn = $('b-build-route');
+  if (buildBtn) {
+    buildBtn.textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
+    buildBtn.classList.toggle('pri', !built);
+  }
+
+  // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
+  if (!built) {
+    curRes = null;
+    const rawStops = pl.stops.map((s, pi) => P[s.id] ? {s, st: P[s.id], pi} : null).filter(Boolean);
+    const bySess = {morn: [], aft: [], eve: []};
+    rawStops.forEach((item, idx) => bySess[sessionOfWindow(item.s.w, item.s.at)].push({...item, idx}));
+
+    let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
+    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Rời ${esc(H.name)}</span></h4>
+      <div class="sub">${di === 0 ? 'Đi sớm săn mây 4–7h' : 'Bắt đầu ngày'}${H.temp ? ' · Tạm dùng chợ Đà Lạt' : ''}</div></div></div>`;
+
+    for (const sk of ['morn', 'aft', 'eve']) {
+      const items = bySess[sk];
+      h += `<div class="session-head ${sk}" id="sess-${sk}">
+        <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
+        <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+</button></span>
+      </div>`;
+      if (!items.length) {
+        h += `<button type="button" class="sess-empty-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
+        <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
+        continue;
+      }
+      for (const {s, st, pi, idx} of items) {
+        const curStay = Number(s.stay) > 0 ? Number(s.stay) : (R.STAY[st.cat] || 60);
+        const stayOpts = [30, 45, 60, 90, 120, 180];
+        if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+        stayOpts.sort((a, b) => a - b);
+        const timeVal = typeof s.at === 'number' ? toHHMM(s.at) : '';
+        h += `<div class="node"><div class="tm">
+            <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
+            <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
+          </div>
+          <div class="stop" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span></h4>
+          <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+          <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+            <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
+            <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
+            <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
+          <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+      }
+      h += `<div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
+    }
+
+    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Kết thúc vòng đi.'}</div></div></div>`;
+    $('daylist').innerHTML = h;
+    const wp = rawStops.map(x => x.st.lat + ',' + x.st.lng).join('|');
+    $('b-all').href = `https://www.google.com/maps/dir/?api=1&origin=${H.lat},${H.lng}&destination=${H.lat},${H.lng}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
+    drawPinsOnly(curDay);
+    return;
+  }
+
+  // Chế độ 2: Đã bấm "Tạo đường đi hợp lí" -> chạy OSRM + tối ưu + vẽ đường
   if (!$('daylist').children.length) $('daylist').innerHTML = '<p class="note">Đang tính đường đi…</p>';
   let res;
   try { res = await computeDay(curDay); } catch (e) { $('daylist').innerHTML = '<p>Không tính được lộ trình: ' + esc(e.message) + '</p>'; return; }
   if (my !== dayToken) return;
   curRes = res;
-  const {pl, stops, best, seq, legs, H} = res, di = DAYS.indexOf(curDay);
+  const {stops, best, seq, legs} = res;
 
   const bySess = {morn: [], aft: [], eve: []};
   best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
@@ -1491,6 +1618,7 @@ document.addEventListener('click', async e => {
     }
     return;
   }
+  if (t.id === 'b-build-route') { await buildRouteNow(); return; }
   if (t.id === 'b-toggle-map') {
     const isCollapsed = $('mapcol')?.classList.contains('collapsed');
     setMapOpen(isCollapsed);

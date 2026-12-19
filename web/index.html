@@ -7,7 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="styles.css?v=6">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div class="banner" id="banner" hidden></div>
@@ -106,9 +106,10 @@
           </div>
           <div class="player-meta">
             <span id="sim-clock" class="clock">—</span>
-            <span id="sim-now" class="sim-now">Bấm phát để xem đường đi và lịch theo giờ</span>
+            <span id="sim-now" class="sim-now">Đang hiện các địa điểm — bấm Tạo đường đi hợp lí</span>
           </div>
           <div class="map-actions">
+            <button id="b-build-route" class="pri sm" type="button">Tạo đường đi hợp lí</button>
             <button id="b-me" class="sm" type="button">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>
               <span>Vị trí của tôi</span>
@@ -244,10 +245,10 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="config.js?v=6"></script>
-<script src="data.js?v=6"></script>
-<script src="route.js?v=6"></script>
-<script src="store.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="config.js?v=7"></script>
+<script src="data.js?v=7"></script>
+<script src="route.js?v=7"></script>
+<script src="store.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
