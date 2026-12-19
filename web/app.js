@@ -738,12 +738,12 @@ async function renderDay() {
     const items = bySess[sk];
     h += `<div class="session-head ${sk}" id="sess-${sk}">
       <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
-      <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm</button></span>
-    </div>
-    <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
+      <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+</button></span>
+    </div>`;
 
     if (!items.length) {
-      h += `<div class="sess-empty">Chưa có điểm — bấm + Thêm nếu muốn đi.</div>`;
+      h += `<button type="button" class="sess-empty-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
+      <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
       continue;
     }
 
@@ -769,6 +769,7 @@ async function renderDay() {
           <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
         <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
     }
+    h += `<div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
   }
 
   const lastL = legs[legs.length - 1];
@@ -1034,7 +1035,7 @@ function renderCommon() {
   if (!typingSheet) renderExcel();
   renderChecks();
   setCostSub(curCostSub);
-  if (keepId && $(keepId) && keepId !== 'add-sel' && $(keepId) !== document.activeElement) {
+  if (keepId && $(keepId) && $(keepId) !== document.activeElement) {
     $(keepId).focus();
     if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch {}
   }
@@ -1519,10 +1520,6 @@ document.addEventListener('click', async e => {
     renderGate();
     toast('Đã thoát', '');
     return;
-  }
-  if (t.id === 'add-btn') {
-    if (!needMe()) return; const id = $('add-sel').value; if (!id) return;
-    await addStopToDay(id, curDay); return;
   }
   if (t.dataset.qadd) {
     if (!needMe()) return;
