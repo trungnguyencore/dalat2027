@@ -156,10 +156,22 @@ let simRaf = 0, simPlaying = false, simSpeed = 1, simV = 0, simLastTs = 0, lastP
 let playTrack = null;
 let hlIdx = -1, curRes = null, mapMarkers = [];
 
+let dalatBounds = null;
 function ensureMap() {
   if (map || !window.L) return;
-  map = L.map('map', {zoomControl: true}).setView([D.center.lat, D.center.lng], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  dalatBounds = L.latLngBounds([11.78, 108.25], [12.08, 108.66]);
+  map = L.map('map', {
+    zoomControl: true,
+    minZoom: 11,
+    maxZoom: 18,
+    maxBounds: dalatBounds,
+    maxBoundsViscosity: 1.0
+  }).setView([D.center.lat, D.center.lng], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    bounds: dalatBounds,
+    attribution: '&copy; OpenStreetMap'
+  }).addTo(map);
   layer = L.layerGroup().addTo(map);
 }
 const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13]});
@@ -435,6 +447,10 @@ function locateMe() {
   if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị.', 'err'); return; }
   navigator.geolocation.getCurrentPosition(pos => {
     ensureMap(); const ll = [pos.coords.latitude, pos.coords.longitude];
+    if (dalatBounds && !dalatBounds.contains(ll)) {
+      toast('Bạn đang ở ngoài khu vực Đà Lạt – Lâm Đồng', '');
+      return;
+    }
     if (meMarker) meMarker.remove();
     meMarker = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="meDot"></div>', iconSize: [14, 14], iconAnchor: [7, 7]})}).addTo(map);
     map.setView(ll, 15); toast('Đã xác định vị trí của bạn', 'ok');
