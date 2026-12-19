@@ -1,0 +1,95 @@
+{
+ "bus": {
+  "lat": 11.9268818,
+  "lng": 108.4455138,
+  "found": "Bến Xe Liên Tỉnh, 01, Tô Hiến Thành, Ấp Tân Lạc, Phường Xuân Hương - Đ"
+ },
+ "may-caudat": {
+  "lat": 11.8847044,
+  "lng": 108.563305,
+  "found": "Cầu Đất Farm Cafe, Quốc lộ 20, Phát Chi, Phường Xuân Trường - Đà Lạt, "
+ },
+ "may-diffhouse": null,
+ "may-giocaudat": null,
+ "may-binhminhoi": null,
+ "may-xuongrong": null,
+ "may-thienphucduc": null,
+ "may-daphu": null,
+ "cf-thanhthoi": null,
+ "cf-wildernest": null,
+ "cf-gach": null,
+ "cf-maycoffee": null,
+ "cf-hoanghonchieu": null,
+ "cf-kimochi": {
+  "lat": 11.9429134,
+  "lng": 108.4677301,
+  "found": "Kimochi coffee, 2/4, 4, Trần Quang Diệu, Ấp Hồng Lạc, Phường Xuân Hươn"
+ },
+ "cf-meli": null,
+ "cf-lululola": {
+  "lat": 11.9201166,
+  "lng": 108.4421181,
+  "found": "LululoLa Coffee+, Đèo Prenn, Ấp Tân Lạc, Phường Xuân Hương - Đà Lạt, Đ"
+ },
+ "cf-lungchung": null,
+ "cf-buivanngo": null,
+ "an-nembahung": {
+  "lat": 11.9370323,
+  "lng": 108.4399146,
+  "found": "Nem Nuong Ba Hung, Trần Phú, Ấp Xuân An, Phường Xuân Hương - Đà Lạt, Đ"
+ },
+ "an-xiumai": {
+  "lat": 11.9417714,
+  "lng": 108.4519586,
+  "found": "bánh mì xíu mại Hồng, 72, Yersin, Ấp Cô Giang, Phường Xuân Hương - Đà "
+ },
+ "an-banhuot": null,
+ "an-banhcanh": {
+  "lat": 11.9389735,
+  "lng": 108.4332062,
+  "found": "Banh Canh Ca Loc, 34, Đoàn Thị Điểm, Ấp Thiên Thành, Phường Xuân Hương"
+ },
+ "an-taongo": null,
+ "an-lau668": null,
+ "nh-oc1c": null,
+ "nh-laude": null,
+ "ci-hxh": {
+  "lat": 11.9450803,
+  "lng": 108.4487222,
+  "found": "Hồ Xuân Hương, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, Việt"
+ },
+ "ci-lamvien": {
+  "lat": 11.9390123,
+  "lng": 108.4448299,
+  "found": "Quảng Trường Lâm Viên, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồ"
+ },
+ "ci-cogiang": {
+  "lat": 11.9438156,
+  "lng": 108.4554714,
+  "found": "Đường Sắt, Quang Trung, Ấp Cô Giang, Lâm Viên, Phường Lâm Viên - Đà Lạ"
+ },
+ "ci-robin": null,
+ "ci-tuyenlam": {
+  "lat": 11.8907954,
+  "lng": 108.4250836,
+  "found": "Hồ Tuyền Lâm, Đà Lạt, Tỉnh Lâm Đồng, Việt Nam"
+ },
+ "ci-prenn": {
+  "lat": 11.8765192,
+  "lng": 108.4701041,
+  "found": "Thác Prenn, Đà Lạt, Tỉnh Lâm Đồng, Việt Nam"
+ },
+ "chodalat": {
+  "lat": 11.9434358,
+  "lng": 108.4371779,
+  "found": "Chợ Đà Lạt, Nguyễn Thị Minh Khai, Đồi Petrus Ký, Phường Xuân Hương - Đ"
+ },
+ "chodem": {
+  "lat": 11.9414964,
+  "lng": 108.4372724,
+  "found": "Chợ đêm Da Lat, Nguyễn Thị Minh Khai, Đồi Petrus Ký, Phường Xuân Hương"
+ },
+ "ci-vanthanh": null,
+ "ci-voanh": null,
+ "ci-lactiengioi": null
+}

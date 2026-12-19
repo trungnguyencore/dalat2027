@@ -1,0 +1,731 @@
+{
+const D = window.DATA, R = window.Route;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const okUrl = u => typeof u === 'string' && u.startsWith('https://');
+const k = n => Math.round(n).toLocaleString('vi-VN') + 'k';
+const tr = n => (n / 1000).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' tr';
+const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
+const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn', nhau: 'Nhậu', checkin: 'Check-in', o: 'Chỗ ở'};
+const TRUST = {3: 'Tin cậy cao', 2: 'Tin cậy vừa', 1: 'Ít nguồn, cần check'};
+const DAYS = ['d1', 'd2', 'd3'];
+const lsGet = (key, d) => { try { const v = localStorage.getItem(key); return v == null ? d : JSON.parse(v); } catch { return d; } };
+const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
+const gmDir = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=two-wheeler`;
+const gmPlace = p => okUrl(p.link) ? p.link : `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`;
+
+// ---------- state ----------
+let S = {avail: {}, votes: {}, places: {}, check: {}, exp: {}, cfg: {}, plan: {}, pos: {}};
+let me = lsGet('dl27-me', '');
+let passcode = lsGet('dl27-passcode', '');
+let authed = false;
+let gatePick = me || '';
+let filt = lsGet('dl27-filter', 'all');
+let searchQ = '';
+let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
+let ready = false;
+let toastTimer = 0;
+
+const cfgMain = () => S.cfg.main || {};
+const cfgStart = () => S.cfg.start?.v !== undefined ? S.cfg.start.v : cfgMain().start;
+const cfgStay = () => S.cfg.stay?.v !== undefined ? S.cfg.stay.v : cfgMain().stay;
+const members = () => (Array.isArray(cfgMain().members) && cfgMain().members.length ? cfgMain().members : D.members);
+const mname = id => members().find(m => m.id === id)?.name || id;
+
+function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.hidden = !msg; }
+function toast(msg, type) {
+  const el = $('toast'); if (!el) return;
+  el.textContent = msg;
+  el.className = 'toast' + (type ? ' ' + type : '');
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+}
+const put = (col, id, data) => Store.put(col + ':' + id, data);
+const del = (col, id) => Store.del(col + ':' + id);
+
+// ---------- theme ----------
+function applyTheme(t) {
+  const root = document.documentElement;
+  if (t === 'light' || t === 'dark') root.dataset.theme = t;
+  else delete root.dataset.theme;
+  const isDark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+  const btn = $('theme-toggle');
+  if (btn) { btn.textContent = isDark ? 'Sáng' : 'Tối'; btn.setAttribute('aria-label', isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối'); }
+}
+let theme = lsGet('dl27-theme', '');
+applyTheme(theme);
+
+// ---------- places ----------
+function allPlaces() {
+  const custom = Object.entries(S.places).filter(([, p]) => p && typeof p.lat === 'number').map(([id, p]) => ({
+    id: 'u-' + id, name: String(p.name || ''), cat: CATS[p.cat] ? p.cat : 'cafe', zone: 'tt', lat: p.lat, lng: p.lng, approx: false,
+    open: 'Kiểm tra Maps', p: [Number(p.price) || 0, Number(p.price) || 0], new: null, trust: 1, note: String(p.note || ''), link: p.link,
+    by: p.by, custom: true, w: p.cat === 'may' ? 'dawn' : {an: 'lunch', nhau: 'night'}[p.cat] || 'day'
+  }));
+  return D.places.concat(custom).map(p => {
+    const o = S.pos[p.id]; return o && typeof o.lat === 'number' ? {...p, lat: o.lat, lng: o.lng, approx: false} : p;
+  });
+}
+const pmap = () => Object.fromEntries(allPlaces().map(p => [p.id, p]));
+const avgP = p => (p.p[0] + p.p[1]) / 2;
+function votesFor(pid) {
+  const up = [], down = [];
+  for (const [mid, d] of Object.entries(S.votes)) { const v = d?.v?.[pid]; if (v === 1) up.push(mid); else if (v === -1) down.push(mid); }
+  return {up, down, net: up.length - down.length};
+}
+function homePoint() {
+  const st = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
+  return st ? {id: st.id, name: st.name, lat: st.lat, lng: st.lng, temp: false} : {id: 'home', name: D.center.name, lat: D.center.lat, lng: D.center.lng, temp: true};
+}
+
+// ---------- ngày đi ----------
+function windows() {
+  const ds = D.dates, out = [];
+  for (let s = 0; s + 3 < ds.length; s++) {
+    let score = 0, full = 0, who = [];
+    for (const m of members()) {
+      const a = S.avail[m.id]?.d || {}, st = ds.slice(s, s + 4).map(d => a[d] || '');
+      if (st.includes('n')) continue;
+      if (st.every(x => x === 'y')) { score += 1; full++; who.push(m.id); } else score += .5;
+    }
+    out.push({s, start: ds[s], end: ds[s + 3], score, full, who});
+  }
+  return out;
+}
+function chosenStart() {
+  const w = windows(), c = cfgStart();
+  if (c && w.some(x => x.start === c)) return c;
+  return w.slice().sort((a, b) => b.score - a.score || a.s - b.s)[0].start;
+}
+const dayDate = i => D.dates[D.dates.indexOf(chosenStart()) + 1 + i] || '';
+
+// ---------- kế hoạch từng ngày ----------
+const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) ? p : D.plan[dk]; };
+const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd2') ? 'day' : s.w;
+const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
+const dayCache = {};
+let dayToken = 0;
+
+async function computeDay(dk) {
+  const pl = planOf(dk), H = homePoint(), P = pmap();
+  const sig = sigOf(dk, H);
+  if (dayCache[dk]?.sig === sig) return dayCache[dk].res;
+  const stops = pl.stops.map(s => P[s.id] ? {...P[s.id], w: effW(s, dk), key: s.id} : null).filter(Boolean);
+  const startPt = pl.start === 'bus' ? {...D.bus, name: D.bus.name} : H;
+  const pts = [startPt, ...stops, H];
+  const M = await R.matrix(pts);
+  const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1);
+  const seq = [startPt, ...best.order.map(i => stops[i]), H];
+  const legs = await Promise.all(seq.slice(0, -1).map((a, i) => R.leg(a, seq[i + 1])));
+  const res = {pl, stops, M, best, seq, legs, startPt, H, est: M.est || legs.some(l => l.est)};
+  dayCache[dk] = {sig, res};
+  return res;
+}
+
+// ---------- bản đồ ----------
+let map = null, layer = null, runner = null, meMarker = null, simRaf = 0, hlIdx = -1, curRes = null, mapMarkers = [];
+function ensureMap() {
+  if (map || !window.L) return;
+  map = L.map('map', {zoomControl: true}).setView([D.center.lat, D.center.lng], 13);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '&copy; OpenStreetMap'}).addTo(map);
+  layer = L.layerGroup().addTo(map);
+}
+const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [28, 28], iconAnchor: [14, 14]});
+function drawMap(res) {
+  ensureMap(); if (!map) return;
+  layer.clearLayers(); stopSim();
+  mapMarkers = [];
+  const b = [];
+  res.legs.forEach(l => {
+    L.polyline(l.coords, {color: '#2a5740', weight: 5, opacity: .85}).addTo(layer);
+    L.polyline(l.coords, {color: '#f2b705', weight: 2, opacity: .9, dashArray: '2 9'}).addTo(layer);
+    l.coords.forEach(c => b.push(c));
+  });
+  res.seq.forEach((p, i) => {
+    const last = i === res.seq.length - 1, first = i === 0;
+    const isHl = (i - 1) === hlIdx && !first && !last;
+    const m = L.marker([p.lat, p.lng], {
+      icon: pin(first ? 'B' : last ? 'H' : String(i), (last || (first && res.pl.start !== 'bus') ? 'h ' : '') + (p.approx ? 'ap ' : '') + (isHl ? 'active' : '')),
+      zIndexOffset: isHl ? 900 : last ? 500 : 0
+    });
+    m.bindTooltip(p.name + (p.approx ? ' (vị trí gần đúng)' : ''));
+    m.addTo(layer);
+    mapMarkers.push(m);
+  });
+  if (b.length) map.fitBounds(b, {padding: [30, 30]});
+}
+function focusStop(idx) {
+  if (!curRes) return;
+  hlIdx = idx;
+  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
+  mapMarkers.forEach((m, mi) => {
+    const el = m.getElement()?.querySelector('.pinicon');
+    if (el) el.classList.toggle('active', mi === idx + 1);
+    m.setZIndexOffset(mi === idx + 1 ? 900 : mi === mapMarkers.length - 1 ? 500 : 0);
+  });
+  const m = mapMarkers[idx + 1];
+  const p = curRes.seq[idx + 1];
+  if ($('mapcol')?.classList.contains('collapsed')) {
+    $('mapcol').classList.remove('collapsed');
+    $('b-toggle-map').textContent = 'Ẩn bản đồ';
+    if (map) setTimeout(() => map.invalidateSize(), 60);
+  }
+  if (map && p) {
+    map.panTo([p.lat, p.lng], {animate: true, duration: 0.45});
+    if (m) m.openTooltip();
+  }
+}
+function stopSim() { cancelAnimationFrame(simRaf); simRaf = 0; if (runner) { runner.remove(); runner = null; } $('b-sim').textContent = 'Chạy thử'; }
+function simulate() {
+  if (simRaf) { stopSim(); $('sim-clock').textContent = ''; return; }
+  if (!curRes || !map) return;
+  const res = curRes, path = [], times = [];
+  let t0 = res.best.startT;
+  res.legs.forEach((l, i) => {
+    const sc = res.best.sched[i];
+    const arr = sc ? sc.arr : res.best.end, tm = sc ? sc.travel : res.best.back;
+    const lt = arr - tm;
+    const n = l.coords.length;
+    l.coords.forEach((c, j) => { path.push(c); times.push(lt + tm * (n > 1 ? j / (n - 1) : 1)); });
+    const out = sc ? sc.dep : arr;
+    path.push(l.coords[n - 1]); times.push(out);
+  });
+  const total = times[times.length - 1] - times[0], dur = 16000, t0ms = performance.now();
+  runner = L.marker(path[0], {icon: L.divIcon({className: '', html: '<div class="runner"></div>', iconSize: [18, 18], iconAnchor: [9, 9]}), zIndexOffset: 1000}).addTo(map);
+  $('b-sim').textContent = 'Dừng';
+  const step = now => {
+    const f = Math.min(1, (now - t0ms) / dur), tt = times[0] + f * total;
+    let i = 1; while (i < times.length - 1 && times[i] < tt) i++;
+    const a = path[i - 1], b = path[i], span = (times[i] - times[i - 1]) || 1, u = Math.max(0, Math.min(1, (tt - times[i - 1]) / span));
+    runner.setLatLng([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+    $('sim-clock').textContent = R.fmtTime(tt);
+    if (f < 1) simRaf = requestAnimationFrame(step); else { simRaf = 0; $('b-sim').textContent = 'Chạy thử'; }
+  };
+  simRaf = requestAnimationFrame(step);
+}
+function locateMe() {
+  if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị.', 'err'); return; }
+  navigator.geolocation.getCurrentPosition(pos => {
+    ensureMap(); const ll = [pos.coords.latitude, pos.coords.longitude];
+    if (meMarker) meMarker.remove();
+    meMarker = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="meDot"></div>', iconSize: [16, 16], iconAnchor: [8, 8]})}).addTo(map);
+    map.setView(ll, 15); toast('Đã xác định vị trí của bạn', 'ok');
+  }, () => banner('Không lấy được vị trí. Cho phép trang này dùng định vị trong trình duyệt.'), {enableHighAccuracy: true, timeout: 10000});
+}
+
+// ---------- vẽ lộ trình ----------
+async function renderDay() {
+  const my = ++dayToken;
+  $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
+  $('rain').innerHTML = D.rain.map(x => `<li>${esc(x)}</li>`).join('');
+  if (!$('daylist').children.length) $('daylist').innerHTML = '<p class="note">Đang tính đường đi…</p>';
+  let res;
+  try { res = await computeDay(curDay); } catch (e) { $('daylist').innerHTML = '<p>Không tính được lộ trình: ' + esc(e.message) + '</p>'; return; }
+  if (my !== dayToken) return;
+  curRes = res;
+  const {pl, stops, best, seq, legs, H} = res, di = DAYS.indexOf(curDay);
+  const km = legs.reduce((a, l) => a + l.dist, 0) / 1000, trav = best.sched.reduce((a, s) => a + s.travel, 0) + best.back;
+  let h = `<div class="sumbar"><div><b>${R.fmtTime(best.startT)} – ${R.fmtTime(best.end)}</b>Xuất phát – về chỗ ở</div><div><b>${km.toFixed(0)} km</b>Quãng đường</div><div><b>${R.fmtDur(trav)}</b>Tổng thời gian chạy xe</div></div>`;
+  h += `<div class="node"><div class="tm">${R.fmtTime(best.startT)}</div><div class="stop home"><h4><span class="n">${pl.start === 'bus' ? 'B' : 'H'}</span>${pl.start === 'bus' ? 'Xuống xe, rời ' + esc(D.bus.name) : 'Ra khỏi ' + esc(H.name)}</h4>
+    <div class="sub">${pl.start === 'bus' ? '4:30 xuống xe, 5:00 sắp xếp xong rồi chạy. Gửi balo ở chỗ ở, 14:00 mới nhận phòng.' : pl.startT == null ? 'Giờ xuất phát tính lùi để tới điểm đầu đúng giờ.' : 'Giờ ra khỏi phòng cố định.'}${H.temp ? ' Chỗ ở chưa chốt, đang tạm dùng chợ Đà Lạt.' : ''}</div></div></div>`;
+  best.sched.forEach((s, idx) => {
+    const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key), v = votesFor(st.id).net;
+    h += `<div class="leg"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> chạy xe · ${(l.dist / 1000).toFixed(1)} km <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Mở</a>${s.waited >= 90 ? `<span class="note">còn trống ${R.fmtDur(s.waited)}: về chỗ ở nghỉ, tắm rửa${curDay === 'd1' ? ', 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">đến sớm, chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+    h += `<div class="node"><div class="tm">${R.fmtTime(s.arr)}<small>→ ${R.fmtTime(s.dep)}</small></div>
+      <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để xem trên bản đồ"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span></h4>
+      <div class="sub">${esc(CATS[st.cat])} · ${st.p[1] ? '~' + k(avgP(st)) + '/người' : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">vị trí gần đúng</span>' : ''}</div>
+      ${s.late ? `<div class="late">Đến trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}". Thử bỏ bớt điểm hoặc đổi khung giờ.</div>` : ''}
+      <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+        <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
+        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ khỏi ngày</button></div></div></div>`;
+  });
+  const lastL = legs[legs.length - 1];
+  h += `<div class="leg"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> chạy xe về · ${(lastL.dist / 1000).toFixed(1)} km <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(seq[seq.length - 2], H))}">Mở</a></div></div>
+    <div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Lấy đồ, trả xe máy rồi ra bến xe lên xe về Sài Gòn.' : 'Kết thúc ngày.'}${best.over ? ' Về muộn quá 23:00.' : ''}</div></div></div>`;
+  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
+  const cand = allPlaces().filter(p => p.cat !== 'o' && !used.has(p.id)).sort((a, b) => votesFor(b.id).net - votesFor(a.id).net);
+  h += `<div class="addrow"><select id="add-sel" aria-label="Điểm muốn thêm"><option value="">Thêm điểm vào ngày này…</option>${cand.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (${votesFor(p.id).net >= 0 ? '+' : ''}${votesFor(p.id).net})</option>`).join('')}</select><button type="button" id="add-btn" class="pri">Thêm</button></div>
+    <p class="note">Bấm vào từng điểm để xem vị trí trên bản đồ. Điểm đã nằm ở ngày khác sẽ không hiện ở đây để tránh trùng. Tối đa 9 điểm mỗi ngày.</p>`;
+  $('daylist').innerHTML = h;
+  $('b-all').href = allUrl(res);
+  $('route-note').textContent = `Thời gian chạy xe tính từ OpenStreetMap, điều chỉnh cho xe máy chở 2 người chạy đèo (chậm hơn ô tô, tối đa khoảng 35 km/h), làm tròn tới mốc 15p (dưới 1h) hoặc 30p (từ 1h). ${res.est ? 'Lần này không gọi được dịch vụ đường đi nên đang dùng ước tính theo đường chim bay.' : ''} Muốn biết kẹt xe thật, bấm "Mở" để xem trên Google Maps.`;
+  drawMap(res);
+}
+function allUrl(res) {
+  const wp = res.seq.slice(1, -1).map(p => p.lat + ',' + p.lng).join('|');
+  const o = res.seq[0], d = res.H;
+  return `https://www.google.com/maps/dir/?api=1&origin=${o.lat},${o.lng}&destination=${d.lat},${d.lng}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
+}
+async function savePlan(dk, stops) {
+  const pl = planOf(dk);
+  return put('plan', dk, {start: pl.start, startT: pl.startT, stops});
+}
+async function addStopToDay(id, dk) {
+  const pl = planOf(dk);
+  if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return false; }
+  const usedDay = DAYS.find(d => planOf(d).stops.some(s => s.id === id));
+  if (usedDay) { toast(`Điểm này đã có ở Ngày ${DAYS.indexOf(usedDay) + 1}.`, 'err'); return false; }
+  const p = pmap()[id]; if (!p) return false;
+  const w = p.w === 'dawn' && dk !== 'd2' ? 'day' : (p.w || 'day');
+  const ok = await savePlan(dk, pl.stops.concat([{id, w}]));
+  if (ok) toast(`Đã thêm "${p.name}" vào Ngày ${DAYS.indexOf(dk) + 1}`, 'ok');
+  return ok;
+}
+
+// ---------- các tab khác ----------
+function renderHead() {
+  $('who-name').textContent = me ? 'Bạn là ' + mname(me) : 'Chưa chọn tên';
+  const start = chosenStart(), i = D.dates.indexOf(start);
+  $('k-date').textContent = dlabel(start) + ' → ' + dlabel(D.dates[i + 3]);
+  $('k-bud').textContent = tr(budget().total);
+  const H = homePoint(); $('k-home').textContent = H.temp ? 'Chưa chốt (tạm: chợ)' : H.name;
+}
+function renderAvail() {
+  const ds = D.dates, L2 = {y: 'Rảnh', m: 'Có thể', n: 'Bận', '': '—'};
+  $('avail').innerHTML = `<thead><tr><th>Thành viên</th>${ds.map(d => `<th>${dlabel(d)}</th>`).join('')}</tr></thead><tbody>` +
+    members().map(m => {
+      const a = S.avail[m.id]?.d || {}, mine = m.id === me;
+      return `<tr><td><b>${esc(m.name)}</b>${mine ? ' (bạn)' : ''}</td>${ds.map(d => { const v = a[d] || ''; return `<td><button type="button" class="av ${v}" data-av="${esc(m.id)}|${d}" ${mine ? '' : 'disabled'} aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${L2[v]}</button></td>`; }).join('')}</tr>`;
+    }).join('') + '</tbody>';
+  const w = windows(), n = members().length, best = chosenStart(), curStart = cfgStart();
+  $('windows').innerHTML = w.map(x => `<div class="win${x.start === best ? ' best' : ''}"><div><b>Tối ${dlabel(x.start)} → tối ${dlabel(x.end)}</b><div class="note">${x.full} người rảnh chắc${x.who.length ? ': ' + x.who.map(i => esc(mname(i))).join(', ') : ''}</div></div>
+    <div class="bar"><i style="width:${(x.score / n * 100).toFixed(0)}%"></i></div><button type="button" data-start="${x.start}" ${x.start === curStart ? 'class="pri"' : ''}>${x.start === curStart ? 'Đã chốt' : 'Chốt'}</button></div>`).join('');
+}
+function renderPlaces() {
+  const list = allPlaces();
+  const fs = [['all', 'Tất cả'], ['new', 'Mới 2025–26'], ['approx', 'Cần sửa vị trí']].concat(Object.entries(CATS));
+  $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)}</button>`).join('');
+  const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, i + 1)));
+  const qn = norm(searchQ.trim());
+  const shown = list.filter(p => {
+    const matchFilt = filt === 'all' || (filt === 'new' ? p.new : filt === 'approx' ? p.approx : p.cat === filt);
+    if (!matchFilt) return false;
+    if (!qn) return true;
+    return norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (p.note || '') + ' ' + (CATS[p.cat] || '')).includes(qn);
+  }).map(p => ({p, v: votesFor(p.id)})).sort((a, b) => b.v.net - a.v.net || (b.p.new || 0) - (a.p.new || 0) || b.p.trust - a.p.trust);
+  const stayed = cfgStay();
+  $('places').innerHTML = shown.map(({p, v}) => {
+    const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, dayNum = inPlan.get(p.id);
+    return `<div class="card place"><h3>${esc(p.name)}</h3>
+      <div>${p.new ? `<span class="tag new">Mới ${p.new}</span>` : ''}<span class="tag">${esc(CATS[p.cat])}</span><span class="tag t${p.trust}">${TRUST[p.trust]}</span>${p.approx ? '<span class="tag ap">vị trí gần đúng</span>' : ''}${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}${p.custom ? `<span class="tag">Thêm bởi ${esc(mname(p.by))}</span>` : ''}</div>
+      <div class="meta">${esc(D.zones[p.zone] || '')} · ${esc(p.open)} · ${p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm/người' : '/người') : 'Miễn phí'}</div>
+      <p>${esc(p.note)}</p>
+      <div class="row" style="font-size:14px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
+      ${p.approx ? `<div class="apfix"><input type="text" id="fix-${esc(p.id)}" placeholder="Dán link Maps để sửa vị trí" aria-label="Link Maps của ${esc(p.name)}"><button type="button" class="sm" data-fix="${esc(p.id)}">Lưu</button></div>` : ''}
+      ${p.cat === 'o' ? `<div style="margin-top:8px"><button type="button" class="${stay ? 'pri' : ''}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt làm chỗ ở (bấm để bỏ)' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ N${i + 1}</button>`).join('')}</div>` : ''}
+      <div class="vote"><button type="button" class="up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
+      <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
+  }).join('') || '<p class="note">Không tìm thấy địa điểm nào.</p>';
+  $('seeding').innerHTML = D.seeding.map(x => `<li>${esc(x)}</li>`).join('');
+}
+function budget() {
+  const F = D.fixed, items = [], P = pmap();
+  const stay = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
+  items.push(['Xe Sài Gòn – Đà Lạt (2 chiều)', F.bus]);
+  items.push(['Chỗ ở ' + F.nights + ' đêm' + (stay ? ': ' + stay.name : ' (chưa chốt, tạm 150k/đêm)'), (stay ? avgP(stay) : 150) * F.nights]);
+  items.push(['Thuê xe máy 3 ngày (chia 2)', F.bike]); items.push(['Xăng (chia 2)', F.fuel]);
+  const byCat = {};
+  for (const d of DAYS) for (const s of planOf(d).stops) { const p = P[s.id]; if (p) byCat[p.cat] = (byCat[p.cat] || 0) + avgP(p); }
+  for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c] + ' (theo lộ trình)', byCat[c]]);
+  const sub = items.reduce((a, b) => a + b[1], 0);
+  items.push(['Dự phòng ' + Math.round(F.buffer * 100) + '%', sub * F.buffer]);
+  return {items, total: sub * (1 + F.buffer)};
+}
+function renderBudget() {
+  const b = budget(), F = D.fixed, max = F.max * 1.25;
+  $('b-total').textContent = tr(b.total); $('b-total').className = 'total ' + (b.total <= F.max ? 'ok' : 'over');
+  $('b-verdict').textContent = b.total > F.max ? 'Vượt ' + k(b.total - F.max) + ' so với 4 triệu.' : b.total < F.min ? 'Dưới 3 triệu, còn dư ' + k(F.min - b.total) + '.' : 'Nằm trong khoảng 3–4 triệu.';
+  $('b-gauge').innerHTML = `<div class="band" style="left:${F.min / max * 100}%;width:${(F.max - F.min) / max * 100}%"></div><i style="width:${Math.min(100, b.total / max * 100)}%"></i>`;
+  const top = Math.max(...b.items.map(x => x[1]), 1);
+  $('b-rows').innerHTML = b.items.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b>${k(v)}</b></div>`).join('');
+  const H = homePoint(); $('stay-now').textContent = H.temp ? 'Chưa chốt' : H.name;
+}
+function renderSplit() {
+  const ms = members(), whoSel = $('ex-who'), keep = whoSel.value;
+  whoSel.innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
+  whoSel.value = (whoSel.dataset.touched && keep) || me || ms[0].id;
+  const fb = $('ex-for'); if (fb.children.length !== ms.length) fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
+  const ex = Object.entries(S.exp).sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  $('explist').innerHTML = ex.map(([id, e]) => `<div class="exp"><div><b>${esc(mname(e.who))}</b> trả ${k(Number(e.amt) || 0)}${e.note ? ' · ' + esc(e.note) : ''}<div class="note">Chia ${Array.isArray(e.for) ? e.for.length : 0} người</div></div><span></span><button type="button" class="sm" data-delexp="${esc(id)}">Xoá</button></div>`).join('') || '<p class="note">Chưa có khoản nào.</p>';
+  const bal = {}; ms.forEach(m => bal[m.id] = 0);
+  for (const [, e] of ex) {
+    const amt = Number(e.amt) || 0, f = (Array.isArray(e.for) ? e.for : []).filter(i => i in bal);
+    if (!f.length || !(e.who in bal)) continue; bal[e.who] += amt; f.forEach(i => bal[i] -= amt / f.length);
+  }
+  const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
+  $('balances').innerHTML = ms.map(m => { const v = bal[m.id]; return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${v >= 0 ? 'var(--yes)' : 'var(--no)'}"></i></div><b class="${v >= 0 ? 'ok' : 'over'}" style="text-align:right">${v >= 0 ? '+' : ''}${k(v)}</b></div>`; }).join('');
+  const pos = [], neg = [];
+  for (const [id, v] of Object.entries(bal)) { if (v > .5) pos.push([id, v]); else if (v < -.5) neg.push([id, -v]); }
+  pos.sort((a, b) => b[1] - a[1]); neg.sort((a, b) => b[1] - a[1]);
+  const tx = []; let i = 0, j = 0;
+  while (i < neg.length && j < pos.length) { const a = Math.min(neg[i][1], pos[j][1]); tx.push([neg[i][0], pos[j][0], a]); neg[i][1] -= a; pos[j][1] -= a; if (neg[i][1] < .5) i++; if (pos[j][1] < .5) j++; }
+  $('settle').innerHTML = tx.map(([a, b, v]) => `<div class="exp"><div><b>${esc(mname(a))}</b> chuyển <b>${esc(mname(b))}</b></div><span></span><b>${k(v)}</b></div>`).join('') || '<p class="note">Đã cân bằng.</p>';
+}
+function renderChecks() {
+  const groups = {}; for (const c of D.checklist) (groups[c.g] ||= []).push(c);
+  $('checks').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="card"><h3 style="margin:0 0 4px">${esc(g)}</h3>${items.map(c => {
+    const s = S.check[c.id], done = !!s?.done;
+    return `<label class="chk${done ? ' done' : ''}"><input type="checkbox" data-chk="${esc(c.id)}" ${done ? 'checked' : ''}><span>${esc(c.t)}${done && s.by ? `<small>${esc(mname(s.by))} đã xong</small>` : ''}</span></label>`;
+  }).join('')}</div>`).join('');
+}
+function renderGate() {
+  const need = !authed || !me;
+  $('gate').hidden = !need;
+  $('gate-code-wrap').hidden = authed;
+  $('gate-desc').textContent = authed
+    ? 'Chọn tên của bạn để vote, tick lịch rảnh và ghi chi tiêu đúng người.'
+    : 'Nhập mã nhóm và chọn tên để vote, tick lịch rảnh và ghi chi tiêu đúng người.';
+  $('gate-btns').innerHTML = members().map(m => `<button type="button" data-me="${esc(m.id)}" class="${gatePick === m.id ? 'sel' : ''}">${esc(m.name)}</button>`).join('');
+}
+function showGateErr(msg) {
+  const el = $('gate-err');
+  el.textContent = msg || '';
+  el.hidden = !msg;
+}
+function renderCommon() {
+  const ae = document.activeElement;
+  const typingFix = ae && ae.id && ae.id.startsWith('fix-');
+  const keepId = ae?.id || '';
+  const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
+  renderHead();
+  renderGate();
+  renderAvail();
+  if (!typingFix) renderPlaces();
+  renderBudget();
+  renderSplit();
+  renderChecks();
+  if (keepId && $(keepId) && keepId !== 'add-sel' && $(keepId) !== document.activeElement) {
+    $(keepId).focus();
+    if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch {}
+  }
+}
+let dayTimer = 0;
+function renderAll() {
+  if (!ready) return;
+  renderCommon();
+  clearTimeout(dayTimer); dayTimer = setTimeout(renderDay, 150);
+}
+
+// ---------- xác thực mã nhóm ----------
+async function verifyPasscode(code) {
+  code = String(code || '').trim().toLowerCase();
+  if (!code) return {ok: false, error: 'Vui lòng nhập mã nhóm.'};
+  try {
+    const r = await fetch('/api/auth', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({passcode: code})
+    });
+    if (r.status === 404 || r.status === 405) throw new Error('NO_API');
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || !j.ok) return {ok: false, error: j.error || 'Sai mã nhóm.'};
+    return {
+      ok: true,
+      passcode: j.passcode || code,
+      supabaseUrl: j.supabaseUrl || '',
+      supabaseAnonKey: j.supabaseAnonKey || ''
+    };
+  } catch (e) {
+    // Fallback khi mở tĩnh cục bộ (python http.server không có /api/auth)
+    const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
+    if (code === localCode) return {ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true};
+    return {ok: false, error: 'Sai mã nhóm (chế độ local).'};
+  }
+}
+
+function setSyncStatus(s, msg) {
+  const dot = $('sync-dot');
+  const txt = $('sync');
+  dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'local' ? 'local' : 'err');
+  if (s === 'cloud') txt.textContent = 'Đã đồng bộ';
+  else if (s === 'local') txt.textContent = 'Offline (chưa nối Supabase)';
+  else if (s === 'auth_error') {
+    txt.textContent = 'Cần đăng nhập lại';
+    banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Đăng xuất và nhập lại mã nhóm.');
+  } else txt.textContent = 'Lỗi lưu: ' + (msg || '');
+}
+
+async function startStore(authRes) {
+  const c = window.CONFIG || {};
+  await Store.init({
+    SUPABASE_URL: authRes.supabaseUrl || c.SUPABASE_URL || '',
+    SUPABASE_ANON_KEY: authRes.supabaseAnonKey || c.SUPABASE_ANON_KEY || '',
+    GROUP_PASSCODE: authRes.passcode || passcode
+  }, st => {
+    S = Object.assign({avail: {}, votes: {}, places: {}, check: {}, exp: {}, cfg: {}, plan: {}, pos: {}}, st);
+    ready = true;
+    renderAll();
+  }, setSyncStatus);
+}
+
+// ---------- điều hướng ----------
+const ROUTES = ['lo-trinh', 'lich-ranh', 'dia-diem', 'budget', 'chia-tien', 'checklist'];
+function route() {
+  const h = location.hash.slice(1), r = ROUTES.includes(h) ? h : 'lo-trinh';
+  for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
+  for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
+  if (r === 'lo-trinh' && map) setTimeout(() => map.invalidateSize(), 50);
+}
+addEventListener('hashchange', route);
+
+// ---------- sự kiện ----------
+const needMe = () => {
+  if (!authed || !me) { renderGate(); return false; }
+  banner('');
+  return true;
+};
+async function resolveLink(url) {
+  url = url.trim();
+  const local = u => { let m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/); const n = u.match(/\/maps\/place\/([^/@?]+)/); return m ? {lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u} : null; };
+  try {
+    const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
+    if (r.ok) return await r.json();
+    const j = await r.json().catch(() => ({})); if (!/^https?:/.test(location.protocol)) throw 0; throw new Error(j.error || 'Không đọc được link');
+  } catch (e) {
+    const x = local(url); if (x) return x;
+    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có chữ "@toạ độ", hoặc tìm theo tên.');
+  }
+}
+
+$('gate-eye').addEventListener('click', () => {
+  const inp = $('gate-code');
+  const show = inp.type === 'password';
+  inp.type = show ? 'text' : 'password';
+  $('gate-eye').textContent = show ? 'Ẩn' : 'Hiện';
+});
+
+$('gate-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  showGateErr('');
+  const btn = $('gate-submit');
+  btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
+  try {
+    let authRes = {ok: true, passcode};
+    if (!authed) {
+      authRes = await verifyPasscode($('gate-code').value);
+      if (!authRes.ok) { showGateErr(authRes.error); return; }
+      passcode = authRes.passcode;
+      lsSet('dl27-passcode', passcode);
+      authed = true;
+      await startStore(authRes);
+    }
+    if (!gatePick) {
+      showGateErr('Chọn tên của bạn trước khi vào.');
+      renderGate();
+      return;
+    }
+    me = gatePick;
+    lsSet('dl27-me', me);
+    renderGate();
+    renderAll();
+    toast('Chào ' + mname(me) + '!', 'ok');
+  } finally {
+    btn.disabled = false; btn.textContent = 'Vào nhóm';
+  }
+});
+
+$('place-search').addEventListener('input', e => {
+  searchQ = e.target.value;
+  $('place-search-clear').hidden = !searchQ;
+  renderPlaces();
+});
+$('place-search-clear').addEventListener('click', () => {
+  searchQ = '';
+  $('place-search').value = '';
+  $('place-search-clear').hidden = true;
+  renderPlaces();
+  $('place-search').focus();
+});
+
+document.addEventListener('click', async e => {
+  const t = e.target.closest('button');
+  if (!t) {
+    const stopCard = e.target.closest('.stop[data-hl]');
+    if (stopCard && !e.target.closest('a, select, input, button')) focusStop(+stopCard.dataset.hl);
+    return;
+  }
+  if (t.id === 'theme-toggle') {
+    const isDark = theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    theme = isDark ? 'light' : 'dark';
+    lsSet('dl27-theme', theme);
+    applyTheme(theme);
+    return;
+  }
+  if (t.id === 'sync-refresh') {
+    t.disabled = true;
+    const ok = await Store.refresh();
+    t.disabled = false;
+    toast(ok ? 'Đã tải lại dữ liệu' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
+    return;
+  }
+  if (t.id === 'b-toggle-map') {
+    const col = $('mapcol');
+    const collapsed = col.classList.toggle('collapsed');
+    t.textContent = collapsed ? 'Hiện bản đồ' : 'Ẩn bản đồ';
+    if (!collapsed && map) setTimeout(() => map.invalidateSize(), 60);
+    return;
+  }
+  if (t.dataset.me) {
+    gatePick = t.dataset.me;
+    showGateErr('');
+    if (authed) {
+      me = gatePick; lsSet('dl27-me', me);
+      renderGate(); renderAll();
+      toast('Đã đổi sang ' + mname(me), 'ok');
+    } else {
+      renderGate();
+    }
+    return;
+  }
+  if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(); $('daylist').innerHTML = ''; renderDay(); return; }
+  if (t.id === 'b-sim') return simulate();
+  if (t.id === 'b-me') return locateMe();
+  if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
+  if (t.id === 'who-logout') {
+    authed = false; passcode = ''; me = ''; gatePick = '';
+    lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
+    $('gate-code').value = '';
+    showGateErr('');
+    renderGate();
+    toast('Đã đăng xuất', '');
+    return;
+  }
+  if (t.id === 'add-btn') {
+    if (!needMe()) return; const id = $('add-sel').value; if (!id) return;
+    await addStopToDay(id, curDay); return;
+  }
+  if (t.dataset.qadd) {
+    if (!needMe()) return;
+    const [id, dk] = t.dataset.qadd.split('|');
+    await addStopToDay(id, dk); return;
+  }
+  if (t.dataset.rm) {
+    if (!needMe()) return;
+    const [d, i] = t.dataset.rm.split('|');
+    const s = planOf(d).stops.slice();
+    const removed = pmap()[s[+i]?.id];
+    s.splice(+i, 1);
+    const ok = await savePlan(d, s);
+    if (ok && removed) toast(`Đã bỏ "${removed.name}"`, 'ok');
+    return;
+  }
+  if (t.dataset.av) {
+    if (!needMe()) return; const [mid, d] = t.dataset.av.split('|'); if (mid !== me) return;
+    const cur = Object.assign({}, S.avail[me]?.d || {}), nx = {'': 'y', y: 'm', m: 'n', n: ''}[cur[d] || ''];
+    if (nx) cur[d] = nx; else delete cur[d];
+    await put('avail', me, {d: cur});
+    return;
+  }
+  if (t.dataset.start) {
+    if (!needMe()) return;
+    const next = cfgStart() === t.dataset.start ? null : t.dataset.start;
+    const ok = await put('cfg', 'start', {v: next});
+    if (ok) toast(next ? 'Đã chốt ngày đi' : 'Đã bỏ chốt ngày đi', 'ok');
+    return;
+  }
+  if (t.dataset.vote) {
+    if (!needMe()) return; const [pid, v] = t.dataset.vote.split('|'), cur = Object.assign({}, S.votes[me]?.v || {});
+    if (cur[pid] === Number(v)) delete cur[pid]; else cur[pid] = Number(v);
+    await put('votes', me, {v: cur});
+    return;
+  }
+  if (t.dataset.f) { filt = t.dataset.f; lsSet('dl27-filter', filt); renderPlaces(); return; }
+  if (t.dataset.delplace) { if (!needMe()) return; const ok = await del('places', t.dataset.delplace); if (ok) toast('Đã xoá địa điểm', 'ok'); return; }
+  if (t.dataset.delexp) { if (!needMe()) return; const ok = await del('exp', t.dataset.delexp); if (ok) toast('Đã xoá khoản chi', 'ok'); return; }
+  if (t.dataset.stay) {
+    if (!needMe()) return;
+    const next = cfgStay() === t.dataset.stay ? null : t.dataset.stay;
+    const ok = await put('cfg', 'stay', {v: next});
+    if (ok) toast(next ? 'Đã chốt chỗ ở' : 'Đã bỏ chốt chỗ ở', 'ok');
+    return;
+  }
+  if (t.dataset.fix) {
+    if (!needMe()) return; const inp = $('fix-' + t.dataset.fix); if (!inp || !inp.value.trim()) return;
+    try {
+      const r = await resolveLink(inp.value);
+      const ok = await put('pos', t.dataset.fix, {lat: r.lat, lng: r.lng, by: me});
+      banner('');
+      if (ok) toast('Đã cập nhật vị trí chuẩn', 'ok');
+    } catch (err) { banner(err.message); }
+    return;
+  }
+  if (t.id === 'np-fetch') {
+    $('np-status').textContent = 'Đang đọc link…';
+    try { const r = await resolveLink($('np-link').value); np = r; if (r.name && !$('np-name').value) $('np-name').value = r.name; $('np-status').textContent = `Đã lấy vị trí: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`; toast('Đã đọc link Maps', 'ok'); }
+    catch (err) { np = null; $('np-status').textContent = err.message; }
+    return;
+  }
+  if (t.id === 'np-search') {
+    const q = $('np-q').value.trim(); if (!q) return; $('np-results').textContent = 'Đang tìm…';
+    try {
+      const r = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&viewbox=108.30,12.05,108.65,11.80&bounded=1&q=' + encodeURIComponent(q))).json();
+      $('np-results').innerHTML = r.length ? r.map((x, i) => `<button type="button" class="sm" data-pick="${i}">${esc(x.display_name.slice(0, 60))}</button>`).join('') : 'Không thấy. Hãy dán link Google Maps.';
+      searchRes = r;
+    } catch { $('np-results').textContent = 'Không tìm được, hãy dán link Google Maps.'; }
+    return;
+  }
+  if (t.dataset.pick != null) { const x = searchRes[+t.dataset.pick]; np = {lat: +x.lat, lng: +x.lon, name: x.display_name.split(',')[0]}; $('np-name').value = np.name; $('np-status').textContent = `Đã chọn: ${np.lat.toFixed(5)}, ${np.lng.toFixed(5)}`; return; }
+});
+let np = null, searchRes = [];
+document.addEventListener('change', async e => {
+  const t = e.target;
+  if (t.dataset.w) {
+    if (!needMe()) return;
+    const [d, i] = t.dataset.w.split('|'), s = planOf(d).stops.map(x => ({...x}));
+    s[+i].w = t.value;
+    const ok = await savePlan(d, s);
+    if (ok) toast('Đã đổi khung giờ', 'ok');
+  } else if (t.dataset.chk) {
+    if (!needMe()) { t.checked = !t.checked; return; }
+    await put('check', t.dataset.chk, {done: t.checked, by: me});
+  } else if (t.id === 'ex-who') t.dataset.touched = '1';
+});
+$('addplace').addEventListener('submit', async e => {
+  e.preventDefault(); if (!needMe()) return;
+  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps rồi bấm "Đọc link", hoặc tìm theo tên.'; return; }
+  const name = $('np-name').value.trim(); if (!name) return;
+  const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: Number($('np-price').value) || 0,
+    link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me});
+  if (ok) {
+    e.target.reset(); np = null; $('np-results').innerHTML = '';
+    $('np-status').textContent = 'Đã thêm. Có thể bấm "+ N1/N2/N3" ở danh sách trên để đưa vào lộ trình.';
+    toast('Đã thêm địa điểm mới', 'ok');
+  }
+});
+$('addexp').addEventListener('submit', async e => {
+  e.preventDefault(); if (!needMe()) return;
+  const amt = Number($('ex-amt').value); if (!(amt > 0)) return;
+  const f = [...$('ex-for').querySelectorAll('input:checked')].map(x => x.value);
+  if (!f.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
+  const ok = await put('exp', 'e' + Date.now().toString(36), {who: $('ex-who').value, amt, note: $('ex-note').value.trim().slice(0, 120), for: f, at: Date.now(), by: me});
+  if (ok) { $('ex-amt').value = ''; $('ex-note').value = ''; toast('Đã ghi khoản chi', 'ok'); }
+});
+
+// ---------- khởi động ----------
+(async function boot() {
+  $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+  route();
+  renderGate();
+  if (passcode) {
+    const authRes = await verifyPasscode(passcode);
+    if (authRes.ok) {
+      authed = true;
+      passcode = authRes.passcode;
+      await startStore(authRes);
+      renderGate();
+      return;
+    }
+    passcode = '';
+    lsSet('dl27-passcode', '');
+  }
+  ready = true;
+  renderCommon();
+  setSyncStatus('local', '');
+  renderGate();
+})();
+window.__dl = {S: () => S, computeDay, planOf};
+}
