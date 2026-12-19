@@ -484,43 +484,66 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 .session-head.eve{background:var(--eve-bg);color:var(--eve-ink)}
 
 /* Timeline Nodes & Legs */
-.node{display:grid;grid-template-columns:5.1em minmax(0,1fr);gap:8px;padding:2px 0}
-.node .tm{font-weight:700;font-size:15px;text-align:right;padding-top:8px;font-variant-numeric:tabular-nums;display:grid;gap:4px;align-content:start;justify-items:end}
+.node{display:grid;grid-template-columns:5.8em minmax(0,1fr);gap:10px;padding:2px 0}
+.node .tm{font-weight:700;font-size:15px;text-align:center;padding-top:6px;font-variant-numeric:tabular-nums;display:grid;gap:5px;align-content:start;justify-items:center}
 .node .tm small{display:block;font-weight:400;color:var(--mute);font-size:11.5px}
 .tm-inp{
+  position:relative;
   width:100%;
-  min-height:32px;
-  padding:2px 4px;
-  font-size:13.5px;
+  min-height:36px;
+  padding:4px 6px;
+  font-size:14.5px;
   font-weight:700;
   font-variant-numeric:tabular-nums;
   border:1px solid var(--line);
-  border-radius:7px;
+  border-radius:9px;
   background:var(--card);
   color:var(--ink);
   text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease,background-color .15s ease,color .15s ease;
 }
+.tm-inp:hover{border-color:var(--pine);background:var(--surface)}
+.tm-inp:focus-visible{border-color:var(--pine);outline:2px solid var(--pine);outline-offset:1px}
+.tm-inp::-webkit-calendar-picker-indicator{
+  opacity:0;
+  position:absolute;
+  inset:0;
+  width:100%;
+  height:100%;
+  margin:0;
+  cursor:pointer;
+}
+.tm-inp::-webkit-datetime-edit{padding:0;text-align:center}
 .tm-inp.locked{border-color:var(--pine);background:var(--pine-soft);color:var(--pine)}
 .stay-inp{
-  width:100%;
+  width:auto;
+  max-width:100%;
   min-height:26px!important;
-  padding:0 4px!important;
-  font-size:11.5px!important;
+  padding:0 8px!important;
+  font-size:12px!important;
   font-weight:600;
-  border:1px solid var(--line);
-  border-radius:6px;
+  border:1px solid transparent;
+  border-radius:99px;
   background:var(--surface);
   color:var(--mute);
+  text-align:center;
+  cursor:pointer;
+  transition:border-color .15s ease,color .15s ease;
 }
+.stay-inp:hover,.stay-inp:focus-visible{border-color:var(--line2);color:var(--ink)}
 .tm-reset{
   min-height:20px;
-  padding:0 5px;
-  font-size:10.5px;
+  padding:0 6px;
+  font-size:11px;
+  font-weight:600;
   border:none;
   background:transparent;
-  color:var(--pine);
+  color:var(--mute);
   text-decoration:underline;
+  text-underline-offset:2px;
 }
+.tm-reset:hover:not(:disabled){color:var(--pine);background:transparent}
 .stop{
   background:var(--card);
   border:1px solid var(--line);
@@ -565,11 +588,21 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 .stop.home .n{background:var(--surface);color:var(--pine);border:1px solid var(--pine)}
 .stop .sub{font-size:12.5px;color:var(--mute);margin-top:3px}
 .stop .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
-.stop .acts select{min-height:32px;font-size:13px;padding:0 8px}
+.stop .acts select{
+  min-height:34px;
+  font-size:13px;
+  font-weight:500;
+  padding:0 10px;
+  border-radius:8px;
+  background:var(--surface);
+  border:1px solid var(--line);
+  cursor:pointer;
+}
+.stop .acts select:hover{border-color:var(--line2)}
 .late{color:var(--err);font-weight:600;font-size:12.5px;margin-top:4px}
 
-.leg{display:grid;grid-template-columns:5.1em minmax(0,1fr);gap:8px;transition:color .15s ease}
-.leg .line{justify-self:end;width:2px;background:var(--line);min-height:36px;margin-right:3px;border-radius:2px}
+.leg{display:grid;grid-template-columns:5.8em minmax(0,1fr);gap:10px;transition:color .15s ease}
+.leg .line{justify-self:center;width:2px;background:var(--line);min-height:36px;border-radius:2px}
 .leg .info{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px;color:var(--mute);padding:5px 0}
 .leg .info b{color:var(--ink)}
 .leg .leg-live{display:none;font-size:11px;font-weight:700;color:var(--route)}
@@ -911,6 +944,11 @@ ul.plain li{margin:3px 0}
   .wx-days{display:none}
   .toast{bottom:calc(68px + env(safe-area-inset-bottom))}
   #map{height:40vh}
+}
+
+@media(max-width:480px){
+  .node,.leg{grid-template-columns:5.2em minmax(0,1fr);gap:8px}
+  .tm-inp{font-size:13.5px;min-height:34px;padding:3px 4px}
 }
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
