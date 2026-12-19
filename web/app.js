@@ -142,7 +142,7 @@ async function computeDay(dk) {
   const startPt = pl.start === 'bus' ? {...D.bus, name: D.bus.name} : H;
   const pts = [startPt, ...stops, H];
   const M = await R.matrix(pts);
-  const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1);
+  const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1, pts);
   const seq = [startPt, ...best.order.map(i => stops[i]), H];
   const legs = await Promise.all(seq.slice(0, -1).map((a, i) => R.leg(a, seq[i + 1])));
   const res = {pl, stops, M, best, seq, legs, startPt, H, est: M.est || legs.some(l => l.est)};
@@ -152,7 +152,7 @@ async function computeDay(dk) {
 
 // ---------- bản đồ & Video Player đồng bộ Timeline ----------
 let map = null, layer = null, progressLine = null, runner = null, meMarker = null;
-let simRaf = 0, simPlaying = false, simSpeed = 1, simT = 0, simLastTs = 0, lastPlayKey = '';
+let simRaf = 0, simPlaying = false, simSpeed = 1, simV = 0, simLastTs = 0, lastPlayKey = '';
 let playTrack = null;
 let hlIdx = -1, curRes = null, mapMarkers = [];
 
@@ -164,9 +164,11 @@ function ensureMap() {
 }
 const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13]});
 
+// Tách thời lượng hiển thị video (giây ở 1x) khỏi phút đồng hồ để chạy chậm, mượt và dễ nhìn
 function buildPlayTrack(res) {
   const segs = [];
   const tStart = res.best.startT;
+  let vCursor = 0;
   res.legs.forEach((l, i) => {
     const sc = res.best.sched[i];
     const fromPt = res.seq[i];
@@ -176,35 +178,40 @@ function buildPlayTrack(res) {
     const prevDep = i === 0 ? tStart : res.best.sched[i - 1].dep;
     const moveStart = Math.max(prevDep, arr - tm);
 
-    // Waiting/free gap before leaving previous point (if any)
     if (moveStart > prevDep) {
+      const vDur = 0.8;
       segs.push({
-        t0: prevDep, t1: moveStart, kind: 'stay',
+        t0: prevDep, t1: moveStart, v0: vCursor, v1: vCursor + vDur, kind: 'stay',
         legIdx: -1, stopIdx: i - 1,
         coords: [[fromPt.lat, fromPt.lng]],
         label: i === 0 ? `Chuẩn bị tại ${fromPt.name}` : `Nghỉ tại ${fromPt.name}`
       });
+      vCursor += vDur;
     }
-    // Moving along leg i
     const coords = (l.coords && l.coords.length) ? l.coords : [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]];
+    const distKm = (l.dist || 0) / 1000;
+    const moveDur = Math.max(2.8, Math.min(5.5, 2.5 + distKm * 0.45));
     segs.push({
-      t0: moveStart, t1: arr, kind: 'move',
+      t0: moveStart, t1: arr, v0: vCursor, v1: vCursor + moveDur, kind: 'move',
       legIdx: i, stopIdx: -1,
       coords,
       label: `Đang chạy tới ${toPt.name}`
     });
-    // Staying at stop i
+    vCursor += moveDur;
+
     if (sc && sc.dep > sc.arr) {
+      const stayDur = 1.4;
       segs.push({
-        t0: sc.arr, t1: sc.dep, kind: 'stay',
+        t0: sc.arr, t1: sc.dep, v0: vCursor, v1: vCursor + stayDur, kind: 'stay',
         legIdx: -1, stopIdx: i,
         coords: [[toPt.lat, toPt.lng]],
         label: `Đang ở ${toPt.name}`
       });
+      vCursor += stayDur;
     }
   });
   const tEnd = segs.length ? segs[segs.length - 1].t1 : tStart;
-  return {tStart, tEnd, dur: Math.max(1, tEnd - tStart), segs};
+  return {tStart, tEnd, totalV: Math.max(0.1, vCursor), segs};
 }
 
 function setPlayBtn(playing) {
@@ -230,7 +237,7 @@ function stopSim(resetUI) {
     lastPlayKey = '';
     document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
     if (playTrack) {
-      simT = playTrack.tStart;
+      simV = 0;
       if ($('sim-scrub')) $('sim-scrub').value = '0';
       if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
       if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
@@ -238,31 +245,32 @@ function stopSim(resetUI) {
   }
 }
 
-function applyPlayAt(t, opts = {}) {
+function applyPlayAtV(v, opts = {}) {
   if (!playTrack || !map) return;
   const {scrollTimeline = false, openTip = false, panIfOutside = false} = opts;
-  simT = Math.max(playTrack.tStart, Math.min(playTrack.tEnd, t));
-  const frac = (simT - playTrack.tStart) / playTrack.dur;
+  simV = Math.max(0, Math.min(playTrack.totalV, v));
+  const frac = simV / playTrack.totalV;
   if ($('sim-scrub')) $('sim-scrub').value = String(Math.round(frac * 1000));
-  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(simT);
 
-  // Locate current segment and accumulate trail coordinates up to simT
   let activeSeg = playTrack.segs[0];
   let lat = activeSeg.coords[0][0], lng = activeSeg.coords[0][1];
+  let clockMin = activeSeg.t0;
   const trail = [];
 
   for (const seg of playTrack.segs) {
-    if (simT >= seg.t1) {
+    if (simV >= seg.v1) {
       seg.coords.forEach(c => trail.push(c));
       activeSeg = seg;
       lat = seg.coords[seg.coords.length - 1][0];
       lng = seg.coords[seg.coords.length - 1][1];
+      clockMin = seg.t1;
       continue;
     }
     activeSeg = seg;
+    const spanV = Math.max(0.001, seg.v1 - seg.v0);
+    const u = Math.max(0, Math.min(1, (simV - seg.v0) / spanV));
+    clockMin = seg.t0 + u * (seg.t1 - seg.t0);
     if (seg.kind === 'move' && seg.coords.length > 1) {
-      const span = Math.max(0.001, seg.t1 - seg.t0);
-      const u = Math.max(0, Math.min(1, (simT - seg.t0) / span));
       const fIdx = u * (seg.coords.length - 1);
       const idx = Math.floor(fIdx);
       const sub = fIdx - idx;
@@ -280,6 +288,8 @@ function applyPlayAt(t, opts = {}) {
     break;
   }
 
+  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(clockMin);
+
   if (!progressLine) {
     progressLine = L.polyline(trail, {color: '#d95f18', weight: 5, opacity: 0.95, lineJoin: 'round'}).addTo(layer);
   } else {
@@ -296,7 +306,6 @@ function applyPlayAt(t, opts = {}) {
 
   if ($('sim-now') && activeSeg) $('sim-now').textContent = activeSeg.label;
 
-  // Highlight active pin, timeline leg or stop
   const playKey = activeSeg ? (activeSeg.kind === 'move' ? `leg:${activeSeg.legIdx}` : `stop:${activeSeg.stopIdx}`) : '';
   if (playKey !== lastPlayKey) {
     lastPlayKey = playKey;
@@ -330,25 +339,24 @@ function applyPlayAt(t, opts = {}) {
     }
   }
 
-  if (panIfOutside && !map.getBounds().pad(-0.14).contains([lat, lng])) {
-    map.panTo([lat, lng], {animate: true, duration: 0.35});
+  if (panIfOutside && !map.getBounds().pad(-0.18).contains([lat, lng])) {
+    map.panTo([lat, lng], {animate: true, duration: 0.4});
   }
 }
 
 function playLoop(ts) {
   if (!simPlaying || !playTrack) return;
   if (!simLastTs) simLastTs = ts;
-  const dtSec = (ts - simLastTs) / 1000;
+  const dtSec = Math.min(0.1, (ts - simLastTs) / 1000);
   simLastTs = ts;
-  const fullDaySec = 20 / simSpeed;
-  const nextT = simT + (dtSec / fullDaySec) * playTrack.dur;
-  if (nextT >= playTrack.tEnd) {
-    applyPlayAt(playTrack.tEnd, {scrollTimeline: true, openTip: false, panIfOutside: true});
+  const nextV = simV + dtSec * simSpeed;
+  if (nextV >= playTrack.totalV) {
+    applyPlayAtV(playTrack.totalV, {scrollTimeline: true, openTip: false, panIfOutside: true});
     stopSim(false);
     if ($('sim-now')) $('sim-now').textContent = 'Đã kết thúc lộ trình trong ngày';
     return;
   }
-  applyPlayAt(nextT, {scrollTimeline: true, openTip: true, panIfOutside: true});
+  applyPlayAtV(nextV, {scrollTimeline: true, openTip: true, panIfOutside: true});
   simRaf = requestAnimationFrame(playLoop);
 }
 
@@ -363,14 +371,14 @@ function togglePlay() {
     $('b-toggle-map').textContent = 'Ẩn bản đồ';
     setTimeout(() => map.invalidateSize(), 60);
   }
-  if (simT >= playTrack.tEnd - 0.5) {
-    simT = playTrack.tStart;
+  if (simV >= playTrack.totalV - 0.05) {
+    simV = 0;
     lastPlayKey = '';
   }
   simPlaying = true;
   simLastTs = 0;
   setPlayBtn(true);
-  applyPlayAt(simT, {scrollTimeline: true, openTip: true, panIfOutside: true});
+  applyPlayAtV(simV, {scrollTimeline: true, openTip: true, panIfOutside: true});
   simRaf = requestAnimationFrame(playLoop);
 }
 
@@ -382,7 +390,6 @@ function drawMap(res) {
   stopSim(false);
   mapMarkers = [];
   const b = [];
-  // Base route muted so orange progress line pops clearly on full-color OSM map
   res.legs.forEach(l => {
     L.polyline(l.coords, {color: '#24543e', weight: 4, opacity: 0.42}).addTo(layer);
     l.coords.forEach(c => b.push(c));
@@ -400,7 +407,7 @@ function drawMap(res) {
   });
   if (b.length) map.fitBounds(b, {padding: [28, 28]});
   playTrack = buildPlayTrack(res);
-  simT = playTrack.tStart;
+  simV = 0;
   lastPlayKey = '';
   if ($('sim-scrub')) $('sim-scrub').value = '0';
   if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
@@ -409,8 +416,8 @@ function drawMap(res) {
 
 function seekToStop(idx) {
   if (!curRes || !playTrack) return;
-  const sc = curRes.best.sched[idx];
-  if (!sc) return;
+  const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === idx);
+  if (!seg) return;
   stopSim(false);
   hlIdx = idx;
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
@@ -419,7 +426,7 @@ function seekToStop(idx) {
     $('b-toggle-map').textContent = 'Ẩn bản đồ';
     if (map) setTimeout(() => map.invalidateSize(), 60);
   }
-  applyPlayAt(sc.arr, {scrollTimeline: false, openTip: true, panIfOutside: false});
+  applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: true, panIfOutside: false});
   const p = curRes.seq[idx + 1];
   if (map && p) map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
 }
@@ -511,16 +518,18 @@ const SIMILAR_CAT = {
   checkin: ['cafe', 'an']
 };
 
-function findAlternatives(stop) {
+function findAlternatives(stop, targetMin) {
   const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
   const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
   return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
     const km = R.hav(stop, p);
+    const op = R.parseOpenWindow(p.open);
+    const isOpenAtTarget = typeof targetMin !== 'number' || (targetMin >= op[0] && targetMin <= op[1]);
     const sameCat = p.cat === stop.cat;
     const isSim = sim.includes(p.cat);
-    const tier = sameCat ? 0 : isSim ? 1 : 2;
+    const tier = (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
     const score = tier * 100 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
-    return {p, km, score, sameCat};
+    return {p, km, score, sameCat, isOpenAtTarget};
   }).sort((a, b) => a.score - b.score);
 }
 
@@ -528,31 +537,42 @@ function altRowHtml(label, badgeCls, item, actionHtml) {
   const p = item.p || item;
   const distTxt = typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
   const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
+  const openTxt = p.open ? ` · Mở: ${esc(p.open)}` : '';
   return `<div class="alt-row">
     <div class="alt-info">
       <div class="alt-title"><span class="plan-badge ${badgeCls || ''}">${esc(label)}</span><span>${esc(p.name)}</span></div>
-      <div class="alt-meta">${esc(CATS[p.cat])} · ${distTxt}${priceTxt}${p.approx ? ' · gần đúng' : ''}</div>
+      <div class="alt-meta">${esc(CATS[p.cat])} · ${distTxt}${priceTxt}${openTxt}${p.approx ? ' · gần đúng' : ''}</div>
     </div>
     <div class="alt-acts">${actionHtml}</div>
   </div>`;
 }
 
+function renderAltListHtml(dk, pi, sid, filterText, showAll) {
+  const st = pmap()[sid];
+  if (!st) return '';
+  const sc = curRes?.best?.sched?.find(x => curRes.stops[x.i]?.key === sid);
+  const allAlts = findAlternatives(st, sc?.arr);
+  const qn = norm(String(filterText || '').trim());
+  const filtered = qn ? allAlts.filter(it => norm(it.p.name + ' ' + (D.zones[it.p.zone] || '') + ' ' + (CATS[it.p.cat] || '')).includes(qn)) : allAlts;
+  const shown = (showAll || qn) ? filtered : filtered.slice(0, 5);
+  const moreCount = filtered.length - shown.length;
+  const rows = shown.map((item, idx) => {
+    const label = !item.isOpenAtTarget ? 'Khác giờ' : (idx === 0 && !qn) ? 'Gần nhất' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Khác';
+    const cls = !item.isOpenAtTarget ? 'closed-warn' : idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : '';
+    return altRowHtml(label, cls, item,
+      `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Chọn</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
+    );
+  }).join('');
+  return (rows ? `<div class="alt-list">${rows}</div>` : '<span class="note">Không tìm thấy quán phù hợp.</span>')
+    + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
+}
+
 function fillAltPanel(panel, dk, pi, sid, showAll) {
   const st = pmap()[sid];
   if (!st || !panel) return;
-  const allAlts = findAlternatives(st);
-  const shown = showAll ? allAlts : allAlts.slice(0, 5);
-  const moreCount = allAlts.length - shown.length;
-  const rows = shown.map((item, idx) => {
-    const label = idx === 0 ? 'Gần nhất' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Khác';
-    const cls = idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : '';
-    return altRowHtml(label, cls, item,
-      `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
-    );
-  }).join('');
-  panel.innerHTML = `<div class="alt-head"><span>Đổi thay cho ${esc(st.name)}</span><button type="button" data-altclose="${esc(dk)}-${pi}" aria-label="Đóng">×</button></div>`
-    + (rows ? `<div class="alt-list">${rows}</div>` : '<span class="note">Không còn quán nào chưa dùng trong 3 ngày.</span>')
-    + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
+  panel.innerHTML = `<div class="alt-head"><span>Thay thế "${esc(st.name)}"</span><button type="button" data-altclose="${esc(dk)}-${pi}" aria-label="Đóng">×</button></div>`
+    + `<input type="search" class="alt-search" data-altq="${esc(dk)}|${pi}|${esc(sid)}" placeholder="Tìm nhanh quán thay thế…">`
+    + `<div class="alt-body">${renderAltListHtml(dk, pi, sid, '', showAll)}</div>`;
   panel.hidden = false;
 }
 
@@ -606,11 +626,12 @@ async function renderDay() {
     h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Mở</a>${s.waited >= 90 ? `<span class="note">trống ${R.fmtDur(s.waited)}: về nghỉ${curDay === 'd1' ? ', 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
     h += `<div class="node"><div class="tm">${R.fmtTime(s.arr)}<small>→ ${R.fmtTime(s.dep)}</small></div>
       <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
-      <div class="sub">${esc(CATS[st.cat])} · ${st.p[1] ? '~' + k(avgP(st)) : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
-      ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
+      <div class="sub">${esc(CATS[st.cat])} · Mở: ${esc(st.open || 'Kiểm tra')} · ${st.p[1] ? '~' + k(avgP(st)) : 'Miễn phí'} · vote ${v >= 0 ? '+' : ''}${v}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+      ${s.openConflict ? `<div class="late">Giờ mở cửa (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}". Hãy đổi khung hoặc bấm Thay thế.</div>` : ''}
+      ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}" / giờ đóng cửa.</div>` : ''}
       <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
         <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
-        <button type="button" class="sm" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Đổi quán</button>
+        <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
         <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
       <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
   });
@@ -912,12 +933,20 @@ $('sim-scrub').addEventListener('input', e => {
   if (!playTrack || !map) return;
   const frac = Number(e.target.value) / 1000;
   stopSim(false);
-  applyPlayAt(playTrack.tStart + frac * playTrack.dur, {scrollTimeline: true, openTip: true, panIfOutside: true});
+  applyPlayAtV(frac * playTrack.totalV, {scrollTimeline: true, openTip: true, panIfOutside: true});
 });
 
 $('b-speed').addEventListener('click', () => {
-  simSpeed = simSpeed === 1 ? 2 : 1;
+  simSpeed = simSpeed === 1 ? 0.5 : simSpeed === 0.5 ? 2 : 1;
   $('b-speed').textContent = simSpeed + 'x';
+});
+
+document.addEventListener('input', e => {
+  const qEl = e.target.closest('[data-altq]');
+  if (!qEl) return;
+  const [dk, pi, sid] = qEl.dataset.altq.split('|');
+  const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
+  if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
 });
 
 $('place-search').addEventListener('input', e => {
@@ -972,9 +1001,14 @@ document.addEventListener('click', async e => {
     const stops = planOf(dk).stops.map(x => ({...x}));
     if (!stops[+pi]) return;
     stops[+pi].id = newId;
-    if (stops[+pi].w === 'dawn' && dk !== 'd2') stops[+pi].w = newP.w || 'day';
+    const curW = R.WIN[stops[+pi].w] || R.WIN.day;
+    const newOp = R.parseOpenWindow(newP.open);
+    if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd2')) {
+      stops[+pi].w = (newP.w === 'dawn' && dk !== 'd2') ? 'day' : (newP.w || 'day');
+    }
+    delete dayCache[dk];
     const ok = await savePlan(dk, stops);
-    if (ok) toast(`Đã đổi sang "${newP.name}"`, 'ok');
+    if (ok) toast(`Đã thay bằng "${newP.name}" và tính lại đường đi`, 'ok');
     return;
   }
   if (t.dataset.jump) {

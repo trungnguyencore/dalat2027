@@ -780,6 +780,21 @@ ul.plain li{margin:3px 0}
 }
 .plan-badge.c{background:var(--eve-bg);color:var(--eve-ink)}
 .plan-badge.near{background:var(--pine-soft);color:var(--pine)}
+.plan-badge.closed-warn{background:var(--warn-bg);color:var(--warn-ink)}
+.alt-search{
+  width:100%;
+  min-height:34px!important;
+  font-size:13px!important;
+  padding:0 10px!important;
+  border-radius:8px!important;
+}
+.swap-trigger{
+  background:var(--pine-soft)!important;
+  color:var(--pine)!important;
+  border-color:transparent!important;
+  font-weight:600!important;
+}
+.swap-trigger:hover:not(:disabled){border-color:var(--pine)!important}
 .alt-more{min-height:30px;font-size:12px;width:100%}
 .bk-notes{margin:8px 0;padding-left:18px;font-size:13px;color:var(--mute)}
 .bk-notes li{margin:2px 0}

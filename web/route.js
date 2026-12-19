@@ -1,4 +1,4 @@
-// Lộ trình: làm tròn thời gian, ma trận OSRM, sắp thứ tự không zigzag, xếp giờ.
+// Lộ trình: làm tròn thời gian, parse giờ mở cửa, ma trận OSRM, chống zíc-zắc, xếp giờ.
 (function () {
   const FACTOR = 1.5;            // xe máy chở 2 người, chạy đèo: chậm hơn ô tô ~50%
   const STAY = {may: 60, cafe: 90, an: 60, nhau: 90, checkin: 45, o: 0};
@@ -9,9 +9,7 @@
   };
   const WLABEL = {dawn: 'Săn mây', early: 'Cà phê sớm', breakfast: 'Ăn sáng', lunch: 'Ăn trưa', day: 'Trong ngày', sunset: 'Hoàng hôn', dinner: 'Ăn tối', night: 'Buổi tối'};
 
-  // 31p -> 30p, 38p -> 45p, 1h26 -> 1h30. Dưới 1h bước 15p, từ 1h bước 30p. Tối thiểu 15p.
-  const MOTO_KMH = 35;           // tốc độ trung bình tối đa xe máy chở 2 người ở Đà Lạt
-  // giây di chuyển bằng xe máy: lấy giá trị lớn hơn của (thời gian ô tô × hệ số) và (quãng đường / tốc độ xe máy)
+  const MOTO_KMH = 35;
   const T = (M, a, b) => Math.max(M.dur[a][b] * FACTOR, M.dist[a][b] / (MOTO_KMH / 3.6));
   function roundTravel(sec) {
     const m = sec / 60;
@@ -23,18 +21,62 @@
   const fmtTime = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return h + ':' + String(m % 60).padStart(2, '0'); };
   const up15 = m => Math.ceil(m / 15) * 15;
 
+  // Chuyển chuỗi giờ mở cửa của quán thành [openMin, closeMin]
+  function parseOpenWindow(openStr) {
+    const s = String(openStr || '').toLowerCase().trim();
+    if (!s || /tự do|xuyên đêm|kiểm tra/.test(s)) return [0, 1440];
+    // Dạng "H:MM – H:MM" hoặc "H:MM-H:MM"
+    const mRange = s.match(/(\d{1,2}):(\d{2})\s*[–\-]\s*(\d{1,2}):(\d{2})/);
+    if (mRange) {
+      const a = Number(mRange[1]) * 60 + Number(mRange[2]);
+      let b = Number(mRange[3]) * 60 + Number(mRange[4]);
+      if (b <= a) b = 1440;
+      return [a, b];
+    }
+    // Dạng "Từ H:MM"
+    const mFrom = s.match(/từ\s*(\d{1,2}):(\d{2})/);
+    if (mFrom) return [Number(mFrom[1]) * 60 + Number(mFrom[2]), 1380];
+    if (/săn mây/.test(s)) return [330, 420];
+    if (/sáng sớm/.test(s)) return [330, 600];
+    if (/sáng\s*[–\-]\s*trưa/.test(s)) return [420, 840];
+    if (/sáng\s*[–\-]\s*chiều/.test(s)) return [450, 1050];
+    if (/chiều\s*[–\-]\s*tối/.test(s)) return [900, 1320];
+    if (/đến khuya/.test(s)) return [1020, 1410];
+    if (/ban ngày/.test(s)) return [480, 1080];
+    if (/trưa/.test(s)) return [630, 870];
+    if (/chiều/.test(s)) return [840, 1140];
+    if (/tối/.test(s)) return [1020, 1380];
+    if (/sáng/.test(s)) return [390, 660];
+    return [0, 1440];
+  }
+
   function hav(a, b) {
     const R = 6371, r = x => x * Math.PI / 180;
     const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
     return 2 * R * Math.asin(Math.sqrt(h));
   }
+
+  // Phạt góc quay ngược đầu (anti-zigzag) khi đi qua 3 điểm A -> B -> C
+  function turnPenalty(pA, pB, pC) {
+    if (!pA || !pB || !pC) return 0;
+    const d1 = hav(pA, pB), d2 = hav(pB, pC);
+    if (d1 < 0.6 || d2 < 0.6) return 0;
+    const v1x = pB.lng - pA.lng, v1y = pB.lat - pA.lat;
+    const v2x = pC.lng - pB.lng, v2y = pC.lat - pB.lat;
+    const n1 = Math.hypot(v1x, v1y), n2 = Math.hypot(v2x, v2y);
+    if (!n1 || !n2) return 0;
+    const cos = (v1x * v2x + v1y * v2y) / (n1 * n2);
+    if (cos < -0.57) return 8;     // quay ngược > 125 độ
+    if (cos < -0.2) return 3;      // rẽ gắt vòng lại
+    return 0;
+  }
+
   const cache = new Map();
   try { const c = JSON.parse(localStorage.getItem('dl27-osrm') || '{}'); for (const k in c) cache.set(k, c[k]); } catch {}
   const persist = () => { try { localStorage.setItem('dl27-osrm', JSON.stringify(Object.fromEntries(cache))); } catch {} };
   const key = p => p.lng.toFixed(5) + ',' + p.lat.toFixed(5);
 
-  // Ma trận thời gian (giây) và quãng đường (m) giữa các điểm. Lỗi mạng thì ước lượng theo đường chim bay.
   async function matrix(pts) {
     const ks = pts.map(key), id = 'M|' + ks.join(';');
     if (cache.has(id)) return cache.get(id);
@@ -47,13 +89,20 @@
     } catch {}
     if (!res) {
       const n = pts.length, dur = [], dist = [];
-      for (let i = 0; i < n; i++) { dur.push([]); dist.push([]); for (let j = 0; j < n; j++) { const d = hav(pts[i], pts[j]) * 1.5 * 1000; dist[i].push(d); dur[i].push(d / (28 / 3.6)); } }
+      for (let i = 0; i < n; i++) {
+        dur.push([]); dist.push([]);
+        for (let j = 0; j < n; j++) {
+          const d = hav(pts[i], pts[j]) * 1.5 * 1000;
+          dist[i].push(d);
+          dur[i].push(d / (28 / 3.6));
+        }
+      }
       return {dur, dist, est: true};
     }
     cache.set(id, res); persist();
     return res;
   }
-  // Hình dạng đường đi thật giữa 2 điểm (để vẽ line)
+
   async function leg(a, b) {
     const id = 'L|' + key(a) + ';' + key(b);
     if (cache.has(id)) return cache.get(id);
@@ -68,49 +117,93 @@
     return {coords: [[a.lat, a.lng], [b.lat, b.lng]], dur: hav(a, b) * 1500 / (28 / 3.6), dist: hav(a, b) * 1500, est: true};
   }
 
-  // Mô phỏng một thứ tự: trả về lịch + điểm phạt
-  function simulate(order, stops, M, endIdx, startT) {
-    let t = startT, cur = 0, cost = 0, bad = 0, wait = 0, sched = [];
+  // Mô phỏng thứ tự: tôn trọng giờ mở cửa thật + chống zíc-zắc + ưu tiên tổng quãng đường ngắn
+  function simulate(order, stops, M, endIdx, startT, pts) {
+    let t = startT, cur = 0, prev = -1, cost = 0, bad = 0, wait = 0, sched = [];
     for (const i of order) {
-      const s = stops[i], tm = roundTravel(T(M, cur, i + 1));
+      const s = stops[i], nextIdx = i + 1;
+      const realSec = T(M, cur, nextIdx);
+      const tm = roundTravel(realSec);
+      const distKm = M.dist[cur][nextIdx] / 1000;
       let arr = up15(t + tm);
+
       const w = WIN[s.w] || WIN.day;
+      const op = parseOpenWindow(s.open);
+      let minArr = Math.max(w[0], op[0]);
+      let maxArr = Math.min(w[1], op[1]);
+      let openConflict = false;
+      if (minArr > maxArr) {
+        minArr = op[0];
+        maxArr = op[1];
+        openConflict = true;
+      }
+
       let late = 0, waited = 0;
-      if (arr < w[0]) { waited = w[0] - arr; arr = w[0]; }
-      if (arr > w[1]) late = arr - w[1];
-      bad += late; wait += waited; cost += T(M, cur, i + 1) / 60 + tm * 0.2;
+      if (arr < minArr) { waited = minArr - arr; arr = minArr; }
+      if (arr > maxArr) late = arr - maxArr;
+      bad += late;
+      wait += waited;
+
+      cost += distKm * 4.5 + (realSec / 60) * 2.2 + tm * 0.15;
+      if (pts && prev >= 0) cost += turnPenalty(pts[prev], pts[cur], pts[nextIdx]);
+      if (openConflict) cost += 250;
+
       const stay = s.stay || STAY[s.cat] || 60;
-      sched.push({i, travel: tm, arr, dep: arr + stay, late, waited, from: cur});
-      t = arr + stay; cur = i + 1;
+      sched.push({i, travel: tm, arr, dep: arr + stay, late, waited, from: cur, openConflict});
+      t = arr + stay;
+      prev = cur;
+      cur = nextIdx;
     }
-    const back = roundTravel(T(M, cur, endIdx)); cost += T(M, cur, endIdx) / 60 + back * 0.2; t = up15(t + back);
+    const backSec = T(M, cur, endIdx);
+    const back = roundTravel(backSec);
+    const backKm = M.dist[cur][endIdx] / 1000;
+    cost += backKm * 4.5 + (backSec / 60) * 2.2 + back * 0.15;
+    if (pts && prev >= 0) cost += turnPenalty(pts[prev], pts[cur], pts[endIdx]);
+
+    t = up15(t + back);
     const over = Math.max(0, t - 1380);
-    return {sched, back, end: t, cost: cost + wait * 0.4 + bad * 40 + over * 10, bad, over};
+    return {sched, back, end: t, cost: cost + wait * 0.08 + bad * 45 + over * 15, bad, over};
   }
+
   function permute(n, f) {
     const a = [...Array(n).keys()];
-    (function go(k) { if (k === n) return f(a); for (let i = k; i < n; i++) { [a[k], a[i]] = [a[i], a[k]]; go(k + 1); [a[k], a[i]] = [a[i], a[k]]; } })(0);
+    (function go(k) {
+      if (k === n) return f(a);
+      for (let i = k; i < n; i++) { [a[k], a[i]] = [a[i], a[k]]; go(k + 1); [a[k], a[i]] = [a[i], a[k]]; }
+    })(0);
   }
-  // Tìm thứ tự có tổng thời gian chạy ngắn nhất mà vẫn đúng khung giờ
-  function solve(stops, M, startT, auto, endIdx) {
+
+  function solve(stops, M, startT, auto, endIdx, pts) {
     const n = stops.length;
     if (!n) return {sched: [], back: 0, end: startT, cost: 0, bad: 0, order: [], startT};
     let best = null;
-    if (n <= 9) permute(n, ord => { const r = simulate(ord, stops, M, endIdx, startT); if (!best || r.cost < best.cost) best = {...r, order: ord.slice()}; });
-    else { // nearest neighbour khi quá nhiều điểm
+    if (n <= 9) {
+      permute(n, ord => {
+        const r = simulate(ord, stops, M, endIdx, startT, pts);
+        if (!best || r.cost < best.cost) best = {...r, order: ord.slice()};
+      });
+    } else {
       const left = new Set(stops.map((_, i) => i)), ord = []; let cur = 0;
-      while (left.size) { let b = null; for (const i of left) if (b == null || T(M, cur, i + 1) < T(M, cur, b + 1)) b = i; ord.push(b); left.delete(b); cur = b + 1; }
-      best = {...simulate(ord, stops, M, endIdx, startT), order: ord};
+      while (left.size) {
+        let b = null;
+        for (const i of left) if (b == null || M.dist[cur][i + 1] < M.dist[cur][b + 1]) b = i;
+        ord.push(b); left.delete(b); cur = b + 1;
+      }
+      best = {...simulate(ord, stops, M, endIdx, startT, pts), order: ord};
     }
     best.startT = startT;
-    // Ngày tự tính giờ xuất phát: lùi giờ để điểm đầu tiên đến đúng giờ sớm nhất
     if (auto) {
-      const first = stops[best.order[0]], w = WIN[first.w] || WIN.day;
+      const first = stops[best.order[0]], w = WIN[first.w] || WIN.day, op = parseOpenWindow(first.open);
+      const minStart = Math.max(w[0], op[0]);
       const tm = roundTravel(T(M, 0, best.order[0] + 1));
-      const s2 = Math.floor((w[0] - tm) / 15) * 15;
-      if (s2 !== startT) { const r = simulate(best.order, stops, M, endIdx, s2); Object.assign(best, r, {order: best.order, startT: s2}); }
+      const s2 = Math.floor((minStart - tm) / 15) * 15;
+      if (s2 !== startT) {
+        const r = simulate(best.order, stops, M, endIdx, s2, pts);
+        Object.assign(best, r, {order: best.order, startT: s2});
+      }
     }
     return best;
   }
-  window.Route = {FACTOR, STAY, WIN, WLABEL, roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav};
+
+  window.Route = {FACTOR, STAY, WIN, WLABEL, parseOpenWindow, roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav};
 })();
