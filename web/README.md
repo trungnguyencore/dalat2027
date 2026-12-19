@@ -1,21 +1,25 @@
-# Đà Lạt 2027 – plan nhóm
+# Đà Lạt 2027 — Thư mục Web
 
-Web tĩnh (HTML + JS) + 1 hàm serverless `api/resolve.js` đọc link Google Maps.
+Xem hướng dẫn đầy đủ cách clone, chạy local và auto-deploy tại [README.md](../README.md) ở thư mục gốc.
 
-## Cấu trúc
-- `index.html`, `styles.css`, `app.js`: giao diện và logic
-- `route.js`: làm tròn thời gian, ma trận OSRM, sắp thứ tự điểm, xếp giờ
-- `data.js`: địa điểm, toạ độ, lộ trình mặc định 3 ngày (tạo từ `tools/build_data.py`)
-- `store.js`, `config.js`, `supabase.sql`: lưu dữ liệu chung bằng Supabase
-- `api/resolve.js`: đổi link Maps (kể cả maps.app.goo.gl) thành toạ độ
+## Chạy nhanh local
 
-## Bật dữ liệu chung (Supabase, miễn phí)
-1. Tạo project ở supabase.com
-2. SQL Editor > dán `supabase.sql` > Run
-3. Project Settings > API: chép `Project URL` và `anon public key` vào `config.js`
-
-## Deploy
+```bash
+cd web
+npx serve . -l 8000
+# hoặc: python -m http.server 8000
 ```
-npx vercel login
-npx vercel --prod
+
+## Cập nhật dữ liệu địa điểm
+
+```bash
+cd web
+python tools/build_data.py
+node --check data.js
 ```
+
+## Biến môi trường trên Vercel Production
+
+- `GROUP_PASSCODE`: mã nhóm đăng nhập
+- `SUPABASE_URL`: URL dự án Supabase
+- `SUPABASE_ANON_KEY`: anon public key của Supabase

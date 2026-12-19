@@ -1,5 +1,6 @@
 .vercel/
 web/.vercel/
+supabase/.temp/
 node_modules/
 __pycache__/
 *.pyc
