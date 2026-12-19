@@ -23,9 +23,9 @@ const ICO_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentC
 const ICO_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
 const ICO_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const ICO_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-const ICO_MORN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M5.2 6.2l2.8 2.8M18.8 6.2L16 9M2 16h20M6 16a6 6 0 0 1 12 0"/></svg>';
-const ICO_AFT = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>';
-const ICO_EVE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+const ICO_MORN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M5.2 6.2l2.8 2.8M18.8 6.2L16 9M2 16h20M6 16a6 6 0 0 1 12 0"/></svg>';
+const ICO_AFT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>';
+const ICO_EVE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
 const SESSIONS = {
   morn: {label: 'Buổi sáng', short: 'Sáng', range: 'Trước 11:30', icon: ICO_MORN},
@@ -843,7 +843,7 @@ function openSessionPicker(panel, dk, sk) {
 // ---------- vẽ lộ trình: hiện các địa điểm trước, bấm "Tạo đường đi hợp lí" mới tối ưu & vẽ đường ----------
 async function renderDay() {
   const my = ++dayToken;
-  $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
+  $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}"><span class="d-num">Ngày ${i + 1}</span>${dayDate(i) ? `<span class="d-date">${dlabel(dayDate(i))}</span>` : ''}</button>`).join('');
   const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
   const built = isRouteBuilt(curDay);
   const buildBtn = $('b-build-route');
@@ -859,7 +859,7 @@ async function renderDay() {
     const bySess = {morn: [], aft: [], eve: []};
     rawStops.forEach((item, idx) => bySess[sessionOfWindow(item.s.w, item.s.at)].push({...item, idx}));
 
-    let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
+    let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
     h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
       <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
       ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
@@ -871,7 +871,7 @@ async function renderDay() {
         <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+ Thêm</button></span>
       </div>`;
       if (!items.length) {
-        h += `<button type="button" class="sess-empty-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
+        h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
         <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
         continue;
       }
@@ -885,7 +885,7 @@ async function renderDay() {
             <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
             <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           </div>
-          <div class="stop" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span></h4>
+          <div class="stop" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span></h4>
           <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
           <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
             <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
@@ -915,7 +915,7 @@ async function renderDay() {
   const bySess = {morn: [], aft: [], eve: []};
   best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
 
-  let h = `<div class="sess-pills">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span>${SESSIONS[sk].short} (${bySess[sk].length})</span></button>`).join('')}</div>`;
+  let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
   const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
   if (best.crossings > 0 && hasLockedTime) {
     h += `<div class="route-warn"><span>Giờ khoá tay đang làm đường đi cắt chéo — nên sắp thẳng lại.</span><button type="button" class="sm pri" data-optimize="${esc(curDay)}">Tối ưu lại</button></div>`;
@@ -933,7 +933,7 @@ async function renderDay() {
     </div>`;
 
     if (!items.length) {
-      h += `<button type="button" class="sess-empty-btn" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
+      h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>
       <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
       continue;
     }
@@ -950,14 +950,14 @@ async function renderDay() {
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
         </div>
-        <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
+        <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
         <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
         ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
         ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
         <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
           <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
           <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
-          <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
+          <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
         <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
     }
     h += `<div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
@@ -1669,6 +1669,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.jump) {
+    document.querySelectorAll('.sess-pill.on').forEach(p => p.classList.remove('on'));
+    t.classList.add('on');
     const target = $(t.dataset.jump);
     if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
     return;
