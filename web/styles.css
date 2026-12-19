@@ -52,7 +52,6 @@
 :root[data-theme=dark]{color-scheme:dark}
 
 *{box-sizing:border-box;min-width:0}
-html,body{overflow-x:clip}
 html{scroll-padding-top:68px}
 body{
   margin:0;
@@ -60,6 +59,7 @@ body{
   color:var(--ink);
   font:15px/1.5 var(--font-ui);
   -webkit-font-smoothing:antialiased;
+  overflow-x:clip;
 }
 .scroll{overflow-x:auto}
 a{color:var(--pine);text-underline-offset:3px}
@@ -126,7 +126,7 @@ summary{
 header{
   background:var(--card);
   border-bottom:1px solid var(--line);
-  padding:14px 16px 0;
+  padding:14px 16px 2px;
 }
 .topbar{
   display:flex;
@@ -185,7 +185,7 @@ nav{
   top:0;
   z-index:1000;
   background:var(--card);
-  border-top:1px solid var(--line);
+  border-bottom:1px solid var(--line);
 }
 nav .wrap{
   display:flex;
@@ -346,18 +346,28 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 .daytabs button.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine);font-weight:600}
 .mobile-only{display:none;flex:none}
 
-.daygrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:16px;align-items:start}
+.daygrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:18px;align-items:start}
 .daylist{display:grid;gap:0}
-.mapcol{position:sticky;top:60px}
+.mapcol{
+  position:sticky;
+  top:58px;
+  align-self:start;
+  height:calc(100vh - 72px);
+  display:flex;
+  flex-direction:column;
+}
 
 /* Map keeps 100% original colors */
 #map{
-  height:min(62vh,520px);
+  flex:1 1 auto;
+  min-height:260px;
+  height:auto;
   border-radius:12px;
   border:1px solid var(--line);
   z-index:1;
 }
 .mapcol.collapsed #map,.mapcol.collapsed .player,.mapcol.collapsed .note{display:none}
+.mapcol .player,.mapcol .note{flex:none}
 
 /* Video-like Route Player */
 .player{
@@ -797,8 +807,8 @@ ul.plain li{margin:3px 0}
 
 @media(max-width:960px){
   .daygrid{grid-template-columns:minmax(0,1fr)}
-  .mapcol{position:static;order:-1}
-  #map{height:40vh}
+  .mapcol{position:static;height:auto;display:block;order:-1}
+  #map{height:38vh;min-height:240px}
   .mobile-only{display:inline-flex}
 }
 
