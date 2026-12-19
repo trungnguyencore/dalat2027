@@ -119,17 +119,10 @@
         <div class="note" id="route-note"></div>
       </div>
     </div>
-    <div class="card backup-box" style="margin-top:14px">
-      <div class="bk-head">
-        <h3>Phương án dự phòng</h3>
-        <div class="bk-tabs" role="tablist" aria-label="Chọn tình huống dự phòng">
-          <button type="button" role="tab" data-bk="rain" class="on">Trời mưa (B)</button>
-          <button type="button" role="tab" data-bk="nomay">Không mây (C)</button>
-          <button type="button" role="tab" data-bk="closed">Đóng cửa</button>
-        </div>
-      </div>
-      <div id="backup-body"></div>
-    </div>
+    <details class="card subtle" id="rain-box" style="margin-top:14px">
+      <summary>Phương án khi trời mưa / không có mây</summary>
+      <div id="rain-body"></div>
+    </details>
   </section>
 
   <section id="lich-ranh">

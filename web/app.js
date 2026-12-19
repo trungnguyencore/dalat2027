@@ -42,7 +42,6 @@ let filt = lsGet('dl27-filter', 'all');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
 let curCostSub = lsGet('dl27-cost-sub', 'budget');
-let curBackupTab = lsGet('dl27-bk-tab', 'rain');
 let wxData = null;
 let ready = false;
 let toastTimer = 0;
@@ -512,10 +511,10 @@ const SIMILAR_CAT = {
   checkin: ['cafe', 'an']
 };
 
-function findAlternatives(stop, limit = 2) {
+function findAlternatives(stop) {
   const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
   const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
-  const cands = allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
+  return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
     const km = R.hav(stop, p);
     const sameCat = p.cat === stop.cat;
     const isSim = sim.includes(p.cat);
@@ -523,7 +522,6 @@ function findAlternatives(stop, limit = 2) {
     const score = tier * 100 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
     return {p, km, score, sameCat};
   }).sort((a, b) => a.score - b.score);
-  return cands.slice(0, limit);
 }
 
 function altRowHtml(label, badgeCls, item, actionHtml) {
@@ -539,62 +537,38 @@ function altRowHtml(label, badgeCls, item, actionHtml) {
   </div>`;
 }
 
-function renderBackup(res) {
-  const body = $('backup-body');
+function fillAltPanel(panel, dk, pi, sid, showAll) {
+  const st = pmap()[sid];
+  if (!st || !panel) return;
+  const allAlts = findAlternatives(st);
+  const shown = showAll ? allAlts : allAlts.slice(0, 5);
+  const moreCount = allAlts.length - shown.length;
+  const rows = shown.map((item, idx) => {
+    const label = idx === 0 ? 'Gần nhất' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Khác';
+    const cls = idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : '';
+    return altRowHtml(label, cls, item,
+      `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
+    );
+  }).join('');
+  panel.innerHTML = `<div class="alt-head"><span>Đổi thay cho ${esc(st.name)}</span><button type="button" data-altclose="${esc(dk)}-${pi}" aria-label="Đóng">×</button></div>`
+    + (rows ? `<div class="alt-list">${rows}</div>` : '<span class="note">Không còn quán nào chưa dùng trong 3 ngày.</span>')
+    + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
+  panel.hidden = false;
+}
+
+function renderRainBox() {
+  const body = $('rain-body');
   if (!body) return;
-  document.querySelectorAll('.bk-tabs [data-bk]').forEach(b => {
-    b.classList.toggle('on', b.dataset.bk === curBackupTab);
-    b.setAttribute('aria-selected', String(b.dataset.bk === curBackupTab));
-  });
-
   const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
-  if (curBackupTab === 'rain') {
-    const picks = allPlaces()
-      .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an' || p.cat === 'nhau'))
-      .sort((a, b) => (votesFor(b.id).net - votesFor(a.id).net) || ((b.trust || 0) - (a.trust || 0)))
-      .slice(0, 5);
-    const notes = (D.rain || []).map(x => `<li>${esc(x)}</li>`).join('');
-    body.innerHTML = `<div class="bk-list">
-      ${notes ? `<ul class="bk-notes">${notes}</ul>` : ''}
-      ${picks.map((p, i) => altRowHtml(i < 2 ? 'Plan B' : 'Plan C', i < 2 ? '' : 'c', p,
+  const picks = allPlaces()
+    .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an' || p.cat === 'nhau'))
+    .sort((a, b) => (votesFor(b.id).net - votesFor(a.id).net) || ((b.trust || 0) - (a.trust || 0)))
+    .slice(0, 4);
+  const notes = (D.rain || []).map(x => `<li>${esc(x)}</li>`).join('');
+  body.innerHTML = (notes ? `<ul class="bk-notes">${notes}</ul>` : '')
+    + `<div class="rain-list">${picks.map((p, i) => altRowHtml(i < 2 ? 'Trong nhà' : 'Dự phòng', i < 2 ? 'near' : 'c', p,
         `<button type="button" class="sm" data-qadd="${esc(p.id)}|${esc(curDay)}">+ N${DAYS.indexOf(curDay) + 1}</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>`
-      )).join('')}
-    </div>`;
-    return;
-  }
-
-  if (curBackupTab === 'nomay') {
-    const center = homePoint();
-    const picks = allPlaces()
-      .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an') && (p.w === 'early' || p.w === 'breakfast' || p.cat === 'cafe'))
-      .map(p => ({p, km: R.hav(center, p)}))
-      .sort((a, b) => a.km - b.km)
-      .slice(0, 4);
-    body.innerHTML = `<div class="bk-list">
-      <ul class="bk-notes"><li>Không có mây thì khỏi dậy 4h30 chạy xa; ngủ thêm rồi đi cà phê sáng ấm hoặc ăn sáng nóng gần trung tâm.</li></ul>
-      ${picks.map((item, i) => altRowHtml(i < 2 ? 'Plan B' : 'Plan C', i < 2 ? '' : 'c', item,
-        `<button type="button" class="sm" data-qadd="${esc(item.p.id)}|${esc(curDay)}">+ N${DAYS.indexOf(curDay) + 1}</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
-      )).join('')}
-    </div>`;
-    return;
-  }
-
-  // Tab: Quán đóng cửa
-  if (!res || !res.best || !res.best.sched.length) {
-    body.innerHTML = '<p class="note">Ngày này chưa có điểm dừng nào.</p>';
-    return;
-  }
-  body.innerHTML = `<div class="bk-list">${res.best.sched.map(s => {
-    const st = res.stops[s.i];
-    const pi = res.pl.stops.findIndex(x => x.id === st.key);
-    const alts = findAlternatives(st, 2);
-    return `<div class="bk-group">
-      <div class="bk-group-h">${esc(st.name)} <span class="note">(${R.fmtTime(s.arr)} · ${esc(CATS[st.cat])})</span></div>
-      ${alts.length ? alts.map((item, idx) => altRowHtml(idx === 0 ? 'Plan B' : 'Plan C', idx === 0 ? '' : 'c', item,
-        `<button type="button" class="sm pri" data-swap="${esc(curDay)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
-      )).join('') : '<span class="note">Không còn quán dự phòng chưa dùng.</span>'}
-    </div>`;
-  }).join('')}</div>`;
+      )).join('')}</div>`;
 }
 
 // ---------- vẽ lộ trình (chia 3 buổi) ----------
@@ -636,7 +610,7 @@ async function renderDay() {
       ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
       <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
         <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
-        <button type="button" class="sm" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Plan B</button>
+        <button type="button" class="sm" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Đổi quán</button>
         <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
       <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
   });
@@ -650,7 +624,7 @@ async function renderDay() {
   $('b-all').href = allUrl(res);
   $('route-note').textContent = `Xe máy 2 người, làm tròn 15p/30p. ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm điểm dừng để tua bản đồ.`;
   drawMap(res);
-  renderBackup(res);
+  renderRainBox();
 }
 function allUrl(res) {
   const wp = res.seq.slice(1, -1).map(p => p.lat + ',' + p.lng).join('|');
@@ -967,10 +941,19 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
-  if (t.dataset.bk) { curBackupTab = t.dataset.bk; lsSet('dl27-bk-tab', curBackupTab); renderBackup(curRes); return; }
   if (t.dataset.bkjump) {
-    curBackupTab = t.dataset.bkjump; lsSet('dl27-bk-tab', curBackupTab); renderBackup(curRes);
-    $('backup-body')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    const box = $('rain-box');
+    if (box) { box.open = true; box.scrollIntoView({behavior: 'smooth', block: 'start'}); }
+    return;
+  }
+  if (t.dataset.altclose) {
+    const p = $(`alt-${t.dataset.altclose}`);
+    if (p) p.hidden = true;
+    return;
+  }
+  if (t.dataset.altmore) {
+    const [dk, pi, sid] = t.dataset.altmore.split('|');
+    fillAltPanel($(`alt-${dk}-${pi}`), dk, pi, sid, true);
     return;
   }
   if (t.dataset.alt) {
@@ -978,15 +961,7 @@ document.addEventListener('click', async e => {
     const panel = $(`alt-${dk}-${pi}`);
     if (!panel) return;
     if (!panel.hidden) { panel.hidden = true; return; }
-    const st = pmap()[sid];
-    if (!st) return;
-    const alts = findAlternatives(st, 2);
-    panel.innerHTML = alts.length
-      ? alts.map((item, idx) => altRowHtml(idx === 0 ? 'Plan B' : 'Plan C', idx === 0 ? '' : 'c', item,
-          `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
-        )).join('')
-      : '<span class="note">Không còn quán dự phòng chưa dùng.</span>';
-    panel.hidden = false;
+    fillAltPanel(panel, dk, pi, sid, false);
     return;
   }
   if (t.dataset.swap) {

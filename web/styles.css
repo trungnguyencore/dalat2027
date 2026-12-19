@@ -720,7 +720,7 @@ ul.plain li{margin:3px 0}
   font-weight:600;
 }
 
-/* Inline Plan B / C panel inside timeline stop */
+/* Inline swap panel inside timeline stop */
 .alt-panel{
   margin-top:8px;
   padding:8px;
@@ -731,6 +731,29 @@ ul.plain li{margin:3px 0}
   gap:6px;
 }
 .alt-panel[hidden]{display:none}
+.alt-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--mute);
+  padding:0 2px;
+}
+.alt-head button{
+  min-height:24px;
+  min-width:24px;
+  padding:0 6px;
+  font-size:12px;
+  border-radius:6px;
+}
+.alt-list{
+  display:grid;
+  gap:6px;
+  max-height:280px;
+  overflow-y:auto;
+}
 .alt-row{
   display:flex;
   align-items:center;
@@ -756,51 +779,11 @@ ul.plain li{margin:3px 0}
   flex:none;
 }
 .plan-badge.c{background:var(--eve-bg);color:var(--eve-ink)}
-
-/* Backup Box (Plan B / C) */
-.backup-box{display:grid;gap:12px}
-.bk-head{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  flex-wrap:wrap;
-}
-.bk-head h3{margin:0;font-size:16px;font-weight:700}
-.bk-tabs{
-  display:inline-flex;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:3px;
-  gap:2px;
-  overflow-x:auto;
-  max-width:100%;
-}
-.bk-tabs button{
-  min-height:32px;
-  padding:0 11px;
-  font-size:12.5px;
-  font-weight:600;
-  border:none;
-  border-radius:7px;
-  background:transparent;
-  color:var(--mute);
-  white-space:nowrap;
-}
-.bk-tabs button.on{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
-.bk-list{display:grid;gap:8px}
-.bk-group{
-  border:1px solid var(--line);
-  border-radius:10px;
-  padding:10px;
-  display:grid;
-  gap:6px;
-  background:var(--surface);
-}
-.bk-group-h{font-size:13px;font-weight:700;color:var(--ink)}
-.bk-notes{margin:0;padding-left:18px;font-size:13px;color:var(--mute)}
+.plan-badge.near{background:var(--pine-soft);color:var(--pine)}
+.alt-more{min-height:30px;font-size:12px;width:100%}
+.bk-notes{margin:8px 0;padding-left:18px;font-size:13px;color:var(--mute)}
 .bk-notes li{margin:2px 0}
+.rain-list{display:grid;gap:6px;margin-top:8px}
 
 .apfix{display:flex;gap:6px;margin-top:6px}
 .apfix input{flex:1 1 auto;min-height:32px;font-size:13px}
