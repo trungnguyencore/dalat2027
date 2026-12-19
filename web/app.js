@@ -178,7 +178,50 @@ function ensureMap() {
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
 }
-const pin = (txt, cls) => L.divIcon({className: '', html: `<div class="pinicon ${cls || ''}">${txt}</div>`, iconSize: [26, 26], iconAnchor: [13, 13]});
+const shortLabel = name => {
+  const s = String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
+  return s.length > 18 ? s.slice(0, 17) + '…' : s;
+};
+const pin = (txt, cls, label) => L.divIcon({
+  className: '',
+  html: `<div class="pinwrap"><div class="pin-dot ${cls || ''}">${txt}</div>${label ? `<span class="pin-lbl">${esc(shortLabel(label))}</span>` : ''}</div>`,
+  iconSize: [128, 56],
+  iconAnchor: [64, 17]
+});
+function popupHtml(p, opts = {}) {
+  if (opts.isHome) {
+    return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Chỗ ở tạm (chưa chốt)' : 'Điểm xuất phát & về phòng'}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
+  }
+  const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
+  const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
+  return `<div class="map-pop">
+    <h5>${esc(p.name)}</h5>
+    <div class="mp-meta">${timeTxt}${priceTxt} · Mở: ${esc(p.open || 'Xem Maps')}${p.approx ? ' · gần đúng' : ''}</div>
+    <div class="map-pop-acts">
+      <button type="button" class="pri" data-mapswap="${esc(opts.dk)}|${opts.pi}|${esc(p.id)}">Thay thế</button>
+      <a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>
+      <button type="button" class="del" data-maprm="${esc(opts.dk)}|${opts.pi}">Bỏ</button>
+    </div>
+  </div>`;
+}
+function onMarkerSelect(stopIdx) {
+  hlIdx = stopIdx;
+  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
+  mapMarkers.forEach((m, mi) => {
+    const pe = m.getElement()?.querySelector('.pin-dot');
+    if (pe) pe.classList.toggle('active', mi === stopIdx + 1);
+    m.setZIndexOffset(mi === stopIdx + 1 ? 950 : mi === mapMarkers.length - 1 ? 500 : 0);
+  });
+  const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
+  if (card) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  if (curRes && playTrack) {
+    const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === stopIdx);
+    if (seg) {
+      stopSim(false);
+      applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: false, panIfOutside: false});
+    }
+  }
+}
 
 // Tách thời lượng hiển thị video (giây ở 1x) khỏi phút đồng hồ để chạy chậm, mượt và dễ nhìn
 function buildPlayTrack(res) {
@@ -334,10 +377,9 @@ function applyPlayAtV(v, opts = {}) {
         if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
       mapMarkers.forEach((m, mi) => {
-        const pe = m.getElement()?.querySelector('.pinicon');
+        const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.remove('active');
         if (mi !== mapMarkers.length - 1) m.setZIndexOffset(0);
-        m.closeTooltip();
       });
     } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
       const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
@@ -347,10 +389,10 @@ function applyPlayAtV(v, opts = {}) {
       }
       mapMarkers.forEach((m, mi) => {
         const isTarget = mi === activeSeg.stopIdx + 1;
-        const pe = m.getElement()?.querySelector('.pinicon');
+        const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.toggle('active', isTarget);
         m.setZIndexOffset(isTarget ? 950 : mi === mapMarkers.length - 1 ? 500 : 0);
-        if (isTarget && openTip) m.openTooltip(); else m.closeTooltip();
+        if (isTarget && openTip) m.openPopup();
       });
     }
   }
@@ -439,27 +481,36 @@ function drawPinsOnly(dk) {
   stopSim(false);
   mapMarkers = [];
   const H = homePoint(), P = pmap(), pl = planOf(dk);
-  const stops = pl.stops.map(s => P[s.id]).filter(Boolean);
-  const allPts = [H, ...stops];
+  const raw = pl.stops.map((s, pi) => P[s.id] ? {s, p: P[s.id], pi} : null).filter(Boolean);
   const bounds = [];
 
-  allPts.forEach((p, i) => {
-    const isHome = i === 0;
+  const hm = L.marker([H.lat, H.lng], {
+    icon: pin('H', 'h', H.temp ? 'Phòng (tạm)' : H.name),
+    zIndexOffset: 500
+  });
+  hm.bindPopup(popupHtml(H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
+  hm.addTo(layer);
+  mapMarkers.push(hm);
+  bounds.push([H.lat, H.lng]);
+
+  raw.forEach(({s, p, pi}, idx) => {
+    const sk = sessionOfWindow(s.w, s.at);
     const m = L.marker([p.lat, p.lng], {
-      icon: pin(isHome ? 'H' : String(i), (isHome ? 'h ' : '') + (p.approx ? 'ap ' : '')),
-      zIndexOffset: isHome ? 500 : 0
+      icon: pin(String(idx + 1), `${sk} ${p.approx ? 'ap' : ''}`, p.name),
+      zIndexOffset: idx === hlIdx ? 900 : 100
     });
-    m.bindTooltip(p.name + (p.approx ? ' (vị trí gần đúng)' : ''));
+    m.bindPopup(popupHtml(p, {dk, pi}), {offset: [0, -14], maxWidth: 250});
+    m.on('click', () => onMarkerSelect(idx));
     m.addTo(layer);
     mapMarkers.push(m);
     bounds.push([p.lat, p.lng]);
   });
 
-  if (bounds.length) map.fitBounds(bounds, {padding: [34, 34], maxZoom: 15});
+  if (bounds.length) map.fitBounds(bounds, {padding: [42, 42], maxZoom: 15});
   if ($('sim-scrub')) $('sim-scrub').value = '0';
-  if ($('sim-clock')) $('sim-clock').textContent = `${stops.length} điểm`;
-  if ($('sim-now')) $('sim-now').textContent = stops.length
-    ? 'Đã hiện các địa điểm — bấm Tạo đường đi hợp lí'
+  if ($('sim-clock')) $('sim-clock').textContent = `${raw.length} điểm`;
+  if ($('sim-now')) $('sim-now').textContent = raw.length
+    ? 'Bấm vào ghim để xem/sửa — hoặc bấm Tạo đường đi hợp lí'
     : 'Chưa có địa điểm — bấm + để thêm';
 }
 
@@ -490,11 +541,22 @@ function drawMap(res) {
   res.seq.forEach((p, i) => {
     const last = i === res.seq.length - 1, first = i === 0;
     const isHl = (i - 1) === hlIdx && !first && !last;
+    if (last && first) return;
+    const sc = (!first && !last) ? res.best.sched[i - 1] : null;
+    const sk = sc ? sessionOf(sc.arr) : '';
+    const pi = (!first && !last) ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
+    const lbl = (first || last) ? (res.H.temp ? 'Phòng (tạm)' : res.H.name) : p.name;
+    const cls = (first || last) ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
     const m = L.marker([p.lat, p.lng], {
-      icon: pin((first || last) ? 'H' : String(i), ((first || last) ? 'h ' : '') + (p.approx ? 'ap ' : '') + (isHl ? 'active' : '')),
-      zIndexOffset: isHl ? 900 : last ? 500 : 0
+      icon: pin((first || last) ? 'H' : String(i), cls, lbl),
+      zIndexOffset: isHl ? 950 : (first || last) ? 500 : 100
     });
-    m.bindTooltip(p.name + (p.approx ? ' (vị trí gần đúng)' : ''));
+    if (first || last) {
+      m.bindPopup(popupHtml(res.H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
+    } else {
+      m.bindPopup(popupHtml(p, {dk: curDay, pi, arr: sc?.arr}), {offset: [0, -14], maxWidth: 250});
+      m.on('click', () => onMarkerSelect(i - 1));
+    }
     m.addTo(layer);
     mapMarkers.push(m);
   });
@@ -515,7 +577,7 @@ function seekToStop(idx) {
     const m = mapMarkers[idx + 1];
     if (map && m) {
       map.panTo(m.getLatLng(), {animate: true, duration: 0.4});
-      m.openTooltip();
+      m.openPopup();
     }
     return;
   }
@@ -1547,6 +1609,27 @@ document.addEventListener('click', async e => {
     const ok = await Store.refresh();
     t.disabled = false;
     toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
+    return;
+  }
+  if (t.dataset.mapswap) {
+    const [dk, pi, sid] = t.dataset.mapswap.split('|');
+    if (map) map.closePopup();
+    const panel = $(`alt-${dk}-${pi}`);
+    if (panel) {
+      fillAltPanel(panel, dk, pi, sid, false);
+      panel.scrollIntoView({behavior: 'smooth', block: 'center'});
+    }
+    return;
+  }
+  if (t.dataset.maprm) {
+    if (!needMe()) return;
+    if (map) map.closePopup();
+    const [d, i] = t.dataset.maprm.split('|');
+    const s = planOf(d).stops.slice();
+    const removed = pmap()[s[+i]?.id];
+    s.splice(+i, 1);
+    const ok = await savePlan(d, s);
+    if (ok && removed) toast(`Đã bỏ "${removed.name}"`, 'ok');
     return;
   }
   if (t.dataset.altnew) {
