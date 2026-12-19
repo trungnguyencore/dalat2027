@@ -299,14 +299,16 @@ data = {
     'rain': src['rain'],
     'plan': {
         'd1': {'start': 'home', 'startT': 180, 'stops': [
-            {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'an-banhcan', 'w': 'breakfast'},
-            {'id': 'cf-gocctung', 'w': 'sunset'}, {'id': 'an-taongo', 'w': 'dinner'},
+            {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'cf-tuimoto', 'w': 'day'},
+            {'id': 'an-banhcanle', 'w': 'breakfast'}, {'id': 'an-lau668', 'w': 'dinner'},
         ]},
         'd2': {'start': 'home', 'startT': 480, 'stops': [
-            {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'nh-laude', 'w': 'dinner'},
+            {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'},
+            {'id': 'cf-gocctung', 'w': 'sunset'},
         ]},
         'd3': {'start': 'home', 'startT': 480, 'stops': [
-            {'id': 'an-xiumai', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'},
+            {'id': 'an-xiumaihd', 'w': 'breakfast'}, {'id': 'cf-melinh', 'w': 'day'},
+            {'id': 'an-ganuong', 'w': 'lunch'},
         ]},
     },
 }

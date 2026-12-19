@@ -689,22 +689,83 @@ const SIMILAR_CAT = {
   checkin: ['cafe', 'an']
 };
 
-// Kiểm tra độ thuận tuyến khi thêm/đổi 1 địa điểm vào 1 ngày
-const OPPOSITE_ZONES = {
-  caudat: ['tanung', 'bac'],
-  tanung: ['caudat'],
-  bac: ['caudat']
-};
+// 4 tuyến mẫu sạch 1 mạch (đã kiểm chứng 0 vòng ngược, 0 cắt chéo, 0 quay lại điểm cũ)
+const CORRIDOR_PRESETS = [
+  {
+    id: 'east',
+    name: 'Tuyến Đông · Săn mây Cầu Đất',
+    desc: 'Đi thẳng 15km ra Cầu Đất 4h → về dần dọc QL20: Chùa Linh Phước → Túi Mơ To → Bánh căn Cô Lệ → Lẩu gà 668',
+    startT: 180,
+    stops: [
+      {id: 'may-caudat', w: 'dawn'},
+      {id: 'ci-linhphuoc', w: 'day'},
+      {id: 'cf-tuimoto', w: 'day'},
+      {id: 'an-banhcanle', w: 'breakfast'},
+      {id: 'an-lau668', w: 'dinner'}
+    ]
+  },
+  {
+    id: 'south',
+    name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn',
+    desc: 'Bánh canh Xuân An → Hồ Tuyền Lâm (đỉnh 6km) → Thác Datanla → Hoàng hôn Góc của Tùng → Lẩu gà 668',
+    startT: 480,
+    stops: [
+      {id: 'an-banhcanh', w: 'breakfast'},
+      {id: 'ci-tuyenlam', w: 'day'},
+      {id: 'ci-datanla', w: 'day'},
+      {id: 'cf-gocctung', w: 'sunset'},
+      {id: 'an-lau668', w: 'dinner'}
+    ]
+  },
+  {
+    id: 'west',
+    name: 'Tuyến Tây · Đèo Tà Nung – Hoàng Diệu',
+    desc: 'Bánh mì xíu mại Bé Linh → Wilder-nest → Gà nướng Tà Nung → Mê Linh (đỉnh 11km) → Hoàng Hôn Chiều → Lẩu bò Ba Toa',
+    startT: 450,
+    stops: [
+      {id: 'an-xiumaihd', w: 'breakfast'},
+      {id: 'cf-wildernest', w: 'day'},
+      {id: 'an-ganuong', w: 'lunch'},
+      {id: 'cf-melinh', w: 'day'},
+      {id: 'cf-chiecla', w: 'sunset'},
+      {id: 'nh-laubobatoa', w: 'dinner'}
+    ]
+  },
+  {
+    id: 'north',
+    name: 'Tuyến Bắc · Đồi Đa Phú – Bắc Trung tâm',
+    desc: 'Bún bò Công → Đồi Đa Phú (đỉnh 5.6km) → Là Việt Coffee → Ốc nhồi thịt 33 → Kem bơ Thanh Thảo',
+    startT: 360,
+    stops: [
+      {id: 'an-bunbocong', w: 'breakfast'},
+      {id: 'may-daphu', w: 'early'},
+      {id: 'cf-laviet', w: 'day'},
+      {id: 'nh-oc33', w: 'dinner'},
+      {id: 'an-kembo', w: 'night'}
+    ]
+  }
+];
 
+function corridorBoxHtml(dk) {
+  return `<details class="corridor-box">
+    <summary>Tuyến mẫu sạch 1 mạch (không vòng ngược)</summary>
+    <div class="corridor-list">${CORRIDOR_PRESETS.map(pr => `
+      <div class="corridor-item">
+        <div>
+          <div class="corridor-name">${esc(pr.name)}</div>
+          <div class="corridor-desc">${esc(pr.desc)}</div>
+        </div>
+        <button type="button" class="sm pri" data-preset="${esc(dk)}|${esc(pr.id)}">Áp dụng</button>
+      </div>`).join('')}
+    </div>
+  </details>`;
+}
+
+// Kiểm tra độ thuận tuyến khi thêm/đổi 1 địa điểm vào 1 ngày (theo góc hướng & độ vòng thực)
 function routeFitForDay(dk, cand) {
   const H = homePoint(), P = pmap();
   const curStops = planOf(dk).stops.map(s => P[s.id]).filter(Boolean);
-  const dayPts = [H, ...curStops, H];
-  const detourKm = R.insertionDetourKm(dayPts, cand);
-  const oppList = OPPOSITE_ZONES[cand.zone] || [];
-  const opposite = curStops.some(s => oppList.includes(s.zone));
-  const fit = (opposite || detourKm > 10) ? 'bad' : detourKm <= 4 ? 'good' : 'ok';
-  return {fit, detourKm, opposite};
+  return R.corridorCheck(H, curStops, cand);
 }
 
 function suggestBetterDay(cand, excludeDk) {
@@ -727,13 +788,9 @@ function findAlternatives(stop, targetMin, dk) {
   const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
   const H = homePoint(), P = pmap();
   const dayStopsWithout = dk ? planOf(dk).stops.filter(s => s.id !== stop.id).map(s => P[s.id]).filter(Boolean) : [];
-  const basePts = [H, ...dayStopsWithout, H];
-  const oppList = (dk ? dayStopsWithout : []).flatMap(s => OPPOSITE_ZONES[s.zone] || []);
   return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
     const km = R.hav(stop, p);
-    const detourKm = R.insertionDetourKm(basePts, p);
-    const opposite = oppList.includes(p.zone);
-    const fit = (opposite || detourKm > 10) ? 'bad' : detourKm <= 4 ? 'good' : 'ok';
+    const {fit, detourKm, opposite} = R.corridorCheck(H, dayStopsWithout, p);
     const op = R.parseOpenWindow(p.open);
     const isOpenAtTarget = typeof targetMin !== 'number' || (targetMin >= op[0] && targetMin <= op[1]);
     const sameCat = p.cat === stop.cat;
@@ -904,6 +961,7 @@ async function renderDay() {
     }
 
     h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
+    h += corridorBoxHtml(curDay);
     $('daylist').innerHTML = h;
     const wp = rawStops.map(x => x.st.lat + ',' + x.st.lng).join('|');
     $('b-all').href = `https://www.google.com/maps/dir/?api=1&origin=${H.lat},${H.lng}&destination=${H.lat},${H.lng}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
@@ -924,8 +982,27 @@ async function renderDay() {
 
   let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
   const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
-  if (best.crossings > 0 && hasLockedTime) {
-    h += `<div class="route-warn"><span>Giờ khoá tay đang làm đường đi cắt chéo — nên sắp thẳng lại.</span><button type="button" class="sm pri" data-optimize="${esc(curDay)}">Tối ưu lại</button></div>`;
+  if (best.sched.length) {
+    if (best.grade === 'clean') {
+      h += `<div class="route-grade clean"><span>✓ Đường đi 1 mạch thuận chiều · 0 vòng ngược · 0 cắt chéo</span></div>`;
+    } else if (best.grade === 'minor') {
+      h += `<div class="route-grade minor"><span>Vòng nhẹ 1–2 điểm gần tuyến · vẫn thuận đường</span></div>`;
+    } else {
+      const badSeqIdx = best.badStopSeqIdxs?.[0];
+      const badStop = (badSeqIdx && seq[badSeqIdx]) ? seq[badSeqIdx] : null;
+      const reason = best.revisits > 0 ? 'quay lại gần vị trí cũ rồi đi tiếp'
+        : best.oscillations > 0 ? 'đi vòng tiến–lùi nhiều lần'
+        : best.crossings > 0 ? 'đường đi bị cắt chéo'
+        : 'có điểm ngược hướng trục chính';
+      const better = badStop ? suggestBetterDay(badStop, curDay) : null;
+      const badPi = badStop ? pl.stops.findIndex(x => x.id === badStop.key) : -1;
+      const fixBtn = hasLockedTime
+        ? `<button type="button" class="sm pri" data-optimize="${esc(curDay)}">Sắp thẳng lại</button>`
+        : (better && badPi >= 0)
+          ? `<button type="button" class="sm pri" data-shiftday="${esc(curDay)}|${badPi}|${esc(better.dk)}">Chuyển sang Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+          : '';
+      h += `<div class="route-warn"><span>Phát hiện ngược đường (${reason}${badStop ? ' tại "' + esc(badStop.name) + '"' : ''}).</span>${fixBtn}</div>`;
+    }
   }
 
   h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
@@ -976,6 +1053,7 @@ async function renderDay() {
     h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">Chỉ đường</a></div></div>`;
   }
   h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
+  h += corridorBoxHtml(curDay);
 
   $('daylist').innerHTML = h;
   $('b-all').href = allUrl(res);
@@ -1751,6 +1829,42 @@ document.addEventListener('click', async e => {
     delete dayCache[dk];
     const ok = await savePlan(dk, cleanStops);
     if (ok) toast('Đã sắp thẳng lại đường đi không vòng ngược', 'ok');
+    return;
+  }
+  if (t.dataset.shiftday) {
+    if (!needMe()) return;
+    const [fromDk, piStr, toDk] = t.dataset.shiftday.split('|');
+    const fromStops = planOf(fromDk).stops.slice();
+    const moved = fromStops.splice(+piStr, 1)[0];
+    if (!moved) return;
+    const toStops = planOf(toDk).stops.slice();
+    if (toStops.length >= 9) { toast('Ngày đích đã đủ 9 điểm.', 'err'); return; }
+    const p = pmap()[moved.id];
+    const w = (moved.w === 'dawn' && toDk !== 'd1') ? 'day' : moved.w;
+    delete moved.at;
+    delete dayCache[fromDk]; delete dayCache[toDk];
+    await savePlan(fromDk, fromStops);
+    await savePlan(toDk, toStops.concat([{id: moved.id, w}]));
+    toast(`Đã chuyển "${p?.name || ''}" sang Ngày ${DAYS.indexOf(toDk) + 1} cho thuận tuyến`, 'ok');
+    return;
+  }
+  if (t.dataset.preset) {
+    if (!needMe()) return;
+    const [dk, pid] = t.dataset.preset.split('|');
+    const pr = CORRIDOR_PRESETS.find(x => x.id === pid);
+    if (!pr) return;
+    const otherUsed = new Set(DAYS.filter(d => d !== dk).flatMap(d => planOf(d).stops.map(s => s.id)));
+    const stops = pr.stops
+      .filter(s => pmap()[s.id] && !otherUsed.has(s.id))
+      .map(s => ({id: s.id, w: (s.w === 'dawn' && dk !== 'd1') ? 'early' : s.w}));
+    if (!stops.length) { toast('Các điểm trong tuyến mẫu này đã có ở ngày khác.', 'err'); return; }
+    delete dayCache[dk];
+    const ok = await put('plan', dk, {start: 'home', startT: dk === 'd1' ? pr.startT : Math.max(360, pr.startT), stops});
+    if (ok) {
+      routeBuiltSig[dk] = sigOf(dk, homePoint());
+      await renderDay();
+      toast(`Đã áp dụng ${pr.name}`, 'ok');
+    }
     return;
   }
   if (t.dataset.moveday) {

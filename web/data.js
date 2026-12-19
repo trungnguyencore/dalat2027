@@ -1416,15 +1416,15 @@ window.DATA = {
      "w": "dawn"
     },
     {
-     "id": "an-banhcan",
+     "id": "cf-tuimoto",
+     "w": "day"
+    },
+    {
+     "id": "an-banhcanle",
      "w": "breakfast"
     },
     {
-     "id": "cf-gocctung",
-     "w": "sunset"
-    },
-    {
-     "id": "an-taongo",
+     "id": "an-lau668",
      "w": "dinner"
     }
    ]
@@ -1438,8 +1438,12 @@ window.DATA = {
      "w": "breakfast"
     },
     {
-     "id": "nh-laude",
-     "w": "dinner"
+     "id": "ci-tuyenlam",
+     "w": "day"
+    },
+    {
+     "id": "cf-gocctung",
+     "w": "sunset"
     }
    ]
   },
@@ -1448,12 +1452,16 @@ window.DATA = {
    "startT": 480,
    "stops": [
     {
-     "id": "an-xiumai",
+     "id": "an-xiumaihd",
      "w": "breakfast"
     },
     {
-     "id": "ci-tuyenlam",
+     "id": "cf-melinh",
      "w": "day"
+    },
+    {
+     "id": "an-ganuong",
+     "w": "lunch"
     }
    ]
   }
