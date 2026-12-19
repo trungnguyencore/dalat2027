@@ -12,8 +12,16 @@
  "may-diffhouse": null,
  "may-giocaudat": null,
  "may-binhminhoi": null,
- "may-xuongrong": null,
- "may-thienphucduc": null,
+ "may-xuongrong": {
+  "lat": 11.931276,
+  "lng": 108.464472,
+  "found": "Hoàng Hoa Thám, Ấp Đa Lợi (Trại Hầm), Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh L"
+ },
+ "may-thienphucduc": {
+  "lat": 11.959399,
+  "lng": 108.432345,
+  "found": "Sân vận động Đà Lạt, 1, Xô Viết Nghệ Tĩnh, Ấp Nghệ Tĩnh, Phường Lang Biang "
+ },
  "may-daphu": null,
  "cf-thanhthoi": null,
  "cf-wildernest": null,
@@ -25,7 +33,11 @@
   "lng": 108.4677301,
   "found": "Kimochi coffee, 2/4, 4, Trần Quang Diệu, Ấp Hồng Lạc, Phường Xuân Hươn"
  },
- "cf-meli": null,
+ "cf-meli": {
+  "lat": 11.939045,
+  "lng": 108.455448,
+  "found": "Trần Hưng Đạo, Ấp Hồng Lạc, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồ"
+ },
  "cf-lululola": {
   "lat": 11.9201166,
   "lng": 108.4421181,
@@ -43,16 +55,36 @@
   "lng": 108.4519586,
   "found": "bánh mì xíu mại Hồng, 72, Yersin, Ấp Cô Giang, Phường Xuân Hương - Đà "
  },
- "an-banhuot": null,
+ "an-banhuot": {
+  "lat": 11.94407,
+  "lng": 108.43515,
+  "found": "Tăng Bạt Hổ, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66113"
+ },
  "an-banhcanh": {
   "lat": 11.9389735,
   "lng": 108.4332062,
   "found": "Banh Canh Ca Loc, 34, Đoàn Thị Điểm, Ấp Thiên Thành, Phường Xuân Hương"
  },
- "an-taongo": null,
- "an-lau668": null,
- "nh-oc1c": null,
- "nh-laude": null,
+ "an-taongo": {
+  "lat": 11.95333,
+  "lng": 108.423774,
+  "found": "Kim Đồng, Ấp Đa Trung, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66113, Việ"
+ },
+ "an-lau668": {
+  "lat": 11.937611,
+  "lng": 108.442756,
+  "found": "Chu Văn An, Ấp Xuân An, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 02633"
+ },
+ "nh-oc1c": {
+  "lat": 11.956086,
+  "lng": 108.445379,
+  "found": "Trường Đại học Đà Lạt, 1, Phù Đổng Thiên Vương, Ấp Đa Thiện, Lâm Viên, Phường Lâ"
+ },
+ "nh-laude": {
+  "lat": 11.93615,
+  "lng": 108.433404,
+  "found": "Trần Phú, Ấp Ánh Sáng, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66115,"
+ },
  "ci-hxh": {
   "lat": 11.9450803,
   "lng": 108.4487222,
@@ -68,7 +100,11 @@
   "lng": 108.4554714,
   "found": "Đường Sắt, Quang Trung, Ấp Cô Giang, Lâm Viên, Phường Lâm Viên - Đà Lạ"
  },
- "ci-robin": null,
+ "ci-robin": {
+  "lat": 11.923039,
+  "lng": 108.44343,
+  "found": "Cáp Treo Đà Lạt, Đèo Prenn, Ấp Tân Lạc, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh"
+ },
  "ci-tuyenlam": {
   "lat": 11.8907954,
   "lng": 108.4250836,
@@ -91,5 +127,205 @@
  },
  "ci-vanthanh": null,
  "ci-voanh": null,
- "ci-lactiengioi": null
+ "ci-lactiengioi": null,
+ "an-banhtrang": {
+  "lat": 11.942853,
+  "lng": 108.428645,
+  "found": "Banh Trang nuong Di Dinh, 26, Hoàng Diệu, Ấp Mỹ Thành, Phường Cam Ly - Đà Lạt, Đ"
+ },
+ "cf-changvang": {
+  "lat": 11.931276,
+  "lng": 108.464472,
+  "found": "Hoàng Hoa Thám, Ấp Đa Lợi (Trại Hầm), Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh L"
+ },
+ "o-bika": {
+  "lat": 11.950279,
+  "lng": 108.427596,
+  "found": "Bika, 48, Yết Kiêu, Ấp Mỹ Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, "
+ },
+ "o-bell": {
+  "lat": 11.944611,
+  "lng": 108.43756,
+  "found": "100 Roofs Café, 57, Phan Bội Châu, Khu Golf Valley, Phường Xuân Hương - Đà Lạt, "
+ },
+ "may-honbo": {
+  "lat": 11.979187,
+  "lng": 108.484627,
+  "found": "Thái Phiên, Phường Lâm Viên - Đà Lạt, Tỉnh Lâm Đồng, 66100, Việt Nam"
+ },
+ "may-caugo": {
+  "lat": 11.882245,
+  "lng": 108.557478,
+  "found": "Đồi trà cầu đất, Trường Vinh, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, Việt N"
+ },
+ "may-dankia": {
+  "lat": 12.017962,
+  "lng": 108.385232,
+  "found": "Hồ Đan Kia, Lạc Dương, Tỉnh Lâm Đồng, Việt Nam"
+ },
+ "cf-tung": {
+  "lat": 11.9443,
+  "lng": 108.435835,
+  "found": "Cafe Tùng, 6, Khu Hòa Bình, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh "
+ },
+ "cf-laviet": {
+  "lat": 11.955033,
+  "lng": 108.432443,
+  "found": "Nguyễn Công Trứ, Ấp Mỹ Lộc, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồ"
+ },
+ "cf-still": {
+  "lat": 11.944332,
+  "lng": 108.454585,
+  "found": "Still Cafe, 59, Nguyễn Trãi, Lâm Viên, Phường Lâm Viên - Đà Lạt, Tỉnh Lâm Đồng, "
+ },
+ "cf-ancafe": {
+  "lat": 11.94182,
+  "lng": 108.433874,
+  "found": "An Cafe, 63Bis, Ba Tháng Hai, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉn"
+ },
+ "cf-cheoveooo": {
+  "lat": 11.938275,
+  "lng": 108.482295,
+  "found": "Tiệm cà phê Cheo veooo, 116, Hùng Vương, Xóm Lèo, Đà Lạt, Phường Xuân Trường - Đ"
+ },
+ "cf-tuimoto": {
+  "lat": 11.946518,
+  "lng": 108.488504,
+  "found": "Sào Nam, Xóm Lèo, Xuân Thành, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, 66117,"
+ },
+ "cf-melinh": {
+  "lat": 11.900144,
+  "lng": 108.346747,
+  "found": "Mê Linh Coffee Garden, Đường tỉnh 725, Phường Cam Ly - Đà Lạt, Thôn 4, Tỉnh Lâm "
+ },
+ "cf-intheforest": {
+  "lat": 11.936543,
+  "lng": 108.458556,
+  "found": "Khe Sanh, Ấp Hồng Lạc, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 6"
+ },
+ "cf-doimotnguoi": {
+  "lat": 11.910058,
+  "lng": 108.452729,
+  "found": "Đợi Một Người, Hẻm 63 Đèo Prem, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồn"
+ },
+ "an-banhcanle": {
+  "lat": 11.943239,
+  "lng": 108.450762,
+  "found": "Yersin, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66100, Việt Nam"
+ },
+ "an-banhcanthuy": {
+  "lat": 11.939603,
+  "lng": 108.435855,
+  "found": "Ấp Ánh Sáng, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 02633, Việt Nam"
+ },
+ "an-banhuotlong": {
+  "lat": 11.948195,
+  "lng": 108.435729,
+  "found": "Phan Đình Phùng, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 6"
+ },
+ "an-xiumaihd": {
+  "lat": 11.941812,
+  "lng": 108.428411,
+  "found": "Me Ơi, 37/16-18, Hoàng Diệu, Ấp Mỹ Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh L"
+ },
+ "an-phobang": {
+  "lat": 11.94508,
+  "lng": 108.435654,
+  "found": "Amour Dalat Hotel, 18, Nguyễn Văn Trỗi, Ấp Võ Tánh, Phường Xuân Hương - Đà Lạt, "
+ },
+ "an-bunbocong": {
+  "lat": 11.958096,
+  "lng": 108.442667,
+  "found": "Bún Bò Huế Công, 14, Phù Đổng Thiên Vương, Ấp Đa Thiện, Lâm Viên, Đà Lạt, Phường"
+ },
+ "an-kembo": {
+  "lat": 11.947415,
+  "lng": 108.436985,
+  "found": "Kem Bo Thanh Thao, Nguyễn Văn Trỗi, Ấp Võ Tánh, Phường Xuân Hương - Đà Lạt, Đà L"
+ },
+ "an-suadaunanh": {
+  "lat": 11.943486,
+  "lng": 108.435295,
+  "found": "Sữa đậu nành, 64, Tăng Bạt Hổ, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉ"
+ },
+ "nh-laubobatoa": {
+  "lat": 11.941377,
+  "lng": 108.429478,
+  "found": "Lẩu bò Quán Gỗ, 29/1, Hoàng Diệu, Ấp Mỹ Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, T"
+ },
+ "nh-oc33": {
+  "lat": 11.948317,
+  "lng": 108.433552,
+  "found": "Hai Bà Trưng, Ấp Lạc Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66113"
+ },
+ "nh-cuduc": {
+  "lat": 11.951291,
+  "lng": 108.435617,
+  "found": "quán nướng Cu Đức, 6A, Nguyễn Lương Bằng, Ấp Mỹ Lộc, Phường Xuân Hương - Đà Lạt,"
+ },
+ "ci-gadalat": {
+  "lat": 11.941912,
+  "lng": 108.45493,
+  "found": "Ga Đà Lạt, Quang Trung, Ấp Cô Giang, Phường Xuân Hương - Đà Lạt, Phường Lâm Viên"
+ },
+ "ci-datanla": {
+  "lat": 11.901177,
+  "lng": 108.448844,
+  "found": "Thác Datanla, Đà Lạt, Tỉnh Lâm Đồng, 66116, Việt Nam"
+ },
+ "ci-linhphuoc": {
+  "lat": 11.94428,
+  "lng": 108.499399,
+  "found": "Chùa Linh Phước, Xuân Thành, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, Việt Na"
+ },
+ "ci-xomleo": {
+  "lat": 11.949718,
+  "lng": 108.49169,
+  "found": "Xóm Lèo, Xuân Thành, Phường Xuân Trường - Đà Lạt, Tỉnh Lâm Đồng, 66117, Việt Nam"
+ },
+ "ci-dinh3": {
+  "lat": 11.930047,
+  "lng": 108.429674,
+  "found": "Dinh III Bảo Đại, 1, Triệu Việt Vương, Ấp An Lạc, Phường Xuân Hương - Đà Lạt, Đà"
+ },
+ "ci-nhathoconga": {
+  "lat": 11.936237,
+  "lng": 108.437688,
+  "found": "Nhà thờ Chánh tòa, Trần Phú, Ấp Xuân An, Phường Xuân Hương - Đà Lạt, Đà Lạt"
+ },
+ "o-sochomestay": {
+  "lat": 11.948317,
+  "lng": 108.433552,
+  "found": "Hai Bà Trưng, Ấp Lạc Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66113"
+ },
+ "o-ocuamuathu": {
+  "lat": 11.933224,
+  "lng": 108.430213,
+  "found": "Lê Hồng Phong, Ấp An Lạc, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 661"
+ },
+ "o-tutuhouse": {
+  "lat": 11.948317,
+  "lng": 108.433552,
+  "found": "Hai Bà Trưng, Ấp Lạc Thành, Phường Cam Ly - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 66113"
+ },
+ "o-dalatnote": {
+  "lat": 11.937382,
+  "lng": 108.434291,
+  "found": "Dalat Note Hostel, 33, Bà Triệu, Ấp Ánh Sáng, Phường Xuân Hương - Đà Lạt, Đà Lạt"
+ },
+ "an-banhcan": {
+  "lat": 11.935705,
+  "lng": 108.438356,
+  "found": "Nhà Chung, Ấp Xuân An, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm Đồng, 0"
+ },
+ "an-banhminga": {
+  "lat": 11.939266,
+  "lng": 108.43013,
+  "found": "Ba Tháng Hai, Ấp Thiên Thành, Phường Xuân Hương - Đà Lạt, Đà Lạt, Tỉnh Lâm "
+ },
+ "an-chehe": {
+  "lat": 11.942516,
+  "lng": 108.434499,
+  "found": "Lien hoa Bakery, Ba Tháng Hai, Ấp An Hòa, Phường Xuân Hương - Đà Lạt, Đà Lạ"
+ }
 }

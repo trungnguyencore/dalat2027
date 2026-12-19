@@ -11,9 +11,14 @@ const fromHHMM = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
-const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn', nhau: 'Nhậu', checkin: 'Check-in', o: 'Chỗ ở'};
-const TRUST = {3: 'Tin cậy cao', 2: 'Tin cậy vừa', 1: 'Ít nguồn, cần check'};
+const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn uống', nhau: 'Nhậu / Lẩu', checkin: 'Check-in', o: 'Chỗ ở'};
+const TRUST = {3: 'Uy tín cao', 2: 'Tin cậy vừa', 1: 'Cần kiểm chứng'};
 const DAYS = ['d1', 'd2', 'd3'];
+const initials = name => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return String(name || '?').slice(0, 2).toUpperCase();
+};
 const lsGet = (key, d) => { try { const v = localStorage.getItem(key); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
 const gmDir = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${a.lat},${a.lng}&destination=${b.lat},${b.lng}&travelmode=two-wheeler`;
@@ -41,6 +46,8 @@ let passcode = lsGet('dl27-passcode', '');
 let authed = false;
 let gatePick = me || '';
 let filt = lsGet('dl27-filter', 'all');
+if (filt === 'new') filt = 'all';
+let placeSort = lsGet('dl27-sort', 'rec');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
 let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
@@ -999,43 +1006,162 @@ async function addStopToDay(id, dk) {
 function renderHead() {
   $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
 }
-function renderAvail() {
-  const ds = D.dates, L2 = {y: 'Rảnh', m: 'Có thể', n: 'Bận', '': '—'};
-  $('avail').innerHTML = `<thead><tr><th>Thành viên</th>${ds.map(d => `<th>${dlabel(d)}</th>`).join('')}</tr></thead><tbody>` +
-    members().map(m => {
-      const a = S.avail[m.id]?.d || {}, mine = m.id === me;
-      return `<tr><td><b>${esc(m.name)}</b>${mine ? ' (bạn)' : ''}</td>${ds.map(d => { const v = a[d] || ''; return `<td><button type="button" class="av ${v}" data-av="${esc(m.id)}|${d}" ${mine ? '' : 'disabled'} aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${L2[v]}</button></td>`; }).join('')}</tr>`;
-    }).join('') + '</tbody>';
-  const w = windows(), n = members().length, best = chosenStart(), curStart = cfgStart();
-  $('windows').innerHTML = w.map(x => `<div class="win${x.start === best ? ' best' : ''}"><div><b>Tối ${dlabel(x.start)} → tối ${dlabel(x.end)}</b><div class="note">${x.full} người rảnh chắc${x.who.length ? ': ' + x.who.map(i => esc(mname(i))).join(', ') : ''}</div></div>
-    <div class="bar"><i style="width:${(x.score / n * 100).toFixed(0)}%"></i></div><button type="button" class="sm ${x.start === curStart ? 'pri' : ''}" data-start="${x.start}">${x.start === curStart ? 'Đã chốt' : 'Chốt'}</button></div>`).join('');
+function windowMemberStatus(mId, startIdx) {
+  const ds = D.dates.slice(startIdx, startIdx + 4);
+  const a = S.avail[mId]?.d || {};
+  const st = ds.map(d => a[d] || '');
+  if (st.includes('n')) return 'n';
+  if (st.every(x => x === 'y')) return 'y';
+  if (st.some(x => x === 'y' || x === 'm')) return 'm';
+  return 'e';
 }
+function renderAvail() {
+  const ds = D.dates, ms = members(), n = ms.length;
+  const L2 = {y: '✓ Rảnh', m: '~ Có thể', n: '✕ Bận', '': '—'};
+  const w = windows(), best = chosenStart(), curStart = cfgStart();
+  const activeStart = curStart || best;
+  const activeIdx = Math.max(0, ds.indexOf(activeStart));
+  const activeDates = new Set(ds.slice(activeIdx, activeIdx + 4));
+  const activeWin = w.find(x => x.start === activeStart) || w[0];
+
+  // Hero banner chốt ngày đi
+  const hero = $('avail-hero');
+  if (hero && activeWin) {
+    const locked = !!curStart;
+    const mChips = ms.map(m => {
+      const st = windowMemberStatus(m.id, activeWin.s);
+      return `<span class="m-chip ${st}"><i class="m-dot"></i>${esc(m.name)}</span>`;
+    }).join('');
+    hero.className = 'avail-hero card' + (locked ? ' locked' : '');
+    hero.innerHTML = `<div class="ah-top">
+      <div>
+        <span class="ah-badge ${locked ? 'ok' : ''}">${locked ? 'Đã chốt lịch đi' : 'Đề xuất tốt nhất'}</span>
+        <div class="ah-dates">Tối ${esc(dlabel(activeWin.start))} → Tối ${esc(dlabel(activeWin.end))}</div>
+        <div class="ah-sub">3 ngày 2 đêm · <b>${activeWin.full}/${n}</b> thành viên rảnh chắc cả 4 ngày</div>
+      </div>
+      <button type="button" class="sm ${locked ? '' : 'pri'}" data-start="${esc(activeWin.start)}">${locked ? 'Bỏ chốt ngày' : 'Chốt khung này'}</button>
+    </div>
+    <div class="ah-chips">${mChips}</div>`;
+  }
+
+  const hintEl = $('avail-hint');
+  if (hintEl) {
+    hintEl.textContent = me
+      ? `Đang chọn: ${mname(me)} — bấm vào các ô trên dòng của bạn để đổi trạng thái (Rảnh → Có thể → Bận → Trống).`
+      : 'Chọn tên của bạn để đánh dấu lịch rảnh.';
+  }
+
+  // Bảng lịch rảnh có highlight cột thuộc khung đi + dòng tổng số người rảnh ở tfoot
+  const dayCounts = ds.map(d => ms.reduce((acc, m) => acc + ((S.avail[m.id]?.d?.[d] === 'y') ? 1 : 0), 0));
+  const thead = `<thead><tr><th>Thành viên</th>${ds.map(d => {
+    const dt = pd(d);
+    const inWin = activeDates.has(d);
+    return `<th class="${inWin ? 'win-col' : ''}"><span class="av-wd">${WD[dt.getDay()]}</span><span class="av-dt">${dt.getDate()}/${dt.getMonth() + 1}</span></th>`;
+  }).join('')}</tr></thead>`;
+
+  const tbody = `<tbody>${ms.map(m => {
+    const a = S.avail[m.id]?.d || {}, mine = m.id === me;
+    return `<tr class="${mine ? 'is-me' : ''}">
+      <td><span class="mem-cell"><span class="av-ava">${esc(initials(m.name))}</span><b>${esc(m.name)}</b>${mine ? '<span class="me-pill">Bạn</span>' : ''}</span></td>
+      ${ds.map(d => {
+        const v = a[d] || '';
+        const inWin = activeDates.has(d);
+        return `<td class="${inWin ? 'win-col' : ''}"><button type="button" class="av ${v}" data-av="${esc(m.id)}|${d}" ${mine ? '' : 'disabled'} aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${L2[v]}</button></td>`;
+      }).join('')}
+    </tr>`;
+  }).join('')}</tbody>`;
+
+  const tfoot = `<tfoot><tr><td>Rảnh chắc</td>${dayCounts.map((cnt, idx) => {
+    const cls = cnt === n ? 'full' : cnt >= Math.ceil(n * 0.65) ? 'high' : '';
+    const inWin = activeDates.has(ds[idx]);
+    return `<td class="${inWin ? 'win-col' : ''}"><span class="day-cnt ${cls}">${cnt}/${n}</span></td>`;
+  }).join('')}</tr></tfoot>`;
+
+  $('avail').innerHTML = thead + tbody + tfoot;
+
+  // 3 khung ứng viên dạng thẻ chi tiết
+  $('windows').innerHTML = w.map((x, idx) => {
+    const isLocked = x.start === curStart;
+    const isBest = x.start === best;
+    const pct = Math.round(x.score / n * 100);
+    const chips = ms.map(m => {
+      const st = windowMemberStatus(m.id, x.s);
+      return `<span class="m-chip ${st}"><i class="m-dot"></i>${esc(m.name)}</span>`;
+    }).join('');
+    return `<div class="win-card${isLocked ? ' locked' : isBest ? ' best' : ''}">
+      <div class="win-head">
+        <span class="win-tag ${isLocked ? 'locked' : isBest ? 'best' : ''}">${isLocked ? 'Đã chốt' : isBest ? 'Tốt nhất' : 'Khung ' + (idx + 1)}</span>
+        <span class="win-pct">${x.full}/${n} rảnh chắc</span>
+      </div>
+      <div class="win-dates">Tối ${esc(dlabel(x.start))} → Tối ${esc(dlabel(x.end))}</div>
+      <div class="bar"><i style="width:${pct}%"></i></div>
+      <div class="win-chips">${chips}</div>
+      <button type="button" class="sm win-btn ${isLocked ? 'pri' : ''}" data-start="${esc(x.start)}">${isLocked ? 'Đã chốt khung này' : 'Chốt khung này'}</button>
+    </div>`;
+  }).join('');
+}
+
 function renderPlaces() {
   const list = allPlaces();
-  const fs = [['all', 'Tất cả'], ['new', 'Mới 2025–26'], ['approx', 'Cần sửa vị trí']].concat(Object.entries(CATS));
-  $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)}</button>`).join('');
+  const exactCnt = list.filter(p => !p.approx).length;
+  const subEl = $('places-sub');
+  if (subEl) subEl.textContent = `${list.length} địa điểm đã lọc seeding (${exactCnt} toạ độ chuẩn) · bấm +N1/+N2/+N3 để thêm vào lộ trình.`;
+
+  const sortEl = $('place-sort');
+  if (sortEl && sortEl.value !== placeSort) sortEl.value = placeSort;
+
+  const counts = {all: list.length, rain: list.filter(p => p.rain).length, approx: list.filter(p => p.approx).length};
+  for (const cid of Object.keys(CATS)) counts[cid] = list.filter(p => p.cat === cid).length;
+
+  const fs = [['all', 'Tất cả']]
+    .concat(Object.entries(CATS))
+    .concat(counts.rain ? [['rain', 'Tránh mưa']] : [])
+    .concat(counts.approx ? [['approx', 'Cần sửa vị trí']] : []);
+
+  $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)} <span class="f-cnt">${counts[id] || 0}</span></button>`).join('');
+
   const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, i + 1)));
   const qn = norm(searchQ.trim());
   const shown = list.filter(p => {
-    const matchFilt = filt === 'all' || (filt === 'new' ? p.new : filt === 'approx' ? p.approx : p.cat === filt);
+    const matchFilt = filt === 'all' || (filt === 'rain' ? !!p.rain : filt === 'approx' ? !!p.approx : p.cat === filt);
     if (!matchFilt) return false;
     if (!qn) return true;
     return norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (p.note || '') + ' ' + (CATS[p.cat] || '')).includes(qn);
-  }).map(p => ({p, v: votesFor(p.id)})).sort((a, b) => b.v.net - a.v.net || (b.p.new || 0) - (a.p.new || 0) || b.p.trust - a.p.trust);
+  }).map(p => ({p, v: votesFor(p.id)}));
+
+  if (placeSort === 'price-asc') shown.sort((a, b) => avgP(a.p) - avgP(b.p) || b.p.trust - a.p.trust);
+  else if (placeSort === 'price-desc') shown.sort((a, b) => avgP(b.p) - avgP(a.p) || b.p.trust - a.p.trust);
+  else if (placeSort === 'zone') shown.sort((a, b) => String(a.p.zone).localeCompare(String(b.p.zone)) || b.p.trust - a.p.trust);
+  else shown.sort((a, b) => b.v.net - a.v.net || b.p.trust - a.p.trust || a.p.name.localeCompare(b.p.name, 'vi'));
+
   const stayed = cfgStay();
   $('places').innerHTML = shown.map(({p, v}) => {
     const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, dayNum = inPlan.get(p.id);
-    return `<div class="card place"><h3>${esc(p.name)}</h3>
-      <div>${p.new ? `<span class="tag new">Mới ${p.new}</span>` : ''}<span class="tag">${esc(CATS[p.cat])}</span><span class="tag t${p.trust}">${TRUST[p.trust]}</span>${p.approx ? '<span class="tag ap">vị trí gần đúng</span>' : ''}${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}</div>
-      <div class="meta">${esc(D.zones[p.zone] || '')} · ${esc(p.open)} · ${p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm' : '/người') : 'Miễn phí'}</div>
+    const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm' : '/người') : 'Miễn phí';
+    return `<div class="card place">
+      <div class="place-top">
+        <span class="tag cat-tag">${esc(CATS[p.cat])}</span>
+        ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
+        ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
+        ${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}
+        ${p.approx ? '<span class="tag ap">Gần đúng</span>' : ''}
+        ${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}
+      </div>
+      <h3>${esc(p.name)}</h3>
+      <div class="place-meta-row">
+        <span class="p-price">${esc(priceLabel)}</span>
+        <span class="meta">${esc(p.open)}</span>
+      </div>
+      <div class="meta">${esc(D.zones[p.zone] || '')}</div>
       <p>${esc(p.note)}</p>
-      <div class="row" style="font-size:13px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
+      <div class="row" style="font-size:13px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm btn-del" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
       ${p.approx ? `<div class="apfix"><input type="text" id="fix-${esc(p.id)}" placeholder="Dán link Maps để sửa vị trí" aria-label="Link Maps của ${esc(p.name)}"><button type="button" class="sm" data-fix="${esc(p.id)}">Lưu</button></div>` : ''}
-      ${p.cat === 'o' ? `<div style="margin-top:6px"><button type="button" class="sm ${stay ? 'pri' : ''}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt chỗ ở' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+N${i + 1}</button>`).join('')}</div>` : ''}
+      ${p.cat === 'o' ? `<div style="margin-top:6px"><button type="button" class="sm ${stay ? 'pri' : 'swap-trigger'}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt chỗ ở' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
       <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
-  }).join('') || '<p class="note">Không tìm thấy địa điểm nào.</p>';
+  }).join('') || '<p class="note">Không tìm thấy địa điểm phù hợp bộ lọc.</p>';
 }
+
 function budget() {
   const F = D.fixed, items = [], P = pmap();
   const stay = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
@@ -1047,17 +1173,32 @@ function budget() {
   for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c], byCat[c]]);
   const sub = items.reduce((a, b) => a + b[1], 0);
   items.push(['Dự phòng ' + Math.round(F.buffer * 100) + '%', sub * F.buffer]);
-  return {items, total: sub * (1 + F.buffer)};
+  return {items, total: sub * (1 + F.buffer), stay};
 }
+
 function renderBudget() {
-  const b = budget(), F = D.fixed, max = F.max * 1.25;
-  $('b-total').textContent = tr(b.total); $('b-total').className = 'total ' + (b.total <= F.max ? 'ok' : 'over');
-  $('b-verdict').textContent = b.total > F.max ? 'Vượt ' + k(b.total - F.max) + ' so với 4 triệu.' : b.total < F.min ? 'Dưới 3 triệu, còn dư ' + k(F.min - b.total) + '.' : 'Nằm trong khoảng 3–4 triệu.';
+  const b = budget(), F = D.fixed, max = F.max * 1.25, nMem = members().length;
+  $('b-total').textContent = tr(b.total);
+  $('b-total').className = 'total ' + (b.total <= F.max ? 'ok' : 'over');
+  const grpEl = $('b-group');
+  if (grpEl) grpEl.textContent = `≈ ${tr(b.total * nMem)} / ${nMem} người`;
+  $('b-verdict').textContent = b.total > F.max ? 'Vượt ' + k(b.total - F.max) + ' so với trần 4 triệu.' : b.total < F.min ? 'Dưới 3 triệu, còn dư ' + k(F.min - b.total) + ' so với mục tiêu.' : 'Nằm đẹp trong khoảng mục tiêu 3–4 triệu/người.';
   $('b-gauge').innerHTML = `<div class="band" style="left:${F.min / max * 100}%;width:${(F.max - F.min) / max * 100}%"></div><i style="width:${Math.min(100, b.total / max * 100)}%"></i>`;
   const top = Math.max(...b.items.map(x => x[1]), 1);
-  $('b-rows').innerHTML = b.items.map(([n, v]) => `<div class="r"><span>${esc(n)}</span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b>${k(v)}</b></div>`).join('');
-  const H = homePoint(); $('stay-now').textContent = H.temp ? 'Chưa chốt' : H.name;
+  $('b-rows').innerHTML = b.items.map(([n, v]) => {
+    const pct = Math.round((v / Math.max(1, b.total)) * 100);
+    return `<div class="r"><span class="bud-lbl">${esc(n)} <small class="bud-pct">${pct}%</small></span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${k(v)}<small>${k(v * nMem)}</small></b></div>`;
+  }).join('');
+  const H = homePoint();
+  $('stay-now').textContent = H.temp ? 'Chưa chốt chỗ ở' : H.name;
+  const smEl = $('stay-meta');
+  if (smEl) {
+    smEl.textContent = b.stay
+      ? `${k(avgP(b.stay))}/người/đêm · ${k(avgP(b.stay) * F.nights)} cho ${F.nights} đêm (~${tr(avgP(b.stay) * F.nights * nMem)} cả nhóm)`
+      : `Đang tính tạm 150k/người/đêm (300k cho ${F.nights} đêm).`;
+  }
 }
+
 // Định dạng tiền kiểu Việt Nam (đơn vị k): 300 -> "300", 3000 -> "3.000", -1500 -> "-1.500"
 function parseK(str) {
   let s = String(str ?? '').trim().toLowerCase().replace(/k/g, '').replace(/\s+/g, '');
@@ -1087,9 +1228,7 @@ function formatLiveKInput(raw) {
   intPart = intPart.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
   return neg + intPart + (decPart !== null ? ',' + decPart : '');
 }
-function fmtSheetNum(n) {
-  return fmtKInput(n);
-}
+function fmtSheetNum(n) { return fmtKInput(n); }
 function sheetRowsSorted() {
   return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
 }
@@ -1107,14 +1246,7 @@ function computeSheetTotals(ms, rows) {
   }
   return {bal, grand};
 }
-function renderSheetSummary(ms, bal) {
-  const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
-  $('balances').innerHTML = ms.map(m => {
-    const v = bal[m.id];
-    const cls = v > 0.4 ? 'ok' : v < -0.4 ? 'over' : '';
-    const barColor = v >= 0 ? 'var(--ok)' : 'var(--err)';
-    return `<div class="bal"><span>${esc(m.name)}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><b class="${cls}" style="text-align:right">${v > 0 ? '+' : ''}${k(v)}</b></div>`;
-  }).join('');
+function computeSettlements(bal) {
   const pos = [], neg = [];
   for (const [id, v] of Object.entries(bal)) { if (v > 0.5) pos.push([id, v]); else if (v < -0.5) neg.push([id, -v]); }
   pos.sort((a, b) => b[1] - a[1]); neg.sort((a, b) => b[1] - a[1]);
@@ -1126,7 +1258,85 @@ function renderSheetSummary(ms, bal) {
     if (neg[i][1] < 0.5) i++;
     if (pos[j][1] < 0.5) j++;
   }
-  $('settle').innerHTML = tx.map(([a, b, v]) => `<div class="exp"><div><b>${esc(mname(a))}</b> chuyển <b>${esc(mname(b))}</b></div><span></span><b>${k(v)}</b></div>`).join('') || '<p class="note">Đã cân bằng.</p>';
+  return tx;
+}
+function renderCostKpis(ms, bal, colsCount) {
+  const kpiEl = $('cost-kpis');
+  if (!kpiEl) return;
+  const tx = computeSettlements(bal);
+  const txSum = tx.reduce((a, t) => a + t[2], 0);
+  const topCred = Object.entries(bal).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1])[0];
+  const b = budget();
+  kpiEl.innerHTML = `
+    <div class="kpi-card">
+      <span class="kpi-lbl">Mục chi đã ghi</span>
+      <strong class="kpi-val">${colsCount}</strong>
+      <span class="kpi-sub">cột trên bảng Excel</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-lbl">Cần chuyển khoản</span>
+      <strong class="kpi-val ${tx.length ? '' : 'ok'}">${tx.length ? k(txSum) : '0k'}</strong>
+      <span class="kpi-sub">${tx.length ? tx.length + ' giao dịch chốt sổ' : 'Cả nhóm đã cân bằng'}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-lbl">Ứng tiền nhiều nhất</span>
+      <strong class="kpi-val ${topCred ? 'ok' : ''}">${topCred ? esc(mname(topCred[0])) : '—'}</strong>
+      <span class="kpi-sub">${topCred ? 'Đang dư +' + k(topCred[1]) : 'Chưa phát sinh ứng'}</span>
+    </div>
+    <div class="kpi-card">
+      <span class="kpi-lbl">Dự trù / người</span>
+      <strong class="kpi-val">${tr(b.total)}</strong>
+      <span class="kpi-sub">≈ ${tr(b.total * ms.length)} / ${ms.length} người</span>
+    </div>`;
+}
+function renderSheetSummary(ms, bal, colsCount) {
+  const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
+  $('balances').innerHTML = ms.map(m => {
+    const v = bal[m.id];
+    const cls = v > 0.4 ? 'ok' : v < -0.4 ? 'over' : '';
+    const barColor = v >= 0 ? 'var(--ok)' : 'var(--err)';
+    return `<div class="bal"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><b class="${cls}" style="text-align:right">${v > 0 ? '+' : ''}${k(v)}</b></div>`;
+  }).join('');
+  const tx = computeSettlements(bal);
+  const scEl = $('settle-count');
+  if (scEl) scEl.textContent = tx.length ? `${tx.length} lệnh` : 'Cân bằng';
+  $('settle').innerHTML = tx.map(([a, b, v]) => `
+    <div class="settle-row">
+      <div class="settle-flow">
+        <span class="av-ava sm">${esc(initials(mname(a)))}</span>
+        <b>${esc(mname(a))}</b>
+        <span class="settle-arr" aria-hidden="true">→</span>
+        <span class="av-ava sm">${esc(initials(mname(b)))}</span>
+        <b>${esc(mname(b))}</b>
+      </div>
+      <div class="settle-right">
+        <strong class="settle-amt">${k(v)}</strong>
+        <button type="button" class="sm" data-settlepaid="${esc(a)}|${esc(b)}|${Math.round(v * 10) / 10}">Đã trả</button>
+      </div>
+    </div>`).join('') || '<div class="empty-inline">Cả nhóm đã cân bằng, không cần chuyển khoản thêm.</div>';
+  if (typeof colsCount === 'number') renderCostKpis(ms, bal, colsCount);
+}
+function updateSplitPreview() {
+  const amt = parseK($('xs-amt')?.value || '');
+  const vndEl = $('xs-vnd');
+  if (vndEl) vndEl.textContent = amt > 0 ? `= ${(Math.round(amt * 1000)).toLocaleString('vi-VN')} đ` : '';
+  const prevEl = $('xs-preview');
+  if (!prevEl) return;
+  const payer = $('xs-who')?.value || '';
+  const forIds = [...document.querySelectorAll('#xs-for input:checked')].map(x => x.value);
+  if (!(amt > 0)) {
+    prevEl.textContent = 'Nhập tổng tiền để xem mức chia mỗi người.';
+    prevEl.classList.remove('ready');
+    return;
+  }
+  if (!forIds.length) {
+    prevEl.textContent = 'Chọn ít nhất 1 thành viên để chia tiền.';
+    prevEl.classList.remove('ready');
+    return;
+  }
+  const share = amt / forIds.length;
+  prevEl.innerHTML = `<b>${esc(mname(payer))}</b> trả <b>${k(amt)}</b> · Chia đều <b>${forIds.length} người</b> = <b>${k(share)}/người</b>`;
+  prevEl.classList.add('ready');
 }
 function renderExcel() {
   const table = $('xls-table');
@@ -1136,7 +1346,7 @@ function renderExcel() {
   if (whoSel) {
     const keep = whoSel.value;
     whoSel.innerHTML = ms.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('');
-    whoSel.value = keep || me || ms[0].id;
+    whoSel.value = (whoSel.dataset.touched === '1' && keep) ? keep : (me || ms[0].id);
   }
   const fb = $('xs-for');
   if (fb && fb.children.length !== ms.length) {
@@ -1161,11 +1371,11 @@ function renderExcel() {
           </div>
           <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="Ngày / ghi chú" aria-label="Ngày">
         </th>`).join('')
-      : `<th class="xls-col-head" style="color:var(--mute);font-weight:500">Chưa có mục chi</th>`}
+      : `<th class="xls-col-head" style="color:var(--mute);font-weight:600;padding:10px 12px">Chưa có cột chi phí</th>`}
     <th class="c-sum">Tổng người</th>
   </tr></thead>`;
 
-  const tbody = `<tbody>${ms.map(m => {
+  const tbody = `<tbody>${ms.map((m, mi) => {
     const mTotal = bal[m.id] || 0;
     const mCls = mTotal > 0.4 ? ' ok' : mTotal < -0.4 ? ' over' : '';
     const cells = cols.length
@@ -1174,9 +1384,9 @@ function renderExcel() {
           const cls = v > 0 ? ' pos' : v < 0 ? ' neg' : '';
           return `<td class="c-mem"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></td>`;
         }).join('')
-      : `<td style="padding:10px;color:var(--mute);font-size:12.5px">Bấm <b>+ Thêm mục chi</b> hoặc <b>Tạo mục cố định</b></td>`;
+      : (mi === 0 ? `<td rowspan="${ms.length}" class="xls-empty-td">Bấm <b>+ Thêm cột chi</b>, <b>Chia đều nhanh</b> hoặc <b>4 mục cố định</b> để bắt đầu theo dõi thu chi.</td>` : '');
     return `<tr>
-      <td class="c-name">${esc(m.name)}</td>
+      <td class="c-name"><span class="mem-cell"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span></td>
       ${cells}
       <td class="c-sum${mCls}" data-msum="${esc(m.id)}">${mTotal ? (mTotal > 0 ? '+' : '') + Math.round(mTotal).toLocaleString('vi-VN') + 'k' : '0'}</td>
     </tr>`;
@@ -1195,7 +1405,35 @@ function renderExcel() {
   </tr></tfoot>`;
 
   table.innerHTML = thead + tbody + tfoot;
-  renderSheetSummary(ms, bal);
+  renderSheetSummary(ms, bal, cols.length);
+  updateSplitPreview();
+}
+function copySettlementSummary() {
+  const ms = members(), cols = sheetRowsSorted();
+  const {bal} = computeSheetTotals(ms, cols);
+  const tx = computeSettlements(bal);
+  const lines = ['CHỐT SỔ CHI PHÍ ĐÀ LẠT 2027'];
+  lines.push('Tổng từng người:');
+  ms.forEach(m => {
+    const v = bal[m.id] || 0;
+    lines.push(`- ${m.name}: ${v > 0 ? '+' : ''}${k(v)}`);
+  });
+  lines.push('');
+  if (tx.length) {
+    lines.push('Cần chuyển khoản:');
+    tx.forEach(([a, b, v]) => lines.push(`- ${mname(a)} -> ${mname(b)}: ${k(v)}`));
+  } else {
+    lines.push('Cả nhóm đã cân bằng!');
+  }
+  const text = lines.join('\n');
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Đã sao chép chốt sổ để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Đã sao chép chốt sổ', 'ok'); } catch { toast('Không sao chép được', 'err'); }
+    ta.remove();
+  }
 }
 function exportExcelCsv() {
   const ms = members(), cols = sheetRowsSorted();
@@ -1215,18 +1453,11 @@ function exportExcelCsv() {
   URL.revokeObjectURL(url);
   toast('Đã xuất file dalat2027-chiphi.csv', 'ok');
 }
-function renderChecks() {
-  const groups = {}; for (const c of D.checklist) (groups[c.g] ||= []).push(c);
-  $('checks').innerHTML = Object.entries(groups).map(([g, items]) => `<div class="card"><h3 class="card-h">${esc(g)}</h3>${items.map(c => {
-    const s = S.check[c.id], done = !!s?.done;
-    return `<label class="chk${done ? ' done' : ''}"><input type="checkbox" data-chk="${esc(c.id)}" ${done ? 'checked' : ''}><span>${esc(c.t)}${done && s.by ? `<small>${esc(mname(s.by))} đã xong</small>` : ''}</span></label>`;
-  }).join('')}</div>`).join('');
-}
 function renderGate() {
   const need = !authed || !me;
   $('gate').hidden = !need;
   $('gate-code-wrap').hidden = authed;
-  $('gate-desc').textContent = authed ? 'Chọn tên của bạn.' : 'Nhập mã nhóm và chọn tên.';
+  $('gate-desc').textContent = authed ? 'Chọn tên của bạn để tiếp tục.' : 'Nhập mã nhóm và chọn tên để đồng bộ.';
   $('gate-btns').innerHTML = members().map(m => `<button type="button" data-me="${esc(m.id)}" class="${gatePick === m.id ? 'sel' : ''}">${esc(m.name)}</button>`).join('');
 }
 function showGateErr(msg) {
@@ -1256,7 +1487,6 @@ function renderCommon() {
   if (!typingFix) renderPlaces();
   renderBudget();
   if (!typingSheet) renderExcel();
-  renderChecks();
   setCostSub(curCostSub);
   if (keepId && $(keepId) && $(keepId) !== document.activeElement) {
     $(keepId).focus();
@@ -1321,8 +1551,8 @@ async function startStore(authRes) {
   }, setSyncStatus);
 }
 
-// ---------- điều hướng (5 tab + sub-tab Chi phí) ----------
-const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi', 'lich-ranh', 'checklist'];
+// ---------- điều hướng (4 tab + sub-tab Chi phí) ----------
+const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi', 'lich-ranh'];
 function route() {
   let h = location.hash.slice(1);
   if (h === 'budget' || h === 'chia-tien') {
@@ -1432,10 +1662,20 @@ document.addEventListener('input', e => {
           msEl.className = 'c-sum' + (mSum > 0.4 ? ' ok' : mSum < -0.4 ? ' over' : '');
         }
         let grand = 0;
-        table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => { grand += parseK(inp.value); });
+        const liveBal = {};
+        members().forEach(m => liveBal[m.id] = 0);
+        table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
+          const val = parseK(inp.value);
+          grand += val;
+          const mid = inp.dataset.xcol.slice(2);
+          if (mid in liveBal) liveBal[mid] += val;
+        });
         const gEl = table.querySelector('[data-grand="1"]');
         if (gEl) gEl.textContent = grand ? Math.round(grand).toLocaleString('vi-VN') + 'k' : '0';
+        renderSheetSummary(members(), liveBal, sheetRowsSorted().length);
       }
+    } else if (fmtEl.id === 'xs-amt') {
+      updateSplitPreview();
     }
     return;
   }
@@ -1457,6 +1697,11 @@ document.addEventListener('input', e => {
 $('place-search').addEventListener('input', e => {
   searchQ = e.target.value;
   $('place-search-clear').hidden = !searchQ;
+  renderPlaces();
+});
+$('place-sort')?.addEventListener('change', e => {
+  placeSort = e.target.value;
+  lsSet('dl27-sort', placeSort);
   renderPlaces();
 });
 $('place-search-clear').addEventListener('click', () => {
@@ -1590,11 +1835,51 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.id === 'xls-split-toggle') {
-    $('xls-split-form').hidden = !$('xls-split-form').hidden;
+    const f = $('xls-split-form');
+    f.hidden = !f.hidden;
+    if (!f.hidden) updateSplitPreview();
     return;
   }
   if (t.id === 'xls-split-cancel') {
     $('xls-split-form').hidden = true;
+    return;
+  }
+  if (t.id === 'xs-all' || t.id === 'xs-none') {
+    document.querySelectorAll('#xs-for input[type=checkbox]').forEach(cb => { cb.checked = t.id === 'xs-all'; });
+    updateSplitPreview();
+    return;
+  }
+  if (t.id === 'xls-copy') { copySettlementSummary(); return; }
+  if (t.dataset.settlepaid) {
+    if (!needMe()) return;
+    const [fromId, toId, amtStr] = t.dataset.settlepaid.split('|');
+    const amt = Number(amtStr) || 0;
+    if (!(amt > 0)) return;
+    const vals = {};
+    vals[fromId] = amt;
+    vals[toId] = -amt;
+    const ok = await put('sheet', 'r' + Date.now().toString(36), {
+      date: 'Trả nợ',
+      item: `${mname(fromId)} → ${mname(toId)}`,
+      vals,
+      note: 'Đã thanh toán',
+      at: Date.now()
+    });
+    if (ok) toast(`Đã ghi nhận ${mname(fromId)} chuyển ${k(amt)} cho ${mname(toId)}`, 'ok');
+    return;
+  }
+  if (t.id === 'av-all-yes') {
+    if (!needMe()) return;
+    const cur = {};
+    D.dates.forEach(d => { cur[d] = 'y'; });
+    const ok = await put('avail', me, {d: cur});
+    if (ok) toast('Đã đánh dấu rảnh cả 6 ngày', 'ok');
+    return;
+  }
+  if (t.id === 'av-all-clear') {
+    if (!needMe()) return;
+    const ok = await put('avail', me, {d: {}});
+    if (ok) toast('Đã xoá lịch rảnh dòng của bạn', 'ok');
     return;
   }
   if (t.id === 'xls-preset') {
@@ -1934,10 +2219,12 @@ document.addEventListener('change', async e => {
     s[+i].w = t.value;
     const ok = await savePlan(d, s);
     if (ok) toast('Đã đổi khung giờ', 'ok');
-  } else if (t.dataset.chk) {
-    if (!needMe()) { t.checked = !t.checked; return; }
-    await put('check', t.dataset.chk, {done: t.checked, by: me});
-  } else if (t.id === 'ex-who') t.dataset.touched = '1';
+  } else if (t.id === 'xs-who') {
+    t.dataset.touched = '1';
+    updateSplitPreview();
+  } else if (t.closest?.('#xs-for')) {
+    updateSplitPreview();
+  }
 });
 $('addplace').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
