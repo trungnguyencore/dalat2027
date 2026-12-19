@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="styles.css?v=18">
 </head>
 
 <body>
@@ -147,15 +147,18 @@
     <section id="lo-trinh">
       <div class="daytabs-row">
         <div class="daytabs" id="daytabs"></div>
-        <button id="b-toggle-map" class="mobile-only sm map-toggle-btn" type="button">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
-            <path d="M9 3v15" />
-            <path d="M15 6v15" />
-          </svg>
-          <span id="map-toggle-lbl">Xem bản đồ</span>
-        </button>
+        <div class="mob-map-bar mobile-only">
+          <button id="b-toggle-map" class="sm map-toggle-btn" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+              <path d="M9 3v15" />
+              <path d="M15 6v15" />
+            </svg>
+            <span id="map-toggle-lbl">Xem bản đồ</span>
+          </button>
+          <button id="b-build-route-mob" class="sm pri" type="button">Tạo đường đi</button>
+        </div>
       </div>
       <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
       <div class="daygrid">
@@ -266,11 +269,14 @@
         <div id="cost-kpis" class="kpi-strip"></div>
 
         <div class="xls-bar">
-          <button type="button" id="xls-add" class="pri sm">+ Thêm cột chi</button>
-          <button type="button" id="xls-split-toggle" class="sm">Chia đều nhanh</button>
-          <button type="button" id="xls-preset" class="sm">4 mục cố định</button>
-          <button type="button" id="xls-copy" class="sm">Sao chép chốt sổ</button>
-          <button type="button" id="xls-export" class="sm">Xuất Excel (.csv)</button>
+          <div class="xls-bar-pri">
+            <button type="button" id="xls-add" class="pri sm">+ Thêm cột chi</button>
+            <button type="button" id="xls-split-toggle" class="sm swap-trigger">Chia đều nhanh</button>
+          </div>
+          <div class="xls-bar-util">
+            <button type="button" id="xls-preset" class="sm">4 mục cố định</button>
+            <button type="button" id="xls-export" class="sm">Xuất Excel (.csv)</button>
+          </div>
         </div>
 
         <form id="xls-split-form" class="card xls-split-form" hidden>
@@ -319,16 +325,20 @@
         </form>
 
         <div class="card xls-card">
+          <div class="xls-head-strip">
+            <span>Tên dọc · Chi ngang · Tổng dưới cùng</span>
+            <span class="xls-scroll-hint">← Kéo ngang →</span>
+          </div>
           <div class="xls-wrap">
             <table id="xls-table" class="xls-table" aria-label="Bảng chi phí kiểu Excel"></table>
           </div>
         </div>
         <div class="xls-legend">
           <span>Đơn vị nghìn đồng (<b>k</b>): gõ <b>300</b> = 300k · gõ <b>3000</b> tự tách <b>3.000</b> (= 3 triệu).</span>
-          <span><b class="ok">+ Số dương</b> = đã ứng / nhận lại · <b class="over">- Số âm</b> = cần đóng thêm.</span>
+          <span><b class="ok">+ Số dương</b> = nhận lại · <b class="over">- Số âm</b> = cần đóng thêm.</span>
         </div>
 
-        <div class="two" style="margin-top:14px">
+        <div class="two cost-bottom" style="margin-top:14px">
           <div class="card">
             <div class="card-top">
               <h3 class="card-h">Tổng từng người</h3>
@@ -339,7 +349,10 @@
           <div class="card">
             <div class="card-top">
               <h3 class="card-h">Cần chuyển khoản</h3>
-              <span id="settle-count" class="pill-mute"></span>
+              <div class="row" style="gap:6px">
+                <span id="settle-count" class="pill-mute"></span>
+                <button type="button" id="xls-copy" class="sm">Sao chép</button>
+              </div>
             </div>
             <div id="settle"></div>
           </div>
@@ -392,20 +405,30 @@
 
       <div id="avail-hero" class="avail-hero card"></div>
 
+      <div id="my-avail-card" class="card my-avail-card">
+        <div class="my-avail-head">
+          <div>
+            <h3 class="card-h" id="my-avail-title">Chọn ngày rảnh của bạn</h3>
+            <p id="avail-hint" class="note" style="margin:2px 0 0">Bấm trực tiếp vào từng ngày bên dưới để chọn (Rảnh → Có thể → Bận).</p>
+          </div>
+          <div class="avail-quick">
+            <button type="button" id="av-all-yes" class="sm pri">Rảnh cả 6 ngày</button>
+            <button type="button" id="av-all-clear" class="sm">Xoá chọn</button>
+          </div>
+        </div>
+        <div id="my-avail-grid" class="my-avail-grid" role="group" aria-label="Chọn ngày rảnh của bạn"></div>
+      </div>
+
       <div class="card avail-card">
         <div class="avail-toolbar">
+          <h3 class="card-h">Bảng tổng hợp cả 6 thành viên</h3>
           <div class="avail-legend">
             <span class="lg-item"><i class="lg-dot y"></i>Rảnh</span>
             <span class="lg-item"><i class="lg-dot m"></i>Có thể</span>
             <span class="lg-item"><i class="lg-dot n"></i>Bận</span>
-            <span class="lg-item"><i class="lg-dot e"></i>Chưa điền</span>
-          </div>
-          <div class="avail-quick">
-            <button type="button" id="av-all-yes" class="sm">Rảnh hết dòng tôi</button>
-            <button type="button" id="av-all-clear" class="sm">Xoá dòng tôi</button>
+            <span class="lg-item"><i class="lg-dot e"></i>Chưa chọn</span>
           </div>
         </div>
-        <p id="avail-hint" class="note" style="margin:0 0 10px">Bấm trực tiếp vào các ô trên dòng của bạn để đổi trạng thái.</p>
         <div class="scroll">
           <table id="avail"></table>
         </div>
@@ -420,11 +443,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=17"></script>
-  <script src="data.js?v=17"></script>
-  <script src="route.js?v=17"></script>
-  <script src="store.js?v=17"></script>
-  <script src="app.js?v=17"></script>
+  <script src="config.js?v=18"></script>
+  <script src="data.js?v=18"></script>
+  <script src="route.js?v=18"></script>
+  <script src="store.js?v=18"></script>
+  <script src="app.js?v=18"></script>
 </body>
 
 </html>

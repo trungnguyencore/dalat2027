@@ -501,23 +501,59 @@ function playLoop(ts) {
   simRaf = requestAnimationFrame(playLoop);
 }
 
-function setMapOpen(open) {
-  const col = $('mapcol');
+function syncMapButtons() {
+  const pl = planOf(curDay);
+  const cnt = pl.stops.length;
+  const built = isRouteBuilt(curDay);
+  const open = !$('mapcol')?.classList.contains('collapsed');
+
   const lbl = $('map-toggle-lbl');
+  if (lbl) lbl.textContent = open ? 'Ẩn bản đồ' : (cnt ? `Xem bản đồ (${cnt} điểm)` : 'Xem bản đồ');
+  const tgl = $('b-toggle-map');
+  if (tgl) {
+    tgl.classList.toggle('open', open);
+    tgl.setAttribute('aria-expanded', String(open));
+  }
+
+  const buildBtn = $('b-build-route');
+  if (buildBtn && !buildBtn.disabled) {
+    buildBtn.textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
+    buildBtn.classList.toggle('pri', !built);
+    buildBtn.classList.toggle('swap-trigger', built);
+  }
+  const buildMob = $('b-build-route-mob');
+  if (buildMob && !buildMob.disabled) {
+    buildMob.textContent = built ? 'Tính lại đường' : 'Tạo đường đi';
+    buildMob.classList.toggle('pri', !built);
+    buildMob.classList.toggle('swap-trigger', built);
+  }
+}
+
+function refitMapView() {
+  if (!map) return;
+  map.invalidateSize();
+  if (simPlaying) return;
+  if (curRes && curRes.legs?.length) {
+    const pts = [];
+    curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
+    if (pts.length) map.fitBounds(pts, {padding: [26, 26]});
+  } else if (mapMarkers.length) {
+    const pts = mapMarkers.map(m => m.getLatLng());
+    if (pts.length) map.fitBounds(pts, {padding: [40, 40], maxZoom: 15});
+  }
+}
+
+function setMapOpen(open, opts = {}) {
+  const col = $('mapcol');
   if (!col) return;
   col.classList.toggle('collapsed', !open);
-  if (lbl) lbl.textContent = open ? 'Ẩn bản đồ' : 'Xem bản đồ';
+  syncMapButtons();
   if (open) {
-    setTimeout(() => {
-      if (map) {
-        map.invalidateSize();
-        if (curRes && curRes.legs?.length && !simPlaying) {
-          const pts = [];
-          curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
-          if (pts.length) map.fitBounds(pts, {padding: [24, 24]});
-        }
-      }
-    }, 60);
+    if (opts.scroll && window.innerWidth <= 960) {
+      col.scrollIntoView({behavior: 'smooth', block: 'start'});
+    }
+    setTimeout(refitMapView, 80);
+    setTimeout(() => { if (map) map.invalidateSize(); }, 300);
   }
 }
 
@@ -598,14 +634,16 @@ function drawPinsOnly(dk) {
 }
 
 async function buildRouteNow() {
-  const btn = $('b-build-route');
-  if (btn) { btn.disabled = true; btn.textContent = 'Đang tính đường…'; }
+  const btns = [$('b-build-route'), $('b-build-route-mob')].filter(Boolean);
+  btns.forEach(b => { b.disabled = true; b.textContent = 'Đang tính…'; });
   const H = homePoint();
   routeBuiltSig[curDay] = sigOf(curDay, H);
   delete dayCache[curDay];
-  if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true);
+  if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true, {scroll: true});
+  else if (window.innerWidth <= 960) $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
   await renderDay();
-  if (btn) btn.disabled = false;
+  btns.forEach(b => { b.disabled = false; });
+  syncMapButtons();
   toast('Đã tạo đường đi hợp lí', 'ok');
 }
 
@@ -652,13 +690,11 @@ function drawMap(res) {
   if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
 }
 
-function seekToStop(idx) {
-  if ($('mapcol')?.classList.contains('collapsed')) {
-    setMapOpen(true);
-  }
+function focusStopOnMap(idx) {
   if (!curRes || !playTrack) {
     const m = mapMarkers[idx + 1];
     if (map && m) {
+      map.invalidateSize();
       map.panTo(m.getLatLng(), {animate: true, duration: 0.4});
       m.openPopup();
     }
@@ -671,7 +707,23 @@ function seekToStop(idx) {
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
   applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: true, panIfOutside: false});
   const p = curRes.seq[idx + 1];
-  if (map && p) map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
+  if (map && p) {
+    map.invalidateSize();
+    map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
+  }
+}
+
+function seekToStop(idx) {
+  const wasCollapsed = $('mapcol')?.classList.contains('collapsed');
+  if (wasCollapsed) {
+    setMapOpen(true, {scroll: true});
+    setTimeout(() => focusStopOnMap(idx), 180);
+    return;
+  }
+  if (window.innerWidth <= 960) {
+    $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+  }
+  focusStopOnMap(idx);
 }
 
 function locateMe() {
@@ -991,11 +1043,7 @@ async function renderDay() {
   $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}"><span class="d-num">Ngày ${i + 1}</span>${dayDate(i) ? `<span class="d-date">${dlabel(dayDate(i))}</span>` : ''}</button>`).join('');
   const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
   const built = isRouteBuilt(curDay);
-  const buildBtn = $('b-build-route');
-  if (buildBtn) {
-    buildBtn.textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
-    buildBtn.classList.toggle('pri', !built);
-  }
+  syncMapButtons();
 
   // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
   if (!built) {
@@ -1206,11 +1254,35 @@ function renderAvail() {
     <div class="ah-chips">${mChips}</div>`;
   }
 
+  const myTitle = $('my-avail-title');
+  if (myTitle) {
+    myTitle.textContent = me ? `Chọn ngày rảnh của bạn · ${mname(me)}` : 'Chọn ngày rảnh của bạn';
+  }
   const hintEl = $('avail-hint');
   if (hintEl) {
     hintEl.textContent = me
-      ? `Đang chọn: ${mname(me)} — bấm vào các ô trên dòng của bạn để đổi trạng thái (Rảnh → Có thể → Bận → Trống).`
-      : 'Chọn tên của bạn để đánh dấu lịch rảnh.';
+      ? 'Bấm trực tiếp vào từng ngày bên dưới để đổi trạng thái: + Chọn ngày → ✓ Rảnh → ~ Có thể → ✕ Bận.'
+      : 'Bấm vào bất kỳ ngày nào bên dưới để chọn tên và đánh dấu lịch rảnh.';
+  }
+
+  // 6 nút bấm chọn ngày rảnh rõ ràng ngay trên cùng (mobile 3x2, desktop 6 cột)
+  const myGrid = $('my-avail-grid');
+  if (myGrid) {
+    const myAvail = me ? (S.avail[me]?.d || {}) : {};
+    const myIdAttr = me || '__pick__';
+    myGrid.innerHTML = ds.map(d => {
+      const dt = pd(d);
+      const v = myAvail[d] || '';
+      const inWin = activeDates.has(d);
+      const stTxt = v === 'y' ? '✓ Rảnh' : v === 'm' ? '~ Có thể' : v === 'n' ? '✕ Bận' : '+ Chọn ngày';
+      return `<button type="button" class="day-pick-btn ${v || 'empty'}${inWin ? ' in-win' : ''}" data-av="${esc(myIdAttr)}|${d}" aria-pressed="${v ? 'true' : 'false'}">
+        <span class="dp-top">
+          <span class="dp-day"><span class="dp-wd">${WD[dt.getDay()]}</span><span class="dp-dt">${dt.getDate()}/${dt.getMonth() + 1}</span></span>
+          ${inWin ? '<span class="dp-win" title="Thuộc khung đề xuất">Đề xuất</span>' : ''}
+        </span>
+        <span class="dp-st">${stTxt}</span>
+      </button>`;
+    }).join('');
   }
 
   // Bảng lịch rảnh có highlight cột thuộc khung đi + dòng tổng số người rảnh ở tfoot
@@ -1228,7 +1300,10 @@ function renderAvail() {
       ${ds.map(d => {
         const v = a[d] || '';
         const inWin = activeDates.has(d);
-        return `<td class="${inWin ? 'win-col' : ''}"><button type="button" class="av ${v}" data-av="${esc(m.id)}|${d}" ${mine ? '' : 'disabled'} aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${L2[v]}</button></td>`;
+        if (mine) {
+          return `<td class="${inWin ? 'win-col' : ''}"><button type="button" class="av ${v || 'empty'}" data-av="${esc(m.id)}|${d}" aria-label="${esc(m.name)} ${dlabel(d)}: ${v ? L2[v] : 'Chưa chọn'}">${v ? L2[v] : '+ Chọn'}</button></td>`;
+        }
+        return `<td class="${inWin ? 'win-col' : ''}"><span class="av-pill ${v || 'empty'}" aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${v ? L2[v] : '·'}</span></td>`;
       }).join('')}
     </tr>`;
   }).join('')}</tbody>`;
@@ -1456,8 +1531,9 @@ function renderSheetSummary(ms, bal, colsCount) {
   $('balances').innerHTML = ms.map(m => {
     const v = bal[m.id];
     const cls = v > 0.4 ? 'ok' : v < -0.4 ? 'over' : '';
+    const tag = v > 0.4 ? 'Nhận lại' : v < -0.4 ? 'Cần đóng' : 'Cân bằng';
     const barColor = v >= 0 ? 'var(--ok)' : 'var(--err)';
-    return `<div class="bal"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><b class="${cls}" style="text-align:right">${v > 0 ? '+' : ''}${k(v)}</b></div>`;
+    return `<div class="bal"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><span class="bal-num"><b class="${cls}">${v > 0 ? '+' : ''}${k(v)}</b><small class="bal-tag ${cls}">${tag}</small></span></div>`;
   }).join('');
   const tx = computeSettlements(bal);
   const scEl = $('settle-count');
@@ -2305,10 +2381,10 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (t.id === 'b-build-route') { await buildRouteNow(); return; }
+  if (t.id === 'b-build-route' || t.id === 'b-build-route-mob') { await buildRouteNow(); return; }
   if (t.id === 'b-toggle-map') {
     const isCollapsed = $('mapcol')?.classList.contains('collapsed');
-    setMapOpen(isCollapsed);
+    setMapOpen(isCollapsed, {scroll: isCollapsed});
     return;
   }
   if (t.dataset.me) {
@@ -2352,7 +2428,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.av) {
-    if (!needMe()) return; const [mid, d] = t.dataset.av.split('|'); if (mid !== me) return;
+    if (!needMe()) return; const [mid, d] = t.dataset.av.split('|'); if (mid !== '__pick__' && mid !== me) return;
     const cur = Object.assign({}, S.avail[me]?.d || {}), nx = {'': 'y', y: 'm', m: 'n', n: ''}[cur[d] || ''];
     if (nx) cur[d] = nx; else delete cur[d];
     await put('avail', me, {d: cur});
