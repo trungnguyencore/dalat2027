@@ -57,11 +57,6 @@
       <button id="who-change" class="sm" type="button">Đổi người</button>
       <button id="who-logout" class="sm" type="button">Thoát</button>
     </div>
-    <div class="kpis">
-      <div class="kpi"><b id="k-date">—</b><span>Ngày đi</span></div>
-      <div class="kpi"><b id="k-bud">—</b><span>Ước tính/người</span></div>
-      <div class="kpi"><b id="k-home">—</b><span>Chỗ ở</span></div>
-    </div>
   </div>
   <nav aria-label="Điều hướng chính"><div class="wrap" id="nav">
     <a href="#lo-trinh">
@@ -93,6 +88,7 @@
       <div class="daytabs" id="daytabs"></div>
       <button id="b-toggle-map" class="mobile-only sm" type="button">Ẩn bản đồ</button>
     </div>
+    <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
     <div class="daygrid">
       <div id="daylist" class="daylist"></div>
       <div class="mapcol" id="mapcol">
@@ -123,15 +119,21 @@
         <div class="note" id="route-note"></div>
       </div>
     </div>
-    <details class="card subtle" style="margin-top:14px">
-      <summary>Phương án khi trời mưa hoặc không có mây</summary>
-      <ul class="plain" id="rain"></ul>
-    </details>
+    <div class="card backup-box" style="margin-top:14px">
+      <div class="bk-head">
+        <h3>Phương án dự phòng</h3>
+        <div class="bk-tabs" role="tablist" aria-label="Chọn tình huống dự phòng">
+          <button type="button" role="tab" data-bk="rain" class="on">Trời mưa (B)</button>
+          <button type="button" role="tab" data-bk="nomay">Không mây (C)</button>
+          <button type="button" role="tab" data-bk="closed">Đóng cửa</button>
+        </div>
+      </div>
+      <div id="backup-body"></div>
+    </div>
   </section>
 
   <section id="lich-ranh">
     <h2>Lịch rảnh 12–17/1</h2>
-    <p class="lead">Bấm ô của bạn để đổi: trống, Rảnh, Có thể, Bận.</p>
     <div class="card scroll"><table id="avail"></table></div>
     <h3 class="subhead">Các khung có thể đi</h3>
     <div id="windows"></div>
@@ -139,7 +141,6 @@
 
   <section id="dia-diem">
     <h2>Địa điểm</h2>
-    <p class="lead">Vote hoặc bấm +N1/+N2/+N3 để thêm thẳng vào ngày.</p>
     <div class="search-bar">
       <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, khu vực…" aria-label="Tìm nhanh địa điểm">
       <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
@@ -201,7 +202,6 @@
     </div>
 
     <div id="sub-chia-tien" hidden>
-      <p class="lead">Đơn vị nghìn đồng (k).</p>
       <div class="two">
         <div class="card">
           <form class="f" id="addexp">

@@ -42,8 +42,13 @@ let filt = lsGet('dl27-filter', 'all');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
 let curCostSub = lsGet('dl27-cost-sub', 'budget');
+let curBackupTab = lsGet('dl27-bk-tab', 'rain');
+let wxData = null;
 let ready = false;
 let toastTimer = 0;
+
+const ICO_CLOUD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>';
+const ICO_RAIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>';
 
 const cfgMain = () => S.cfg.main || {};
 const cfgStart = () => S.cfg.start?.v !== undefined ? S.cfg.start.v : cfgMain().start;
@@ -430,11 +435,172 @@ function locateMe() {
   }, () => banner('Không lấy được vị trí. Cho phép trang này dùng định vị trong trình duyệt.'), {enableHighAccuracy: true, timeout: 10000});
 }
 
+// ---------- thời tiết Đà Lạt (Open-Meteo) ----------
+function wmoText(code) {
+  if (code === 0) return 'Trời quang';
+  if (code <= 2) return 'Ít mây';
+  if (code === 3) return 'Nhiều mây';
+  if (code === 45 || code === 48) return 'Sương mù';
+  if (code >= 51 && code <= 57) return 'Mưa phùn';
+  if (code >= 61 && code <= 67) return 'Mưa';
+  if (code >= 80 && code <= 82) return 'Mưa rào';
+  if (code >= 95) return 'Dông';
+  return 'Có mây';
+}
+const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+
+async function loadWeather() {
+  const cached = lsGet('dl27-wx', null);
+  if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000 && cached.data) {
+    wxData = cached.data;
+    renderWeather();
+    return;
+  }
+  try {
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4';
+    const r = await fetch(url);
+    if (!r.ok) throw new Error('wx');
+    const j = await r.json();
+    wxData = j;
+    lsSet('dl27-wx', {ts: Date.now(), data: j});
+  } catch {
+    wxData = null;
+  }
+  renderWeather();
+}
+
+function renderWeather() {
+  const el = $('weather-strip');
+  if (!el) return;
+  if (!wxData || !wxData.current || !wxData.daily) {
+    el.className = 'wx-strip';
+    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C · Nên mang áo ấm & áo mưa gọn.</span></div>`;
+    return;
+  }
+  const cur = wxData.current;
+  const daily = wxData.daily;
+  const popNow = Number(cur.precipitation_probability ?? daily.precipitation_probability_max?.[0] ?? 0);
+  const rainRisk = isRainCode(cur.weather_code) || popNow >= 50 || (daily.precipitation_probability_max?.[0] || 0) >= 60;
+
+  const chips = (daily.time || []).slice(1, 4).map((dt, i) => {
+    const idx = i + 1;
+    const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
+    const maxT = Math.round(daily.temperature_2m_max?.[idx] ?? 0);
+    const pop = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
+    const label = dlabel(dt).slice(3);
+    return `<span class="wx-chip">${esc(label)}: ${minT}–${maxT}°C · mưa ${pop}%</span>`;
+  }).join('');
+
+  el.className = 'wx-strip' + (rainRisk ? ' warn' : '');
+  el.innerHTML = `
+    <div class="wx-now">
+      <span class="wx-ico">${rainRisk ? ICO_RAIN : ICO_CLOUD}</span>
+      <span class="wx-temp">${Math.round(cur.temperature_2m)}°C</span>
+      <span class="wx-desc">${esc(wmoText(cur.weather_code))}</span>
+      <span class="wx-meta">Ẩm ${Math.round(cur.relative_humidity_2m)}% · mưa ${Math.round(popNow)}%</span>
+    </div>
+    <div class="wx-days">${chips}</div>
+    ${rainRisk ? `<div class="wx-alert"><span>Có khả năng mưa — nên xem phương án Plan B.</span><button type="button" class="sm" data-bkjump="rain">Xem Plan B</button></div>` : ''}`;
+}
+
+// ---------- gợi ý Plan B / Plan C ----------
+const SIMILAR_CAT = {
+  may: ['cafe', 'checkin'],
+  cafe: ['checkin', 'an'],
+  an: ['nhau', 'cafe'],
+  nhau: ['an', 'cafe'],
+  checkin: ['cafe', 'an']
+};
+
+function findAlternatives(stop, limit = 2) {
+  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
+  const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
+  const cands = allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
+    const km = R.hav(stop, p);
+    const sameCat = p.cat === stop.cat;
+    const isSim = sim.includes(p.cat);
+    const tier = sameCat ? 0 : isSim ? 1 : 2;
+    const score = tier * 100 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
+    return {p, km, score, sameCat};
+  }).sort((a, b) => a.score - b.score);
+  return cands.slice(0, limit);
+}
+
+function altRowHtml(label, badgeCls, item, actionHtml) {
+  const p = item.p || item;
+  const distTxt = typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
+  const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
+  return `<div class="alt-row">
+    <div class="alt-info">
+      <div class="alt-title"><span class="plan-badge ${badgeCls || ''}">${esc(label)}</span><span>${esc(p.name)}</span></div>
+      <div class="alt-meta">${esc(CATS[p.cat])} · ${distTxt}${priceTxt}${p.approx ? ' · gần đúng' : ''}</div>
+    </div>
+    <div class="alt-acts">${actionHtml}</div>
+  </div>`;
+}
+
+function renderBackup(res) {
+  const body = $('backup-body');
+  if (!body) return;
+  document.querySelectorAll('.bk-tabs [data-bk]').forEach(b => {
+    b.classList.toggle('on', b.dataset.bk === curBackupTab);
+    b.setAttribute('aria-selected', String(b.dataset.bk === curBackupTab));
+  });
+
+  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
+  if (curBackupTab === 'rain') {
+    const picks = allPlaces()
+      .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an' || p.cat === 'nhau'))
+      .sort((a, b) => (votesFor(b.id).net - votesFor(a.id).net) || ((b.trust || 0) - (a.trust || 0)))
+      .slice(0, 5);
+    const notes = (D.rain || []).map(x => `<li>${esc(x)}</li>`).join('');
+    body.innerHTML = `<div class="bk-list">
+      ${notes ? `<ul class="bk-notes">${notes}</ul>` : ''}
+      ${picks.map((p, i) => altRowHtml(i < 2 ? 'Plan B' : 'Plan C', i < 2 ? '' : 'c', p,
+        `<button type="button" class="sm" data-qadd="${esc(p.id)}|${esc(curDay)}">+ N${DAYS.indexOf(curDay) + 1}</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>`
+      )).join('')}
+    </div>`;
+    return;
+  }
+
+  if (curBackupTab === 'nomay') {
+    const center = homePoint();
+    const picks = allPlaces()
+      .filter(p => !used.has(p.id) && (p.cat === 'cafe' || p.cat === 'an') && (p.w === 'early' || p.w === 'breakfast' || p.cat === 'cafe'))
+      .map(p => ({p, km: R.hav(center, p)}))
+      .sort((a, b) => a.km - b.km)
+      .slice(0, 4);
+    body.innerHTML = `<div class="bk-list">
+      <ul class="bk-notes"><li>Không có mây thì khỏi dậy 4h30 chạy xa; ngủ thêm rồi đi cà phê sáng ấm hoặc ăn sáng nóng gần trung tâm.</li></ul>
+      ${picks.map((item, i) => altRowHtml(i < 2 ? 'Plan B' : 'Plan C', i < 2 ? '' : 'c', item,
+        `<button type="button" class="sm" data-qadd="${esc(item.p.id)}|${esc(curDay)}">+ N${DAYS.indexOf(curDay) + 1}</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
+      )).join('')}
+    </div>`;
+    return;
+  }
+
+  // Tab: Quán đóng cửa
+  if (!res || !res.best || !res.best.sched.length) {
+    body.innerHTML = '<p class="note">Ngày này chưa có điểm dừng nào.</p>';
+    return;
+  }
+  body.innerHTML = `<div class="bk-list">${res.best.sched.map(s => {
+    const st = res.stops[s.i];
+    const pi = res.pl.stops.findIndex(x => x.id === st.key);
+    const alts = findAlternatives(st, 2);
+    return `<div class="bk-group">
+      <div class="bk-group-h">${esc(st.name)} <span class="note">(${R.fmtTime(s.arr)} · ${esc(CATS[st.cat])})</span></div>
+      ${alts.length ? alts.map((item, idx) => altRowHtml(idx === 0 ? 'Plan B' : 'Plan C', idx === 0 ? '' : 'c', item,
+        `<button type="button" class="sm pri" data-swap="${esc(curDay)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
+      )).join('') : '<span class="note">Không còn quán dự phòng chưa dùng.</span>'}
+    </div>`;
+  }).join('')}</div>`;
+}
+
 // ---------- vẽ lộ trình (chia 3 buổi) ----------
 async function renderDay() {
   const my = ++dayToken;
   $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">Ngày ${i + 1}${dayDate(i) ? ' · ' + dlabel(dayDate(i)) : ''}</button>`).join('');
-  $('rain').innerHTML = D.rain.map(x => `<li>${esc(x)}</li>`).join('');
   if (!$('daylist').children.length) $('daylist').innerHTML = '<p class="note">Đang tính đường đi…</p>';
   let res;
   try { res = await computeDay(curDay); } catch (e) { $('daylist').innerHTML = '<p>Không tính được lộ trình: ' + esc(e.message) + '</p>'; return; }
@@ -443,7 +609,6 @@ async function renderDay() {
   const {pl, stops, best, seq, legs, H} = res, di = DAYS.indexOf(curDay);
   const km = legs.reduce((a, l) => a + l.dist, 0) / 1000, trav = best.sched.reduce((a, s) => a + s.travel, 0) + best.back;
 
-  // Group counts per session
   const sessCounts = {morn: 0, aft: 0, eve: 0};
   best.sched.forEach(s => sessCounts[sessionOf(s.arr)]++);
   const activeSessions = ['morn', 'aft', 'eve'].filter(sk => sessCounts[sk] > 0);
@@ -471,7 +636,9 @@ async function renderDay() {
       ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
       <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd2').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
         <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
-        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div></div></div>`;
+        <button type="button" class="sm" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Plan B</button>
+        <button type="button" class="sm" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
+      <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
   });
   const lastL = legs[legs.length - 1];
   h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL.dist / 1000).toFixed(1)} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(seq[seq.length - 2], H))}">Mở</a></div></div>
@@ -483,6 +650,7 @@ async function renderDay() {
   $('b-all').href = allUrl(res);
   $('route-note').textContent = `Xe máy 2 người, làm tròn 15p/30p. ${res.est ? 'Đang ước lượng đường chim bay.' : ''} Bấm điểm dừng để tua bản đồ.`;
   drawMap(res);
+  renderBackup(res);
 }
 function allUrl(res) {
   const wp = res.seq.slice(1, -1).map(p => p.lat + ',' + p.lng).join('|');
@@ -508,10 +676,6 @@ async function addStopToDay(id, dk) {
 // ---------- các tab khác ----------
 function renderHead() {
   $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
-  const start = chosenStart(), i = D.dates.indexOf(start);
-  $('k-date').textContent = dlabel(start).slice(3) + ' → ' + dlabel(D.dates[i + 3]).slice(3);
-  $('k-bud').textContent = tr(budget().total);
-  const H = homePoint(); $('k-home').textContent = H.temp ? 'Tạm: chợ' : H.name;
 }
 function renderAvail() {
   const ds = D.dates, L2 = {y: 'Rảnh', m: 'Có thể', n: 'Bận', '': '—'};
@@ -803,6 +967,41 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
+  if (t.dataset.bk) { curBackupTab = t.dataset.bk; lsSet('dl27-bk-tab', curBackupTab); renderBackup(curRes); return; }
+  if (t.dataset.bkjump) {
+    curBackupTab = t.dataset.bkjump; lsSet('dl27-bk-tab', curBackupTab); renderBackup(curRes);
+    $('backup-body')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    return;
+  }
+  if (t.dataset.alt) {
+    const [dk, pi, sid] = t.dataset.alt.split('|');
+    const panel = $(`alt-${dk}-${pi}`);
+    if (!panel) return;
+    if (!panel.hidden) { panel.hidden = true; return; }
+    const st = pmap()[sid];
+    if (!st) return;
+    const alts = findAlternatives(st, 2);
+    panel.innerHTML = alts.length
+      ? alts.map((item, idx) => altRowHtml(idx === 0 ? 'Plan B' : 'Plan C', idx === 0 ? '' : 'c', item,
+          `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}">Đổi</button><a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`
+        )).join('')
+      : '<span class="note">Không còn quán dự phòng chưa dùng.</span>';
+    panel.hidden = false;
+    return;
+  }
+  if (t.dataset.swap) {
+    if (!needMe()) return;
+    const [dk, pi, newId] = t.dataset.swap.split('|');
+    const newP = pmap()[newId];
+    if (!newP) return;
+    const stops = planOf(dk).stops.map(x => ({...x}));
+    if (!stops[+pi]) return;
+    stops[+pi].id = newId;
+    if (stops[+pi].w === 'dawn' && dk !== 'd2') stops[+pi].w = newP.w || 'day';
+    const ok = await savePlan(dk, stops);
+    if (ok) toast(`Đã đổi sang "${newP.name}"`, 'ok');
+    return;
+  }
   if (t.dataset.jump) {
     const target = $(t.dataset.jump);
     if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -970,6 +1169,7 @@ $('addexp').addEventListener('submit', async e => {
   $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
   route();
   renderGate();
+  loadWeather();
   if (passcode) {
     const authRes = await verifyPasscode(passcode);
     if (authRes.ok) {
