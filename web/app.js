@@ -168,13 +168,20 @@ const members = () => (Array.isArray(cfgMain().members) && cfgMain().members.len
 const mname = id => members().find(m => m.id === id)?.name || id;
 
 function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.hidden = !msg; }
-function toast(msg, type) {
+let toastUndoFn = null;
+function toast(msg, type, opts) {
   const el = $('toast'); if (!el) return;
-  el.textContent = msg;
-  el.className = 'toast' + (type ? ' ' + type : '');
+  const hasUndo = typeof opts?.undo === 'function';
+  toastUndoFn = hasUndo ? opts.undo : null;
+  if (hasUndo) {
+    el.innerHTML = `<span class="toast-msg">${esc(msg)}</span><button type="button" class="toast-undo" id="toast-undo-btn">${esc(opts.undoLabel || 'Hoàn tác')}</button>`;
+  } else {
+    el.textContent = msg;
+  }
+  el.className = 'toast' + (type ? ' ' + type : '') + (hasUndo ? ' has-undo' : '');
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, 2600);
+  toastTimer = setTimeout(() => { el.hidden = true; toastUndoFn = null; }, hasUndo ? (opts.ms || 5200) : 2600);
 }
 const put = (col, id, data) => Store.put(col + ':' + id, data);
 const del = (col, id) => Store.del(col + ':' + id);
@@ -2694,6 +2701,15 @@ document.addEventListener('click', async e => {
     if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
     return;
   }
+  if (t.id === 'toast-undo-btn') {
+    const fn = toastUndoFn;
+    toastUndoFn = null;
+    clearTimeout(toastTimer);
+    if (!fn) return;
+    t.disabled = true;
+    await fn();
+    return;
+  }
   if (t.id === 'api-toggle') {
     const pop = $('api-popover');
     if (pop) {
@@ -3049,8 +3065,18 @@ document.addEventListener('click', async e => {
   if (t.dataset.xdel) {
     if (!needMe()) return;
     if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-    const ok = await del('sheet', t.dataset.xdel);
-    if (ok) toast('Đã xoá cột chi phí', 'ok');
+    const colId = t.dataset.xdel;
+    const backup = S.sheet[colId] ? {...S.sheet[colId], vals: {...(S.sheet[colId].vals || {})}} : null;
+    const label = backup?.item?.trim() || 'cột chi phí';
+    const ok = await del('sheet', colId);
+    if (ok) {
+      toast(`Đã xoá "${label}"`, 'ok', backup ? {
+        undo: async () => {
+          const restored = await put('sheet', colId, backup);
+          if (restored) toast(`Đã khôi phục "${label}"`, 'ok');
+        }
+      } : undefined);
+    }
     return;
   }
   if (t.dataset.tclear) {
@@ -3141,11 +3167,20 @@ document.addEventListener('click', async e => {
     if (!needMe()) return;
     if (map) map.closePopup();
     const [d, i] = t.dataset.maprm.split('|');
-    const s = planOf(d).stops.slice();
+    const prevStops = planOf(d).stops.map(x => ({...x}));
+    const s = prevStops.slice();
     const removed = pmap()[s[+i]?.id];
     s.splice(+i, 1);
     const ok = await savePlan(d, s);
-    if (ok && removed) toast(`Đã bỏ "${removed.name}"`, 'ok');
+    if (ok && removed) {
+      toast(`Đã bỏ "${removed.name}"`, 'ok', {
+        undo: async () => {
+          delete dayCache[d];
+          const restored = await savePlan(d, prevStops);
+          if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
+        }
+      });
+    }
     return;
   }
   if (t.dataset.altnew) {
@@ -3302,11 +3337,20 @@ document.addEventListener('click', async e => {
   if (t.dataset.rm) {
     if (!needMe()) return;
     const [d, i] = t.dataset.rm.split('|');
-    const s = planOf(d).stops.slice();
+    const prevStops = planOf(d).stops.map(x => ({...x}));
+    const s = prevStops.slice();
     const removed = pmap()[s[+i]?.id];
     s.splice(+i, 1);
     const ok = await savePlan(d, s);
-    if (ok && removed) toast(`Đã bỏ "${removed.name}"`, 'ok');
+    if (ok && removed) {
+      toast(`Đã bỏ "${removed.name}"`, 'ok', {
+        undo: async () => {
+          delete dayCache[d];
+          const restored = await savePlan(d, prevStops);
+          if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
+        }
+      });
+    }
     return;
   }
   if (t.dataset.av) {
