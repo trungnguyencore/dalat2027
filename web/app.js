@@ -2882,7 +2882,26 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.f) { filt = t.dataset.f; lsSet('dl27-filter', filt); renderPlaces(); return; }
-  if (t.dataset.delplace) { if (!needMe()) return; const ok = await del('places', t.dataset.delplace); if (ok) toast('Đã xoá địa điểm', 'ok'); return; }
+  if (t.dataset.delplace) {
+    if (!needMe()) return;
+    const rawId = t.dataset.delplace, fullId = 'u-' + rawId;
+    const ok = await del('places', rawId);
+    if (ok) {
+      for (const dk of DAYS) {
+        const pl = planOf(dk);
+        if (pl.stops.some(s => s.id === fullId || s.alt === fullId)) {
+          const cleaned = pl.stops
+            .filter(s => s.id !== fullId)
+            .map(s => s.alt === fullId ? {...s, alt: undefined} : s);
+          delete dayCache[dk];
+          await savePlan(dk, cleaned);
+        }
+      }
+      if (cfgStay() === fullId) await put('cfg', 'stay', {v: null});
+      toast('Đã xoá địa điểm', 'ok');
+    }
+    return;
+  }
   if (t.dataset.delexp) { if (!needMe()) return; const ok = await del('exp', t.dataset.delexp); if (ok) toast('Đã xoá khoản chi', 'ok'); return; }
   if (t.dataset.stay) {
     if (!needMe()) return;
@@ -2898,7 +2917,7 @@ document.addEventListener('click', async e => {
       const ok = await put('pos', t.dataset.fix, {lat: r.lat, lng: r.lng, by: me});
       banner('');
       if (ok) toast('Đã cập nhật vị trí', 'ok');
-    } catch (err) { banner(err.message); }
+    } catch (err) { banner(err.message); toast(err.message, 'err'); }
     return;
   }
   if (t.id === 'np-fetch') {
@@ -2974,8 +2993,13 @@ document.addEventListener('change', async e => {
 });
 $('addplace').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
-  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps hoặc tìm theo tên.'; return; }
-  const name = $('np-name').value.trim(); if (!name) return;
+  const linkVal = $('np-link').value.trim();
+  if (!np && linkVal) {
+    $('np-status').textContent = 'Đang đọc link…';
+    try { np = await resolveLink(linkVal); } catch (err) { $('np-status').textContent = err.message; toast(err.message, 'err'); return; }
+  }
+  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps, nhập "lat, lng" hoặc tìm theo tên.'; return; }
+  const name = $('np-name').value.trim() || np.name || ''; if (!name) return;
   const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: parseK($('np-price').value),
     link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me});
   if (ok) {
