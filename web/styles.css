@@ -1910,4 +1910,10 @@ form.f{display:grid;gap:10px}
   .av-pill{min-width:56px;padding:0 6px;font-size:11.5px}
 }
 
+@media(max-width:400px){
+  .my-avail-grid{gap:6px}
+  .day-pick-btn{padding:8px 6px;min-height:70px}
+  .day-pick-btn .dp-st{font-size:10.5px;padding:4px 3px;white-space:nowrap}
+}
+
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
