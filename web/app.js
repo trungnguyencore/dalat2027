@@ -1435,6 +1435,19 @@ async function renderDay() {
     return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
   };
 
+  const dayBriefHtml = () => {
+    const valid = pl.stops.filter(s => P[s.id]);
+    if (!valid.length) return '';
+    const estCost = Math.round(valid.reduce((acc, s) => acc + avgP(P[s.id]), 0));
+    const altReady = valid.filter(s => s.alt && P[s.alt]).length;
+    const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
+    return `<div class="day-brief" id="day-brief" aria-label="Tóm tắt nhanh trong ngày">
+      <span class="db-pill" data-db-cost="1" title="Ước tính ăn uống &amp; vé tham quan riêng Ngày ${di + 1} (chưa tính phòng/xe)">Dự kiến ~<b>${estCost ? k(estCost) : '0k'}</b>/ng</span>
+      <span class="db-pill${altReady === valid.length ? ' full' : ''}" data-db-alt="1" title="Số điểm đã gắn phương án dự phòng Plan phụ (X)">Phụ (X):&nbsp;<b>${altReady}/${valid.length}</b></span>
+      ${outCnt ? `<span class="db-pill warn" data-db-out="1">${outCnt} ngoài trời</span>` : ''}
+    </div>`;
+  };
+
   // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
   renderWeather();
   if (!built) {
@@ -1444,6 +1457,7 @@ async function renderDay() {
     rawStops.forEach((item, idx) => bySess[sessionOfWindow(item.s.w, item.s.at)].push({...item, idx}));
 
     let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
+    h += dayBriefHtml();
     h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
       <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
       ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
@@ -1504,6 +1518,7 @@ async function renderDay() {
   best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
 
   let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
+  h += dayBriefHtml();
   const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
   if (best.sched.length) {
     const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
