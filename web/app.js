@@ -77,29 +77,54 @@ function recordApi(service, op, ms, ok = true, cached = false) {
   if (pill) {
     pill.textContent = cached ? '0 ms' : `${val} ms`;
     pill.className = 'api-ms ' + msClass(val, ok);
+    const label = API_META[service]?.label || service;
+    pill.title = `${label}: ${cached ? '0 ms (cache)' : val + ' ms'}${op ? ' · ' + op : ''}`;
+    pill.classList.remove('tick');
+    void pill.offsetWidth;
+    pill.classList.add('tick');
   }
   renderApiPop();
 }
 function renderApiPop() {
   const el = $('api-list');
   if (!el) return;
-  el.innerHTML = Object.entries(API_META).map(([key, meta]) => {
+  const entries = Object.entries(API_META);
+  let measured = 0, sumMs = 0, lastAt = 0;
+  const rowsHtml = entries.map(([key, meta]) => {
     const st = apiStats[key];
     const cls = st ? msClass(st.ms, st.ok) : '';
     const msTxt = !st ? 'Chưa gọi' : st.cached ? '0 ms · cache' : `${st.ms} ms`;
     const opTxt = st?.op ? ` · ${esc(st.op)}` : '';
+    const pct = !st ? 0 : st.cached ? 6 : Math.min(100, Math.max(8, Math.round(st.ms / 8)));
+    if (st) {
+      measured++;
+      if (!st.cached) sumMs += st.ms;
+      if (st.at > lastAt) lastAt = st.at;
+    }
     return `<div class="api-row">
-      <div class="api-info">
-        <span class="api-name"><i class="api-dot ${cls}"></i>${esc(meta.label)}</span>
-        <span class="api-sub">${esc(meta.sub)}${opTxt}</span>
+      <div class="api-row-top">
+        <div class="api-info">
+          <span class="api-name"><i class="api-dot ${cls}"></i>${esc(meta.label)}</span>
+          <span class="api-sub">${esc(meta.sub)}${opTxt}</span>
+        </div>
+        <span class="api-badge ${cls}">${msTxt}</span>
       </div>
-      <span class="api-badge ${cls}">${msTxt}</span>
+      <div class="api-bar" aria-hidden="true"><i class="${cls}" style="width:${pct}%"></i></div>
     </div>`;
   }).join('');
+  const liveCount = entries.filter(([k]) => apiStats[k] && !apiStats[k].cached).length;
+  const avgTxt = liveCount ? `TB ${Math.round(sumMs / liveCount)} ms` : 'Chế độ cache/local';
+  const timeTxt = lastAt ? new Date(lastAt).toLocaleTimeString('vi-VN', {hour12: false}) : '—';
+  el.innerHTML = rowsHtml + `<div class="api-pop-foot">
+    <span>Đã đo <b>${measured}/${entries.length}</b> · ${avgTxt} · ${timeTxt}</span>
+    <span class="kbd-hint"><kbd>Esc</kbd> đóng</span>
+  </div>`;
 }
 async function pingAllApis() {
   const btn = $('api-ping-all');
+  const ref = $('sync-refresh');
   if (btn) { btn.disabled = true; btn.textContent = 'Đang ping…'; }
+  if (ref) ref.classList.add('spinning');
   const tAll = performance.now();
   await Promise.all([
     (async () => {
@@ -123,6 +148,7 @@ async function pingAllApis() {
       } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
     })()
   ]);
+  if (ref) ref.classList.remove('spinning');
   if (btn) { btn.disabled = false; btn.textContent = 'Ping tất cả'; }
   toast(`Đã đo độ trễ API (${Math.round(performance.now() - tAll)} ms)`, 'ok');
 }
@@ -2288,7 +2314,32 @@ document.addEventListener('search', e => {
   }
 });
 
+function closeFloatingPanels() {
+  let closed = 0;
+  const pop = $('api-popover');
+  let closedApi = false;
+  if (pop && !pop.hidden) {
+    pop.hidden = true;
+    $('api-toggle')?.setAttribute('aria-expanded', 'false');
+    closedApi = true;
+    closed++;
+  }
+  document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
+  const splitForm = $('xls-split-form');
+  if (splitForm && !splitForm.hidden) { splitForm.hidden = true; closed++; }
+  if (map && map._popup && map._popup.isOpen?.()) { map.closePopup(); closed++; }
+  return {closed, closedApi};
+}
+
 document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    const {closed, closedApi} = closeFloatingPanels();
+    if (closed > 0) {
+      e.preventDefault();
+      if (closedApi) $('api-toggle')?.focus();
+    }
+    return;
+  }
   if (e.key !== 'Enter') return;
   if (e.target.id === 'np-q') {
     e.preventDefault();
@@ -2773,7 +2824,9 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'sync-refresh') {
     t.disabled = true;
+    t.classList.add('spinning');
     const ok = await Store.refresh();
+    t.classList.remove('spinning');
     t.disabled = false;
     toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
     return;
