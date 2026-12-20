@@ -1414,7 +1414,9 @@ async function renderDay() {
 
   const altPairHtml = (stopCfg, pi) => {
     const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
-    if (!altP) return '';
+    if (!altP) {
+      return `<div class="alt-pair alt-empty"><span class="alt-pair-txt">Chưa có Plan phụ (X)</span><button type="button" class="sm alt-suggest-btn" data-autoalt="${esc(curDay)}|${pi}" title="Tự động chọn quán cùng loại gần & thuận tuyến nhất làm Plan phụ">＋ Gợi ý phụ (X)</button></div>`;
+    }
     return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
   };
 
@@ -2719,6 +2721,29 @@ document.addEventListener('click', async e => {
     await renderDay();
     t.disabled = false;
     toast(`Đã áp dụng ${tpl.name} (3 ngày + Plan phụ)`, 'ok');
+    return;
+  }
+  if (t.dataset.autoalt) {
+    if (!needMe()) return;
+    const [dk, piStr] = t.dataset.autoalt.split('|');
+    const pi = +piStr;
+    const stops = planOf(dk).stops.map(x => ({...x}));
+    const cur = stops[pi];
+    if (!cur) return;
+    const P = pmap(), mainP = P[cur.id];
+    if (!mainP) return;
+    const usedAlts = new Set(stops.map(x => x.alt).filter(Boolean));
+    const targetMin = typeof cur.at === 'number' ? cur.at : (R.WIN[cur.w]?.[0]);
+    const cands = findAlternatives(mainP, targetMin, dk);
+    const pool = cands.filter(c => !usedAlts.has(c.p.id));
+    const list = pool.length ? pool : cands;
+    const pick = (rainPlanMode && isOutdoorPlace(mainP))
+      ? (list.find(c => c.p.rain) || list[0])
+      : list[0];
+    if (!pick) { toast('Không tìm thấy quán thay thế phù hợp gần điểm này.', ''); return; }
+    cur.alt = pick.p.id;
+    const ok = await savePlan(dk, stops);
+    if (ok) toast(`Đã gán Plan phụ (X): "${pick.p.name}"`, 'ok');
     return;
   }
   if (t.dataset.quickswap) {
