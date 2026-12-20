@@ -2506,16 +2506,43 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.key !== 'Enter') return;
-  if (e.target.id === 'np-q') {
+  if (e.key === 'Enter') {
+    if (e.target.id === 'np-q') {
+      e.preventDefault();
+      runNpSearch(e.target.value);
+    } else if (e.target.id === 'np-link') {
+      e.preventDefault();
+      $('np-fetch')?.click();
+    } else if (e.target.classList?.contains('an-link')) {
+      e.preventDefault();
+      e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
+    }
+    return;
+  }
+  // Phím tắt điều khiển nhanh trên tab Lộ trình (khi không đang nhập liệu)
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (!$('gate')?.hidden || !$('lo-trinh')?.classList.contains('on')) return;
+  const tag = e.target?.tagName || '';
+  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+  if (e.key === ' ') {
+    if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
     e.preventDefault();
-    runNpSearch(e.target.value);
-  } else if (e.target.id === 'np-link') {
+    togglePlay();
+  } else if (e.key === 'ArrowRight') {
     e.preventDefault();
-    $('np-fetch')?.click();
-  } else if (e.target.classList?.contains('an-link')) {
+    stepStop(1);
+  } else if (e.key === 'ArrowLeft') {
     e.preventDefault();
-    e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
+    stepStop(-1);
+  } else if (e.key === 'f' || e.key === 'F') {
+    e.preventDefault();
+    refitMapView(true);
+  } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+    const dk = 'd' + e.key;
+    if (curDay !== dk) {
+      e.preventDefault();
+      document.querySelector(`#daytabs button[data-day="${dk}"]`)?.click();
+    }
   }
 });
 
