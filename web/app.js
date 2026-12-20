@@ -2070,8 +2070,26 @@ const needMe = () => {
   return true;
 };
 async function resolveLink(url) {
-  url = url.trim();
-  const local = u => { let m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/); const n = u.match(/\/maps\/place\/([^/@?]+)/); return m ? {lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u} : null; };
+  url = String(url || '').trim();
+  const checkDalat = pt => {
+    if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return null;
+    if (pt.lat < 11.70 || pt.lat > 12.18 || pt.lng < 108.15 || pt.lng > 108.75) {
+      throw new Error('Toạ độ nằm ngoài khu vực Đà Lạt – Lâm Đồng.');
+    }
+    return pt;
+  };
+  const local = u => {
+    const rawCoord = u.match(/^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/);
+    if (rawCoord) return {lat: +rawCoord[1], lng: +rawCoord[2], name: '', url: ''};
+    const m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+    const n = u.match(/\/maps\/place\/([^/@?]+)/);
+    return m ? {lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u} : null;
+  };
+  const direct = local(url);
+  if (direct && !/^https?:\/\//i.test(url)) {
+    recordApi('resolve', 'toạ độ trực tiếp', 0, true, true);
+    return checkDalat(direct);
+  }
   const t0 = performance.now();
   try {
     const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
@@ -2079,16 +2097,16 @@ async function resolveLink(url) {
     if (r.ok) {
       const j = await r.json();
       recordApi('resolve', j.ms ? `resolve (srv ${j.ms}ms)` : 'resolve', dt, true);
-      return j;
+      return checkDalat(j);
     }
     const j = await r.json().catch(() => ({}));
     recordApi('resolve', 'lỗi', dt, false);
     if (!/^https?:/.test(location.protocol)) throw 0;
     throw new Error(j.error || 'Không đọc được link');
   } catch (e) {
-    const x = local(url);
-    if (x) { recordApi('resolve', 'regex local', 0, true, true); return x; }
-    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", hoặc tìm theo tên.');
+    if (e?.message && e.message.includes('Đà Lạt')) throw e;
+    if (direct) { recordApi('resolve', 'regex local', 0, true, true); return checkDalat(direct); }
+    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", nhập "lat, lng", hoặc tìm theo tên.');
   }
 }
 
@@ -2236,6 +2254,9 @@ document.addEventListener('keydown', e => {
   } else if (e.target.id === 'np-link') {
     e.preventDefault();
     $('np-fetch')?.click();
+  } else if (e.target.classList?.contains('an-link')) {
+    e.preventDefault();
+    e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
   }
 });
 
@@ -2528,13 +2549,14 @@ document.addEventListener('click', async e => {
   if (t.dataset.snewsave) {
     if (!needMe()) return;
     const [dk, sk] = t.dataset.snewsave.split('|');
+    if (planOf(dk).stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
     const panel = t.closest('.alt-panel');
     const stEl = panel?.querySelector('.alt-new-status');
     const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
     if (!panel._newPt && linkVal) {
       try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
     }
-    if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps rồi bấm Đọc.'; return; }
+    if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps hoặc toạ độ "lat, lng" rồi bấm Đọc.'; return; }
     const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
     if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
     const cat = panel.querySelector('.an-cat')?.value || 'cafe';
@@ -2546,7 +2568,6 @@ document.addEventListener('click', async e => {
     });
     if (!okAdd) return;
     const pl = planOf(dk);
-    if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
     const w = defaultWindowForSession(sk, dk, {cat});
     delete dayCache[dk];
     await savePlan(dk, pl.stops.concat([{id: 'u-' + pid, w}]));
@@ -2784,7 +2805,10 @@ document.addEventListener('click', async e => {
     if (!okAdd) return;
     const stops = planOf(dk).stops.map(x => ({...x}));
     if (stops[+pi]) {
+      const oldId = stops[+pi].id;
       stops[+pi].id = 'u-' + pid;
+      if (oldId) stops[+pi].alt = oldId;
+      delete stops[+pi].at;
       delete dayCache[dk];
       await savePlan(dk, stops);
       toast(`Đã thêm và thay thế "${name}"`, 'ok');
