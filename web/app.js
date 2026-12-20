@@ -2107,12 +2107,59 @@ function exportExcelCsv() {
   URL.revokeObjectURL(url);
   toast('Đã xuất file dalat2027-chiphi.csv', 'ok');
 }
+function buildTripSummaryText() {
+  const P = pmap(), H = homePoint(), b = budget(), nMem = members().length;
+  const w = windows(), activeStart = cfgStart() || chosenStart();
+  const win = w.find(x => x.start === activeStart) || w[0];
+  const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+  const lines = [
+    `LỊCH TRÌNH ĐÀ LẠT 2027 (${win ? `Tối ${dlabel(win.start)} → Tối ${dlabel(win.end)}` : '3 ngày 2 đêm'})`,
+    `Chỗ ở: ${H.temp ? 'Chưa chốt (tạm trung tâm)' : H.name}`,
+    `Dự trù: ~${tr(b.total)}/người (~${tr(b.total * nMem)}/${nMem} người)`
+  ];
+  DAYS.forEach((dk, di) => {
+    const pl = planOf(dk);
+    const dt = dayDate(di);
+    lines.push('');
+    lines.push(`NGÀY ${di + 1}${dt ? ' (' + dlabel(dt) + ')' : ''} · Xuất phát ${toHHMM(pl.startT ?? 360)}`);
+    if (!pl.stops.length) {
+      lines.push('  (Chưa xếp địa điểm)');
+      return;
+    }
+    pl.stops.forEach((s, si) => {
+      const mainP = P[s.id];
+      const altP = s.alt ? P[s.alt] : null;
+      const altTxt = altP ? ` — (Phụ: ${cleanName(altP.name)})` : '';
+      const timeTxt = typeof s.at === 'number' ? `[${toHHMM(s.at)}] ` : '';
+      lines.push(`  ${si + 1}. ${timeTxt}${mainP ? cleanName(mainP.name) : s.id}${altTxt}`);
+    });
+  });
+  return lines.join('\n');
+}
+function copyTripSummary() {
+  const text = buildTripSummaryText();
+  if (navigator.clipboard?.writeText) {
+    navigator.clipboard.writeText(text).then(() => toast('Đã sao chép lịch 3 ngày để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
+  } else {
+    const ta = document.createElement('textarea');
+    ta.value = text; document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Đã sao chép lịch 3 ngày', 'ok'); } catch { toast('Không sao chép được', 'err'); }
+    ta.remove();
+  }
+}
 function renderGate() {
   const need = !authed || !me;
   $('gate').hidden = !need;
   $('gate-code-wrap').hidden = authed;
   $('gate-desc').textContent = authed ? 'Chọn tên của bạn để tiếp tục.' : 'Nhập mã nhóm và chọn tên để đồng bộ.';
-  $('gate-btns').innerHTML = members().map(m => `<button type="button" data-me="${esc(m.id)}" class="${gatePick === m.id ? 'sel' : ''}">${esc(m.name)}</button>`).join('');
+  $('gate-btns').innerHTML = members().map(m => {
+    const sel = gatePick === m.id;
+    return `<button type="button" data-me="${esc(m.id)}" class="${sel ? 'sel' : ''}"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></button>`;
+  }).join('');
+  const sub = $('gate-submit');
+  if (sub && !sub.disabled) {
+    sub.textContent = gatePick ? `Vào nhóm · ${mname(gatePick)}` : 'Vào nhóm';
+  }
 }
 function showGateErr(msg) {
   const el = $('gate-err');
@@ -3022,6 +3069,7 @@ document.addEventListener('click', async e => {
     }
     return;
   }
+  if (t.id === 'b-copy-trip') { copyTripSummary(); return; }
   if (t.id === 'b-build-route' || t.id === 'b-build-route-mob') { await buildRouteNow(); return; }
   if (t.id === 'b-toggle-map') {
     const isCollapsed = $('mapcol')?.classList.contains('collapsed');
@@ -3295,5 +3343,5 @@ $('xls-split-form').addEventListener('submit', async e => {
   setSyncStatus('local', '');
   renderGate();
 })();
-window.__dl = {S: () => S, computeDay, planOf, buildCsvText};
+window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText};
 }
