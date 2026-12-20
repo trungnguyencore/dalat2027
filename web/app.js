@@ -1406,8 +1406,14 @@ function openSessionPicker(panel, dk, sk) {
 // ---------- vẽ lộ trình: hiện các địa điểm trước, bấm "Tạo đường đi hợp lí" mới tối ưu & vẽ đường ----------
 async function renderDay() {
   const my = ++dayToken;
-  $('daytabs').innerHTML = DAYS.map((d, i) => `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}"><span class="d-num">Ngày ${i + 1}</span>${dayDate(i) ? `<span class="d-date">${dlabel(dayDate(i))}</span>` : ''}</button>`).join('');
   const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
+  $('daytabs').innerHTML = DAYS.map((d, i) => {
+    const cnt = planOf(d).stops.filter(s => P[s.id]).length;
+    return `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">
+      <span class="d-top"><span class="d-num">Ngày ${i + 1}</span><span class="d-cnt${cnt === 0 ? ' empty' : ''}" data-dcnt="${d}" title="${cnt} địa điểm">${cnt}</span></span>
+      ${dayDate(i) ? `<span class="d-date">${dlabel(dayDate(i))}</span>` : ''}
+    </button>`;
+  }).join('');
   const built = isRouteBuilt(curDay);
   syncMapButtons();
   renderTripTemplates();
