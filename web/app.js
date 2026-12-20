@@ -1925,17 +1925,24 @@ function copySettlementSummary() {
     ta.remove();
   }
 }
-function exportExcelCsv() {
+function buildCsvText() {
   const ms = members(), cols = sheetRowsSorted();
   const {bal, grand} = computeSheetTotals(ms, cols);
+  const safeText = v => {
+    const s = String(v ?? '');
+    return /^[=+\-@]/.test(s) ? "'" + s : s;
+  };
   const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['Thành viên', ...cols.map(([, r]) => (r.item || 'Mục chi') + (r.date ? ' (' + r.date + ')' : '')), 'Tổng người (k)'].map(q).join(',')];
+  const lines = [['Thành viên', ...cols.map(([, r]) => safeText((r.item || 'Mục chi') + (r.date ? ' (' + r.date + ')' : ''))), 'Tổng người (k)'].map(q).join(',')];
   for (const m of ms) {
-    lines.push([m.name, ...cols.map(([, r]) => Math.round((Number(r.vals?.[m.id]) || 0) * 10) / 10), Math.round(bal[m.id] * 10) / 10].map(q).join(','));
+    lines.push([q(safeText(m.name)), ...cols.map(([, r]) => q(Math.round((Number(r.vals?.[m.id]) || 0) * 10) / 10)), q(Math.round(bal[m.id] * 10) / 10)].join(','));
   }
   const colSums = cols.map(([, r]) => Math.round(ms.reduce((a, m) => a + (Number(r.vals?.[m.id]) || 0), 0) * 10) / 10);
-  lines.push(['TỔNG', ...colSums, Math.round(grand * 10) / 10].map(q).join(','));
-  const blob = new Blob(['\uFEFF' + lines.join('\r\n')], {type: 'text/csv;charset=utf-8;'});
+  lines.push([q('TỔNG'), ...colSums.map(q), q(Math.round(grand * 10) / 10)].join(','));
+  return '\uFEFF' + lines.join('\r\n');
+}
+function exportExcelCsv() {
+  const blob = new Blob([buildCsvText()], {type: 'text/csv;charset=utf-8;'});
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = 'dalat2027-chiphi.csv';
@@ -1968,7 +1975,7 @@ function setCostSub(sub) {
 function renderCommon() {
   const ae = document.activeElement;
   const typingFix = ae && ae.id && ae.id.startsWith('fix-');
-  const typingSheet = ae && ae.closest && ae.closest('#xls-table');
+  const typingSheet = ae && ae.matches && ae.matches('#xls-table input, #xls-table textarea, #xls-table select');
   const keepId = ae?.id || '';
   const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
   renderHead();
@@ -2576,8 +2583,15 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'xls-add') {
     if (!needMe()) return;
+    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
     const id = 'r' + Date.now().toString(36);
-    await put('sheet', id, {date: '', item: '', vals: {}, note: '', at: Date.now()});
+    const ok = await put('sheet', id, {date: '', item: '', vals: {}, note: '', at: Date.now()});
+    if (ok) {
+      const wrap = document.querySelector('.xls-wrap');
+      if (wrap) wrap.scrollLeft = wrap.scrollWidth;
+      const inp = document.querySelector(`#xls-table input[data-xid="${CSS.escape(id)}"][data-xcol="item"]`);
+      if (inp) inp.focus();
+    }
     return;
   }
   if (t.id === 'xls-split-toggle') {
@@ -2630,24 +2644,31 @@ document.addEventListener('click', async e => {
   }
   if (t.id === 'xls-preset') {
     if (!needMe()) return;
+    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
+    const existing = new Set(sheetRowsSorted().map(([, r]) => norm(r.item || '')));
     const baseAt = Date.now();
     const presets = [
       {date: '12/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, note: '580k/người'},
       {date: '13/1', item: 'Chỗ ở 2 đêm', vals: {}, note: 'Trần 400k/người'},
       {date: '13/1', item: 'Thuê 3 xe máy (3 ngày)', vals: {}, note: '150k/xe/ngày'},
       {date: '13/1', item: 'Xăng xe', vals: {}, note: '150k/xe'}
-    ];
+    ].filter(p => !existing.has(norm(p.item)));
+    if (!presets.length) {
+      toast('4 mục cố định đã có sẵn trong bảng', '');
+      return;
+    }
     for (let i = 0; i < presets.length; i++) {
       await put('sheet', 'r' + (baseAt + i).toString(36), {...presets[i], at: baseAt + i});
     }
-    toast('Đã thêm 4 mục cố định vào bảng', 'ok');
+    toast(`Đã thêm ${presets.length} mục cố định vào bảng`, 'ok');
     return;
   }
   if (t.id === 'xls-export') { exportExcelCsv(); return; }
   if (t.dataset.xdel) {
     if (!needMe()) return;
+    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
     const ok = await del('sheet', t.dataset.xdel);
-    if (ok) toast('Đã xoá dòng', 'ok');
+    if (ok) toast('Đã xoá cột chi phí', 'ok');
     return;
   }
   if (t.dataset.tclear) {
@@ -3060,5 +3081,5 @@ $('xls-split-form').addEventListener('submit', async e => {
   setSyncStatus('local', '');
   renderGate();
 })();
-window.__dl = {S: () => S, computeDay, planOf};
+window.__dl = {S: () => S, computeDay, planOf, buildCsvText};
 }
