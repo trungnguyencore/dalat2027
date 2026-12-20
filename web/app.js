@@ -276,7 +276,7 @@ function ensureMap() {
   if (map || !window.L) return;
   dalatBounds = L.latLngBounds([11.78, 108.25], [12.08, 108.66]);
   map = L.map('map', {
-    zoomControl: true,
+    zoomControl: false,
     minZoom: 11,
     maxZoom: 18,
     maxBounds: dalatBounds,
@@ -288,8 +288,9 @@ function ensureMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  L.control.zoom({position: 'topright'}).addTo(map);
   const FitCtrl = L.Control.extend({
-    options: {position: 'topleft'},
+    options: {position: 'topright'},
     onAdd() {
       const box = L.DomUtil.create('div', 'leaflet-bar leaflet-control map-fit-ctrl');
       const btn = L.DomUtil.create('button', 'map-fit-btn', box);
@@ -622,17 +623,27 @@ function syncMapButtons() {
   }
 }
 
+const MAP_FIT_OPTS = {paddingTopLeft: [34, 34], paddingBottomRight: [56, 30]};
+
+let mapResizeTimer = 0;
+window.addEventListener('resize', () => {
+  if (!map || !$('lo-trinh')?.classList.contains('on') || $('mapcol')?.classList.contains('collapsed')) return;
+  clearTimeout(mapResizeTimer);
+  mapResizeTimer = setTimeout(() => refitMapView(false), 120);
+}, {passive: true});
+
 function refitMapView(force = false) {
-  if (!map) return;
+  const mapEl = $('map');
+  if (!map || !mapEl || mapEl.offsetWidth < 40 || mapEl.offsetHeight < 40) return;
   map.invalidateSize();
   if (simPlaying && !force) return;
   if (curRes && curRes.legs?.length) {
     const pts = [];
     curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
-    if (pts.length) map.fitBounds(pts, {padding: [26, 26]});
+    if (pts.length) map.fitBounds(pts, MAP_FIT_OPTS);
   } else if (mapMarkers.length) {
     const pts = mapMarkers.map(m => m.getLatLng());
-    if (pts.length) map.fitBounds(pts, {padding: [40, 40], maxZoom: 15});
+    if (pts.length) map.fitBounds(pts, {...MAP_FIT_OPTS, maxZoom: 15});
   }
   requestAnimationFrame(syncMapLabelDensity);
 }
@@ -725,7 +736,7 @@ function drawPinsOnly(dk) {
     bounds.push([p.lat, p.lng]);
   });
 
-  if (bounds.length) map.fitBounds(bounds, {padding: [42, 42], maxZoom: 15});
+  if (bounds.length) map.fitBounds(bounds, {...MAP_FIT_OPTS, maxZoom: 15});
   requestAnimationFrame(syncMapLabelDensity);
   updateSimStep(hlIdx);
   if ($('sim-scrub')) $('sim-scrub').value = '0';
@@ -786,7 +797,7 @@ function drawMap(res) {
     m.addTo(layer);
     mapMarkers.push(m);
   });
-  if (b.length) map.fitBounds(b, {padding: [28, 28]});
+  if (b.length) map.fitBounds(b, MAP_FIT_OPTS);
   requestAnimationFrame(syncMapLabelDensity);
   updateSimStep(hlIdx);
   playTrack = buildPlayTrack(res);
@@ -2292,7 +2303,7 @@ function route() {
   const r = ROUTES.includes(h) ? h : 'lo-trinh';
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
-  if (r === 'lo-trinh' && map) setTimeout(() => map.invalidateSize(), 60);
+  if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
   if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
 }
 addEventListener('hashchange', route);
