@@ -41,8 +41,13 @@
   --btn-shadow:light-dark(0 2px 8px rgba(16,28,22,.06),0 4px 12px rgba(0,0,0,.32));
   --shadow:light-dark(0 2px 8px rgba(16,28,22,.05),0 2px 10px rgba(0,0,0,.32));
   --shadow-md:light-dark(0 8px 24px rgba(16,28,22,.08),0 10px 26px rgba(0,0,0,.44));
-  --sticky-shadow:light-dark(2px 0 8px rgba(16,28,22,.06),2px 0 10px rgba(0,0,0,.44));
-  --sticky-shadow-l:light-dark(-2px 0 8px rgba(16,28,22,.05),-2px 0 10px rgba(0,0,0,.40));
+  --sticky-shadow:light-dark(4px 0 12px rgba(16,28,22,.08),4px 0 14px rgba(0,0,0,.52));
+  --sticky-shadow-l:light-dark(-4px 0 12px rgba(16,28,22,.07),-4px 0 14px rgba(0,0,0,.46));
+  --sticky-bg:light-dark(rgba(255,255,255,.94),rgba(20,26,23,.94));
+  --sticky-alt:light-dark(rgba(241,245,242,.95),rgba(15,20,17,.95));
+  --sticky-head:light-dark(rgba(235,240,237,.95),rgba(24,31,27,.95));
+  --sticky-me:light-dark(rgba(233,242,238,.96),rgba(26,43,35,.96));
+  --sticky-foot:light-dark(rgba(229,239,235,.96),rgba(24,40,33,.96));
   --nav-shadow:light-dark(0 -4px 18px rgba(16,28,22,.07),0 -4px 20px rgba(0,0,0,.48));
 
   /* Primary Accent: Da Lat Pine (single dominant brand color) */
@@ -602,28 +607,41 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .cost-head h2{margin-bottom:3px}
 .subtabs{
   display:inline-flex;
-  background:var(--surface);
-  border:1px solid var(--line);
-  border-radius:11px;
+  background:var(--glass-bg);
+  backdrop-filter:blur(18px) saturate(180%);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-radius:13px;
   padding:4px;
   gap:4px;
+  box-shadow:var(--glass-shadow);
 }
 .subtabs button{
   min-height:36px;
   padding:0 16px;
   font-size:13.5px;
   font-weight:600;
-  border:none;
+  border:1px solid transparent;
   box-shadow:none;
-  border-radius:8px;
+  border-radius:9px;
   background:transparent;
+  backdrop-filter:none;
+  -webkit-backdrop-filter:none;
   color:var(--mute);
 }
-.subtabs button.on{
-  background:var(--card);
+.subtabs button:hover:not(:disabled){
+  background:var(--glass-tint);
   color:var(--ink);
+  border-color:transparent;
+  transform:none;
+  box-shadow:none;
+}
+.subtabs button.on{
+  background:var(--glass-strong);
+  color:var(--pine);
+  border-color:var(--pine-bd);
   font-weight:700;
-  box-shadow:var(--shadow);
+  box-shadow:var(--btn-shadow),inset 0 1px 0 var(--glass-rim);
 }
 
 /* KPI Strip */
@@ -635,17 +653,22 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 }
 .kpi-card{
   background:var(--glass-bg);
-  backdrop-filter:blur(18px) saturate(175%);
-  -webkit-backdrop-filter:blur(18px) saturate(175%);
-  border:1px solid var(--line);
-  border-radius:15px;
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-radius:16px;
   padding:13px 15px;
   display:grid;
   gap:3px;
   box-shadow:var(--glass-shadow);
-  transition:transform .22s var(--ease-spring),box-shadow .22s var(--ease-spring);
+  transition:transform .22s var(--ease-spring),box-shadow .22s var(--ease-spring),border-color .2s var(--ease-spring);
 }
-.kpi-card:hover{transform:translateY(-1.5px);box-shadow:var(--glass-shadow-hover)}
+.kpi-card:hover{transform:translateY(-1.5px);border-color:var(--pine-bd);box-shadow:var(--glass-shadow-hover)}
+.kpi-card.is-me{
+  background:var(--pine-glass);
+  border-color:var(--pine-bd);
+  box-shadow:var(--glass-shadow),inset 3px 0 0 var(--pine);
+}
 .kpi-lbl{font-size:12px;font-weight:600;color:var(--mute)}
 .kpi-val{font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi-sub{font-size:12px;color:var(--mute)}
@@ -670,20 +693,22 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   align-items:center;
   justify-content:space-between;
   gap:8px;
-  padding:8px 12px;
+  padding:9px 13px;
   font-size:12px;
   font-weight:600;
   color:var(--mute);
-  background:var(--surface);
+  background:var(--glass-tint);
   border-bottom:1px solid var(--line);
 }
 .xls-scroll-hint{
-  display:none;
+  display:inline-flex;
+  align-items:center;
   font-size:11.5px;
   font-weight:700;
   color:var(--pine);
   background:var(--pine-soft);
-  padding:2px 8px;
+  border:1px solid var(--pine-bd);
+  padding:2px 9px;
   border-radius:99px;
   white-space:nowrap;
 }
@@ -691,9 +716,11 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   display:grid;
   gap:12px;
   margin-bottom:14px;
-  background:var(--card);
-  border:1.5px solid var(--pine-bd);
-  box-shadow:var(--shadow-md);
+  background:var(--glass-strong);
+  backdrop-filter:blur(22px) saturate(185%);
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  border:1px solid var(--pine-bd);
+  box-shadow:var(--glass-shadow-hover);
 }
 .xls-split-form[hidden]{display:none}
 .split-head{
@@ -730,21 +757,25 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 }
 
 /* Excel Table (Tên dọc · Chi phí ngang · Tổng dưới cùng) */
-.xls-card{padding:0;overflow:hidden}
-.xls-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.xls-card{padding:0;overflow:hidden;position:relative}
+.xls-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 .xls-table{
-  border-collapse:collapse;
+  border-collapse:separate;
+  border-spacing:0;
   width:100%;
   font-size:13.5px;
 }
 .xls-table th,.xls-table td{
-  border:1px solid var(--line);
+  border-right:1px solid var(--line);
+  border-bottom:1px solid var(--line);
   padding:0;
   text-align:left;
   vertical-align:middle;
 }
+.xls-table th:last-child,.xls-table td:last-child{border-right:none}
+.xls-table tfoot td{border-bottom:none}
 .xls-table thead th{
-  background:var(--surface);
+  background:var(--sticky-head);
   color:var(--ink);
   font-weight:700;
   font-size:12.5px;
@@ -757,18 +788,37 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   position:sticky;
   left:0;
   z-index:3;
-  min-width:130px;
+  min-width:142px;
   padding:10px 12px;
   white-space:nowrap;
   font-weight:700;
-  border-right:2px solid var(--line2);
-  box-shadow:var(--sticky-shadow);
+  border-right:1.5px solid var(--line2);
+  backdrop-filter:blur(14px) saturate(160%);
+  -webkit-backdrop-filter:blur(14px) saturate(160%);
+  transition:box-shadow .2s var(--ease-spring);
 }
-.xls-table thead th.c-name{background:var(--surface);vertical-align:middle}
-.xls-table tbody td.c-name{background:var(--card)}
-.xls-table tbody tr:nth-child(even) td{background:var(--bg)}
-.xls-table tbody tr:nth-child(even) td.c-name{background:var(--bg)}
-.xls-table tfoot td.c-name{background:var(--pine-soft)}
+.xls-card.scrolled-l .xls-table thead th.c-name,
+.xls-card.scrolled-l .xls-table tbody td.c-name,
+.xls-card.scrolled-l .xls-table tfoot td.c-name{
+  box-shadow:var(--sticky-shadow);
+  border-right-color:var(--pine-bd);
+}
+.xls-table thead th.c-name{background:var(--sticky-head);vertical-align:middle}
+.xls-table tbody td.c-name{background:var(--sticky-bg)}
+.xls-table tbody tr:nth-child(even) td{background:var(--glass-tint)}
+.xls-table tbody tr:nth-child(even) td.c-name{background:var(--sticky-alt)}
+.xls-table tbody tr.is-me td{background:var(--pine-soft)}
+.xls-table tbody tr.is-me td.c-name{
+  background:var(--sticky-me);
+  box-shadow:inset 3px 0 0 var(--pine);
+}
+.xls-card.scrolled-l .xls-table tbody tr.is-me td.c-name{
+  box-shadow:inset 3px 0 0 var(--pine),var(--sticky-shadow);
+}
+.xls-table tbody tr.is-me .mem-nm{color:var(--pine)}
+.xls-table tbody tr:hover td{background:var(--pine-glass)}
+.xls-table tbody tr:hover td.c-name{background:var(--sticky-me)}
+.xls-table tfoot td.c-name{background:var(--sticky-foot)}
 
 .xls-col-head{min-width:148px}
 .xls-col-top{display:flex;align-items:center;gap:3px}
@@ -798,17 +848,25 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   text-align:right;
   font-weight:800;
   font-variant-numeric:tabular-nums;
-  background:var(--surface)!important;
+  background:var(--sticky-head);
   white-space:nowrap;
   vertical-align:middle;
 }
+.xls-table tbody tr.is-me td.c-sum{background:var(--sticky-me)}
 @media(min-width:769px){
   .xls-table th.c-sum,.xls-table td.c-sum,.xls-table tfoot td:last-child{
     position:sticky;
     right:0;
     z-index:2;
-    border-left:2px solid var(--line2);
+    border-left:1.5px solid var(--line2);
+    backdrop-filter:blur(14px) saturate(160%);
+    -webkit-backdrop-filter:blur(14px) saturate(160%);
+  }
+  .xls-card.has-more-r .xls-table th.c-sum,
+  .xls-card.has-more-r .xls-table td.c-sum,
+  .xls-card.has-more-r .xls-table tfoot td:last-child{
     box-shadow:var(--sticky-shadow-l);
+    border-left-color:var(--pine-bd);
   }
 }
 .xls-cell{
@@ -818,6 +876,8 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   border:1.5px solid transparent!important;
   border-radius:0!important;
   background:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
   font-size:14px!important;
   color:var(--ink);
   box-shadow:none!important;
@@ -825,7 +885,8 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .xls-cell:focus{
   outline:none;
   border-color:var(--pine)!important;
-  background:var(--card)!important;
+  background:var(--glass-strong)!important;
+  box-shadow:inset 0 0 0 1px var(--pine-bd)!important;
 }
 .xls-num{text-align:right;font-variant-numeric:tabular-nums}
 .xls-num.pos{color:var(--ok);font-weight:700}
@@ -837,13 +898,15 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   border:none!important;
   box-shadow:none!important;
   background:transparent!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
   color:var(--mute);
   font-size:16px;
   flex:none;
 }
 .xls-del:hover:not(:disabled){color:var(--err)!important;background:var(--err-bg)!important}
 .xls-table tfoot td{
-  background:var(--pine-soft);
+  background:var(--sticky-foot);
   color:var(--ink);
   font-weight:800;
   font-size:13.5px;
@@ -870,15 +933,25 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 /* Balances & Settlement Transfer Cards */
 .bal{
   display:grid;
-  grid-template-columns:minmax(0,8.5em) minmax(0,1fr) 6.6em;
+  grid-template-columns:minmax(0,9.5em) minmax(0,1fr) 6.6em;
   gap:10px;
   align-items:center;
-  padding:8px 0;
+  padding:8px 6px;
   font-size:14px;
   border-bottom:1px solid var(--line);
+  border-radius:9px;
+  transition:background-color .18s var(--ease-spring);
 }
 .bal:last-child{border-bottom:none}
-.bal-who{display:inline-flex;align-items:center;gap:8px;font-weight:600;white-space:nowrap}
+.bal.is-me{
+  background:var(--pine-soft);
+  box-shadow:inset 3px 0 0 var(--pine);
+  padding:9px 8px 9px 10px;
+  border-bottom-color:transparent;
+  margin:2px 0;
+}
+.bal-who{display:inline-flex;align-items:center;gap:7px;font-weight:600;white-space:nowrap}
+.bal.is-me .bal-who{color:var(--pine);font-weight:700}
 .bal-num{display:grid;justify-items:end;gap:1px;line-height:1.15;font-variant-numeric:tabular-nums}
 .bal-tag{font-size:10.5px;font-weight:700;color:var(--mute)}
 .bal-tag.ok{color:var(--ok)}
@@ -891,13 +964,33 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   gap:10px;
   flex-wrap:wrap;
   padding:10px 12px;
-  background:var(--surface);
+  background:var(--glass-btn);
+  backdrop-filter:blur(14px) saturate(165%);
+  -webkit-backdrop-filter:blur(14px) saturate(165%);
   border:1px solid var(--line);
-  border-radius:11px;
+  border-radius:12px;
   margin-bottom:8px;
+  box-shadow:inset 0 1px 0 var(--glass-rim);
+  transition:border-color .18s var(--ease-spring),background-color .18s var(--ease-spring);
+}
+.settle-row.is-me{
+  background:var(--pine-glass);
+  border-color:var(--pine-bd);
+  box-shadow:inset 3px 0 0 var(--pine),inset 0 1px 0 var(--glass-rim);
 }
 .settle-row:last-child{margin-bottom:0}
 .settle-flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13.5px}
+.settle-me-tag{
+  font-size:10.5px;
+  font-weight:800;
+  padding:2px 7px;
+  border-radius:99px;
+  background:var(--surface-2);
+  color:var(--ink);
+  white-space:nowrap;
+}
+.settle-me-tag.ok{background:var(--ok-bg);color:var(--ok)}
+.settle-me-tag.over{background:var(--err-bg);color:var(--err)}
 .settle-arr{color:var(--pine);font-weight:800;padding:0 2px}
 .settle-right{display:flex;align-items:center;gap:8px;margin-left:auto}
 .settle-amt{font-size:15px;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -908,25 +1001,39 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   font-weight:600;
   color:var(--ok);
   background:var(--ok-bg);
-  border-radius:10px;
+  border:1px solid var(--pine-bd);
+  border-radius:12px;
 }
 
 /* Budget Sub-tab */
+.budget-hero{
+  background:var(--glass-strong);
+  border-color:var(--pine-bd);
+}
 .budget-nums{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:6px}
 .total{font-size:clamp(30px,5vw,42px);font-weight:800;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .budget-group-pill{
   font-size:13px;
   font-weight:700;
-  padding:4px 10px;
+  padding:4px 11px;
   border-radius:99px;
-  background:var(--surface);
+  background:var(--glass-btn);
+  border:1px solid var(--line);
   color:var(--mute);
   font-variant-numeric:tabular-nums;
 }
 .verdict{font-weight:600;font-size:14px;margin-top:8px}
 .ok{color:var(--ok)}.over{color:var(--err)}
-.gauge{position:relative;height:14px;border-radius:99px;background:var(--surface-2);margin:14px 0 6px;overflow:hidden}
-.gauge i{position:absolute;inset:0 auto 0 0;background:var(--pine);border-radius:99px}
+.gauge{
+  position:relative;
+  height:14px;
+  border-radius:99px;
+  background:var(--surface-2);
+  border:1px solid var(--line);
+  margin:14px 0 6px;
+  overflow:hidden;
+}
+.gauge i{position:absolute;inset:0 auto 0 0;background:linear-gradient(90deg,var(--pine),var(--pine-hover));border-radius:99px;transition:width .35s var(--ease-spring)}
 .gauge .band{position:absolute;top:0;bottom:0;background:var(--warn-bg);border-left:2px solid var(--warn-ink);border-right:2px solid var(--warn-ink)}
 .gauge-ticks{position:relative;height:18px;font-size:11.5px;font-weight:600;color:var(--mute)}
 .gauge-ticks span{position:absolute;top:0;white-space:nowrap}
@@ -935,10 +1042,28 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .gauge-ticks #g-max{left:80%;transform:translateX(-50%)}
 .stay-title{font-size:18px;font-weight:700;margin-top:6px;line-height:1.3}
 
-.bud{display:grid;gap:11px}
-.bud .r{display:grid;grid-template-columns:minmax(0,16em) minmax(0,1fr) 7em;gap:12px;align-items:center;font-size:14px}
+.bud{display:grid;gap:8px}
+.bud .r{
+  display:grid;
+  grid-template-columns:minmax(0,16em) minmax(0,1fr) 7em;
+  gap:12px;
+  align-items:center;
+  font-size:14px;
+  padding:5px 7px;
+  border-radius:9px;
+  transition:background-color .16s var(--ease-spring);
+}
+.bud .r:hover{background:var(--glass-tint)}
 .bud-lbl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:500}
-.bud-pct{font-size:11.5px;font-weight:700;color:var(--mute);background:var(--surface);padding:1px 6px;border-radius:99px}
+.bud-pct{
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--mute);
+  background:var(--glass-btn);
+  border:1px solid var(--line);
+  padding:1px 7px;
+  border-radius:99px;
+}
 .bud-val{text-align:right;font-variant-numeric:tabular-nums;line-height:1.25}
 .bud-val small{display:block;font-size:11.5px;font-weight:500;color:var(--mute)}
 
@@ -1926,7 +2051,8 @@ form.f{display:grid;gap:10px}
   .kpi-val{font-size:17.5px}
   .kpi-sub{font-size:11px}
   .xls-scroll-hint{display:inline-flex}
-  .xls-table thead th.c-name,.xls-table tbody td.c-name,.xls-table tfoot td.c-name{min-width:112px;padding:9px 10px}
+  .xls-table thead th.c-name,.xls-table tbody td.c-name,.xls-table tfoot td.c-name{min-width:124px;padding:9px 9px}
+  .xls-table .me-pill{font-size:9.5px;padding:1px 5px}
 
   .ah-dates{font-size:18px}
   .my-avail-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
@@ -1988,7 +2114,8 @@ form.f{display:grid;gap:10px}
   .my-avail-head .avail-quick{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .my-avail-head .avail-quick button{width:100%;min-height:38px}
 
-  .bal{grid-template-columns:minmax(0,7.2em) minmax(0,1fr) 5.8em;gap:8px;font-size:13.5px}
+  .bal{grid-template-columns:minmax(0,8.2em) minmax(0,1fr) 5.8em;gap:8px;font-size:13.5px}
+  .bal .me-pill{font-size:9.5px;padding:1px 5px}
   .alt-row{flex-direction:column;align-items:stretch;gap:8px}
   .alt-acts{justify-content:flex-end}
   .av{min-width:64px;padding:0 6px;font-size:12px}

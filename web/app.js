@@ -1758,6 +1758,21 @@ function renderCostKpis(ms, bal, colsCount) {
   const txSum = tx.reduce((a, t) => a + t[2], 0);
   const topCred = Object.entries(bal).filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1])[0];
   const b = budget();
+  const hasMe = me && Object.prototype.hasOwnProperty.call(bal, me);
+  const myVal = hasMe ? (bal[me] || 0) : 0;
+  const myCls = myVal > 0.4 ? 'ok' : myVal < -0.4 ? 'over' : '';
+  const mySub = myVal > 0.4 ? 'Bạn đang được nhận lại' : myVal < -0.4 ? 'Bạn cần đóng thêm' : 'Tài khoản bạn đã cân bằng';
+  const thirdCard = hasMe
+    ? `<div class="kpi-card is-me" data-kpi-me="1">
+        <span class="kpi-lbl">Số dư của bạn (${esc(mname(me))})</span>
+        <strong class="kpi-val ${myCls}">${myVal > 0.4 ? '+' : ''}${k(myVal)}</strong>
+        <span class="kpi-sub">${mySub}</span>
+      </div>`
+    : `<div class="kpi-card">
+        <span class="kpi-lbl">Ứng tiền nhiều nhất</span>
+        <strong class="kpi-val ${topCred ? 'ok' : ''}">${topCred ? esc(mname(topCred[0])) : '—'}</strong>
+        <span class="kpi-sub">${topCred ? 'Đang dư +' + k(topCred[1]) : 'Chưa phát sinh ứng'}</span>
+      </div>`;
   kpiEl.innerHTML = `
     <div class="kpi-card">
       <span class="kpi-lbl">Mục chi đã ghi</span>
@@ -1769,11 +1784,7 @@ function renderCostKpis(ms, bal, colsCount) {
       <strong class="kpi-val ${tx.length ? '' : 'ok'}">${tx.length ? k(txSum) : '0k'}</strong>
       <span class="kpi-sub">${tx.length ? tx.length + ' giao dịch chốt sổ' : 'Cả nhóm đã cân bằng'}</span>
     </div>
-    <div class="kpi-card">
-      <span class="kpi-lbl">Ứng tiền nhiều nhất</span>
-      <strong class="kpi-val ${topCred ? 'ok' : ''}">${topCred ? esc(mname(topCred[0])) : '—'}</strong>
-      <span class="kpi-sub">${topCred ? 'Đang dư +' + k(topCred[1]) : 'Chưa phát sinh ứng'}</span>
-    </div>
+    ${thirdCard}
     <div class="kpi-card">
       <span class="kpi-lbl">Dự trù / người</span>
       <strong class="kpi-val">${tr(b.total)}</strong>
@@ -1784,28 +1795,34 @@ function renderSheetSummary(ms, bal, colsCount) {
   const mx = Math.max(1, ...Object.values(bal).map(Math.abs));
   $('balances').innerHTML = ms.map(m => {
     const v = bal[m.id];
+    const isMe = m.id === me;
     const cls = v > 0.4 ? 'ok' : v < -0.4 ? 'over' : '';
     const tag = v > 0.4 ? 'Nhận lại' : v < -0.4 ? 'Cần đóng' : 'Cân bằng';
     const barColor = v >= 0 ? 'var(--ok)' : 'var(--err)';
-    return `<div class="bal"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><span class="bal-num"><b class="${cls}">${v > 0 ? '+' : ''}${k(v)}</b><small class="bal-tag ${cls}">${tag}</small></span></div>`;
+    return `<div class="bal${isMe ? ' is-me' : ''}"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span>${isMe ? '<span class="me-pill">Bạn</span>' : ''}</span><div class="bar"><i style="width:${(Math.abs(v) / mx * 100).toFixed(0)}%;background:${barColor}"></i></div><span class="bal-num"><b class="${cls}">${v > 0 ? '+' : ''}${k(v)}</b><small class="bal-tag ${cls}">${tag}</small></span></div>`;
   }).join('');
   const tx = computeSettlements(bal);
   const scEl = $('settle-count');
   if (scEl) scEl.textContent = tx.length ? `${tx.length} lệnh` : 'Cân bằng';
-  $('settle').innerHTML = tx.map(([a, b, v]) => `
-    <div class="settle-row">
+  $('settle').innerHTML = tx.map(([a, b, v]) => {
+    const meRole = a === me ? 'Bạn gửi' : b === me ? 'Bạn nhận' : '';
+    const roleCls = a === me ? 'over' : b === me ? 'ok' : '';
+    return `
+    <div class="settle-row${meRole ? ' is-me' : ''}">
       <div class="settle-flow">
         <span class="av-ava sm">${esc(initials(mname(a)))}</span>
         <b>${esc(mname(a))}</b>
         <span class="settle-arr" aria-hidden="true">→</span>
         <span class="av-ava sm">${esc(initials(mname(b)))}</span>
         <b>${esc(mname(b))}</b>
+        ${meRole ? `<span class="settle-me-tag ${roleCls}">${meRole}</span>` : ''}
       </div>
       <div class="settle-right">
         <strong class="settle-amt">${k(v)}</strong>
         <button type="button" class="sm" data-settlepaid="${esc(a)}|${esc(b)}|${Math.round(v * 10) / 10}">Đã trả</button>
       </div>
-    </div>`).join('') || '<div class="empty-inline">Cả nhóm đã cân bằng, không cần chuyển khoản thêm.</div>';
+    </div>`;
+  }).join('') || '<div class="empty-inline">Cả nhóm đã cân bằng, không cần chuyển khoản thêm.</div>';
   if (typeof colsCount === 'number') renderCostKpis(ms, bal, colsCount);
 }
 function updateSplitPreview() {
@@ -1868,6 +1885,7 @@ function renderExcel() {
   </tr></thead>`;
 
   const tbody = `<tbody>${ms.map((m, mi) => {
+    const isMe = m.id === me;
     const mTotal = bal[m.id] || 0;
     const mCls = mTotal > 0.4 ? ' ok' : mTotal < -0.4 ? ' over' : '';
     const cells = cols.length
@@ -1877,8 +1895,8 @@ function renderExcel() {
           return `<td class="c-mem"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${cls}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></td>`;
         }).join('')
       : (mi === 0 ? `<td rowspan="${ms.length}" class="xls-empty-td">Bấm <b>+ Thêm cột chi</b>, <b>Chia đều nhanh</b> hoặc <b>4 mục cố định</b> để bắt đầu theo dõi thu chi.</td>` : '');
-    return `<tr>
-      <td class="c-name"><span class="mem-cell"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></span></td>
+    return `<tr${isMe ? ' class="is-me" data-me-row="1"' : ''}>
+      <td class="c-name"><span class="mem-cell"><span class="av-ava sm">${esc(initials(m.name))}</span><span class="mem-nm">${esc(m.name)}</span>${isMe ? '<span class="me-pill">Bạn</span>' : ''}</span></td>
       ${cells}
       <td class="c-sum${mCls}" data-msum="${esc(m.id)}">${mTotal ? (mTotal > 0 ? '+' : '') + Math.round(mTotal).toLocaleString('vi-VN') + 'k' : '0'}</td>
     </tr>`;
@@ -1899,7 +1917,20 @@ function renderExcel() {
   table.innerHTML = thead + tbody + tfoot;
   renderSheetSummary(ms, bal, cols.length);
   updateSplitPreview();
+  syncExcelScrollEdge();
 }
+function syncExcelScrollEdge() {
+  const wrap = document.querySelector('#sub-excel .xls-wrap');
+  const card = wrap?.closest('.xls-card');
+  if (!wrap || !card) return;
+  const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+  card.classList.toggle('scrolled-l', wrap.scrollLeft > 4);
+  card.classList.toggle('has-more-r', maxScroll > 6 && wrap.scrollLeft < maxScroll - 4);
+  const hint = card.querySelector('.xls-scroll-hint');
+  if (hint) hint.hidden = maxScroll <= 6;
+}
+document.querySelector('#sub-excel .xls-wrap')?.addEventListener('scroll', syncExcelScrollEdge, {passive: true});
+window.addEventListener('resize', syncExcelScrollEdge, {passive: true});
 function copySettlementSummary() {
   const ms = members(), cols = sheetRowsSorted();
   const {bal} = computeSheetTotals(ms, cols);
@@ -1973,6 +2004,7 @@ function setCostSub(sub) {
     b.classList.toggle('on', b.dataset.sub === curCostSub);
     b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
   });
+  if (curCostSub === 'excel') requestAnimationFrame(syncExcelScrollEdge);
 }
 function renderCommon() {
   const ae = document.activeElement;
@@ -2069,6 +2101,7 @@ function route() {
   for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
   for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
   if (r === 'lo-trinh' && map) setTimeout(() => map.invalidateSize(), 60);
+  if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
 }
 addEventListener('hashchange', route);
 
