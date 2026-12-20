@@ -1495,6 +1495,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   gap:10px;
   margin-bottom:12px;
 }
+.copy-trip-btn{flex:none;white-space:nowrap}
 .daytabs{
   display:flex;
   gap:8px;
@@ -1912,14 +1913,16 @@ form.f{display:grid;gap:10px}
 
 /* Login Gate */
 .gate{
-  position:fixed;inset:0;z-index:3000;background:var(--gate-scrim);backdrop-filter:blur(6px);
+  position:fixed;inset:0;z-index:3000;background:var(--gate-scrim);
+  backdrop-filter:blur(12px) saturate(160%);-webkit-backdrop-filter:blur(12px) saturate(160%);
   display:grid;place-items:center;padding:16px;
 }
 .gate[hidden]{display:none}
 .gate-box{
-  background:var(--glass-strong);backdrop-filter:blur(26px) saturate(190%);-webkit-backdrop-filter:blur(26px) saturate(190%);
-  border:1px solid var(--glass-border);border-radius:20px;padding:24px;
-  max-width:410px;width:100%;box-shadow:var(--glass-shadow-hover);
+  background:var(--glass-strong);backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
+  border:1px solid var(--glass-border);border-radius:22px;padding:24px;
+  max-width:420px;width:100%;box-shadow:var(--glass-shadow-hover);
+  animation:panelIn .26s var(--ease-spring) both;
 }
 .gate-brand{display:flex;align-items:center;gap:12px}
 .gate-box h2{margin:0 0 2px;font-size:21px}
@@ -1928,8 +1931,19 @@ form.f{display:grid;gap:10px}
 .pw-row{display:flex;gap:7px}
 .pw-row input{flex:1 1 auto}
 .gate-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.gate-btns button{min-height:46px;font-weight:700;font-size:14px;background:var(--surface)}
-.gate-btns button.sel{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.gate-btns button{
+  min-height:46px;font-weight:700;font-size:14px;
+  background:var(--glass-btn);justify-content:flex-start;padding:0 12px;gap:9px;
+}
+.gate-btns button.sel{
+  background:var(--pine-glass-pri);color:var(--pine-ink);border-color:var(--pine);
+  box-shadow:0 4px 14px rgba(24,60,44,.26),inset 0 1px 0 rgba(255,255,255,.26);
+}
+.gate-btns button.sel .av-ava{
+  background:light-dark(rgba(255,255,255,.22),rgba(7,22,15,.26));
+  color:var(--pine-ink);
+  border-color:light-dark(rgba(255,255,255,.36),rgba(7,22,15,.24));
+}
 .gate-err{
   color:var(--err);background:var(--err-bg);border:1px solid var(--err);
   padding:8px 11px;border-radius:9px;font-size:13px;font-weight:600;
@@ -2198,6 +2212,7 @@ form.f{display:grid;gap:10px}
 /* ========== RESPONSIVE: TABLET (<= 960px) ========== */
 @media(max-width:960px){
   .daytabs-row{flex-direction:column;align-items:stretch;gap:8px}
+  .copy-trip-btn{width:100%;min-height:38px}
   .daygrid{grid-template-columns:minmax(0,1fr);gap:14px}
   .mapcol{position:static;height:auto;display:block;order:-1}
   #map{height:42vh;min-height:260px}
