@@ -287,6 +287,30 @@ function ensureMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  map.on('zoomend moveend', syncMapLabelDensity);
+}
+function syncMapLabelDensity() {
+  if (!map || !mapMarkers.length) return;
+  const zoom = map.getZoom();
+  const mapEl = $('map');
+  if (mapEl) mapEl.classList.toggle('map-dense', zoom <= 13);
+  const items = mapMarkers.map((m, mi) => {
+    const el = m.getElement();
+    const wrap = el?.querySelector('.pinwrap');
+    if (!wrap) return null;
+    const isActive = !!wrap.querySelector('.pin-dot.active');
+    const isHome = mi === 0 || !!wrap.querySelector('.pin-dot.h');
+    const pt = map.latLngToContainerPoint(m.getLatLng());
+    const prio = isActive ? 3 : isHome ? 2 : 1;
+    return {mi, wrap, pt, prio, isActive, isHome};
+  }).filter(Boolean);
+  items.sort((a, b) => b.prio - a.prio || a.mi - b.mi);
+  const placed = [];
+  for (const it of items) {
+    const collide = !it.isActive && placed.some(p => Math.abs(p.x - it.pt.x) < 118 && Math.abs(p.y - it.pt.y) < 38);
+    it.wrap.classList.toggle('lbl-hidden', collide);
+    if (!collide) placed.push(it.pt);
+  }
 }
 const shortLabel = name => {
   const s = String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
@@ -318,11 +342,12 @@ function onMarkerSelect(stopIdx) {
   hlIdx = stopIdx;
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
   mapMarkers.forEach((m, mi) => {
-    const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
+    const isHomePin = mi === 0;
     const pe = m.getElement()?.querySelector('.pin-dot');
     if (pe) pe.classList.toggle('active', mi === stopIdx + 1);
     m.setZIndexOffset(mi === stopIdx + 1 ? 950 : isHomePin ? 500 : 100);
   });
+  syncMapLabelDensity();
   const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
   if (card) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
   if (curRes && playTrack) {
@@ -488,11 +513,12 @@ function applyPlayAtV(v, opts = {}) {
         if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
       mapMarkers.forEach((m, mi) => {
-        const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
+        const isHomePin = mi === 0;
         const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.remove('active');
         m.setZIndexOffset(isHomePin ? 500 : 100);
       });
+      syncMapLabelDensity();
     } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
       const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
       if (el) {
@@ -500,13 +526,14 @@ function applyPlayAtV(v, opts = {}) {
         if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
       mapMarkers.forEach((m, mi) => {
-        const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
+        const isHomePin = mi === 0;
         const isTarget = mi === activeSeg.stopIdx + 1;
         const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.toggle('active', isTarget);
         m.setZIndexOffset(isTarget ? 950 : isHomePin ? 500 : 100);
         if (isTarget && openTip) m.openPopup();
       });
+      syncMapLabelDensity();
     }
   }
 
@@ -658,6 +685,7 @@ function drawPinsOnly(dk) {
   });
 
   if (bounds.length) map.fitBounds(bounds, {padding: [42, 42], maxZoom: 15});
+  requestAnimationFrame(syncMapLabelDensity);
   if ($('sim-scrub')) $('sim-scrub').value = '0';
   if ($('sim-clock')) $('sim-clock').textContent = `${raw.length} điểm`;
   if ($('sim-now')) $('sim-now').textContent = raw.length
@@ -695,18 +723,19 @@ function drawMap(res) {
   });
   res.seq.forEach((p, i) => {
     const last = i === res.seq.length - 1, first = i === 0;
-    const isHl = (i - 1) === hlIdx && !first && !last;
-    if (last && first) return;
-    const sc = (!first && !last) ? res.best.sched[i - 1] : null;
+    // Điểm cuối trùng Phòng (H) với điểm đầu: bỏ vẽ marker đúp để tránh chồng 2 nhãn Home
+    if (last && res.seq.length > 1) return;
+    const isHl = (i - 1) === hlIdx && !first;
+    const sc = !first ? res.best.sched[i - 1] : null;
     const sk = sc ? sessionOf(sc.arr) : '';
-    const pi = (!first && !last) ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
-    const lbl = (first || last) ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
-    const cls = (first || last) ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
+    const pi = !first ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
+    const lbl = first ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
+    const cls = first ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
     const m = L.marker([p.lat, p.lng], {
-      icon: pin((first || last) ? 'H' : String(i), cls, lbl),
-      zIndexOffset: isHl ? 950 : (first || last) ? 500 : 100
+      icon: pin(first ? 'H' : String(i), cls, lbl),
+      zIndexOffset: isHl ? 950 : first ? 500 : 100
     });
-    if (first || last) {
+    if (first) {
       m.bindPopup(popupHtml(res.H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
     } else {
       m.bindPopup(popupHtml(p, {dk: curDay, pi, arr: sc?.arr}), {offset: [0, -14], maxWidth: 250});
@@ -716,6 +745,7 @@ function drawMap(res) {
     mapMarkers.push(m);
   });
   if (b.length) map.fitBounds(b, {padding: [28, 28]});
+  requestAnimationFrame(syncMapLabelDensity);
   playTrack = buildPlayTrack(res);
   simV = 0;
   lastPlayKey = '';
