@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=37">
+  <link rel="stylesheet" href="styles.css?v=38">
 </head>
 
 <body>
@@ -147,32 +147,34 @@
     <section id="lo-trinh">
       <div class="daytabs-row">
         <div class="daytabs" id="daytabs"></div>
-        <button id="b-copy-trip" class="sm copy-trip-btn" type="button" title="Sao chép tóm tắt lịch 3 ngày để dán Zalo">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <rect x="9" y="9" width="13" height="13" rx="2" />
-            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-          </svg>
-          <span>Sao chép lịch</span>
-        </button>
-        <div class="mob-map-bar mobile-only">
-          <button id="b-toggle-map" class="sm map-toggle-btn" type="button">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        <div class="daytabs-actions">
+          <div class="mob-map-bar mobile-only">
+            <button id="b-toggle-map" class="sm map-toggle-btn" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
+                <path d="M9 3v15" />
+                <path d="M15 6v15" />
+              </svg>
+              <span id="map-toggle-lbl">Xem bản đồ</span>
+            </button>
+            <button id="b-build-route-mob" class="sm pri" type="button">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="6" cy="19" r="3" />
+                <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
+                <circle cx="18" cy="5" r="3" />
+              </svg>
+              <span id="build-route-mob-lbl">Tạo đường đi</span>
+            </button>
+          </div>
+          <button id="b-copy-trip" class="sm copy-trip-btn" type="button" aria-label="Sao chép lịch 3 ngày" title="Sao chép tóm tắt lịch 3 ngày để dán Zalo">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z" />
-              <path d="M9 3v15" />
-              <path d="M15 6v15" />
+              <rect x="9" y="9" width="13" height="13" rx="2" />
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
             </svg>
-            <span id="map-toggle-lbl">Xem bản đồ</span>
-          </button>
-          <button id="b-build-route-mob" class="sm pri" type="button">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <circle cx="6" cy="19" r="3" />
-              <path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15" />
-              <circle cx="18" cy="5" r="3" />
-            </svg>
-            <span id="build-route-mob-lbl">Tạo đường đi</span>
+            <span class="copy-trip-lbl">Sao chép lịch</span>
           </button>
         </div>
       </div>
@@ -489,11 +491,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=37"></script>
-  <script src="data.js?v=37"></script>
-  <script src="route.js?v=37"></script>
-  <script src="store.js?v=37"></script>
-  <script src="app.js?v=37"></script>
+  <script src="config.js?v=38"></script>
+  <script src="data.js?v=38"></script>
+  <script src="route.js?v=38"></script>
+  <script src="store.js?v=38"></script>
+  <script src="app.js?v=38"></script>
 </body>
 
 </html>

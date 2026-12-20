@@ -1495,6 +1495,7 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
   gap:10px;
   margin-bottom:12px;
 }
+.daytabs-actions{display:flex;align-items:center;gap:8px;flex:none}
 .copy-trip-btn{flex:none;white-space:nowrap}
 .daytabs{
   display:flex;
@@ -1523,8 +1524,8 @@ th:first-child,td:first-child{text-align:left;white-space:nowrap}
 .daytabs button.on .d-date{opacity:.92}
 
 .mobile-only{display:none;flex:none}
-.mob-map-bar{gap:8px;width:100%}
-.mob-map-bar button{width:100%;min-height:44px;border-radius:12px;font-size:13.5px;padding:0 12px}
+.mob-map-bar{gap:7px;width:100%}
+.mob-map-bar button{width:100%;min-height:44px;border-radius:12px;font-size:12.5px;padding:0 8px;white-space:nowrap}
 .map-toggle-btn{
   background:var(--pine-soft);
   color:var(--pine);
@@ -2231,12 +2232,14 @@ form.f{display:grid;gap:10px}
 /* ========== RESPONSIVE: TABLET (<= 960px) ========== */
 @media(max-width:960px){
   .daytabs-row{flex-direction:column;align-items:stretch;gap:8px}
-  .copy-trip-btn{width:100%;min-height:38px}
+  .daytabs-actions{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;width:100%}
+  .copy-trip-btn{width:44px;min-height:44px;padding:0!important;border-radius:12px!important}
+  .copy-trip-lbl{display:none}
   .daygrid{grid-template-columns:minmax(0,1fr);gap:14px}
   .mapcol{position:static;height:auto;display:block;order:-1}
   #map{height:42vh;min-height:260px}
   .mobile-only{display:inline-flex}
-  .mob-map-bar.mobile-only{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+  .mob-map-bar.mobile-only{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   .who #who-change{margin-left:auto}
   .kpi-strip{grid-template-columns:repeat(2,minmax(0,1fr))}
   .win-grid{grid-template-columns:minmax(0,1fr)}
