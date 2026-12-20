@@ -217,7 +217,7 @@ const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) 
 const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd1') ? 'day' : s.w;
 const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
 const dayCache = {};
-const routeBuiltSig = {};
+const routeBuilt = {};
 let dayToken = 0;
 
 async function computeDay(dk) {
@@ -291,9 +291,10 @@ function onMarkerSelect(stopIdx) {
   hlIdx = stopIdx;
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
   mapMarkers.forEach((m, mi) => {
+    const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
     const pe = m.getElement()?.querySelector('.pin-dot');
     if (pe) pe.classList.toggle('active', mi === stopIdx + 1);
-    m.setZIndexOffset(mi === stopIdx + 1 ? 950 : mi === mapMarkers.length - 1 ? 500 : 0);
+    m.setZIndexOffset(mi === stopIdx + 1 ? 950 : isHomePin ? 500 : 100);
   });
   const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
   if (card) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
@@ -460,9 +461,10 @@ function applyPlayAtV(v, opts = {}) {
         if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
       mapMarkers.forEach((m, mi) => {
+        const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
         const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.remove('active');
-        if (mi !== mapMarkers.length - 1) m.setZIndexOffset(0);
+        m.setZIndexOffset(isHomePin ? 500 : 100);
       });
     } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
       const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
@@ -471,10 +473,11 @@ function applyPlayAtV(v, opts = {}) {
         if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
       }
       mapMarkers.forEach((m, mi) => {
+        const isHomePin = mi === 0 || (curRes && mi === mapMarkers.length - 1);
         const isTarget = mi === activeSeg.stopIdx + 1;
         const pe = m.getElement()?.querySelector('.pin-dot');
         if (pe) pe.classList.toggle('active', isTarget);
-        m.setZIndexOffset(isTarget ? 950 : mi === mapMarkers.length - 1 ? 500 : 0);
+        m.setZIndexOffset(isTarget ? 950 : isHomePin ? 500 : 100);
         if (isTarget && openTip) m.openPopup();
       });
     }
@@ -584,7 +587,7 @@ async function togglePlay() {
   simRaf = requestAnimationFrame(playLoop);
 }
 
-const isRouteBuilt = dk => routeBuiltSig[dk] && routeBuiltSig[dk] === sigOf(dk, homePoint());
+const isRouteBuilt = dk => !!routeBuilt[dk];
 
 function sessionOfWindow(w, atMin) {
   if (typeof atMin === 'number' && atMin >= 0) return sessionOf(atMin);
@@ -641,8 +644,7 @@ async function buildRouteNow() {
     [$('b-build-route-mob'), $('build-route-mob-lbl')]
   ].filter(([b]) => b);
   pairs.forEach(([b, l]) => { b.disabled = true; (l || b).textContent = 'Đang tính…'; });
-  const H = homePoint();
-  routeBuiltSig[curDay] = sigOf(curDay, H);
+  routeBuilt[curDay] = true;
   delete dayCache[curDay];
   if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true, {scroll: true});
   else if (window.innerWidth <= 960) $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
@@ -2393,8 +2395,7 @@ document.addEventListener('click', async e => {
     if (tpl.stay && P[tpl.stay]) {
       await put('cfg', 'stay', {v: tpl.stay});
     }
-    const H = homePoint();
-    for (const dk of DAYS) routeBuiltSig[dk] = sigOf(dk, H);
+    for (const dk of DAYS) routeBuilt[dk] = true;
     const det = $('trip-templates')?.querySelector('details');
     if (det) det.open = false;
     await renderDay();
@@ -2471,7 +2472,7 @@ document.addEventListener('click', async e => {
     delete dayCache[dk];
     const ok = await put('plan', dk, {start: 'home', startT: dk === 'd1' ? pr.startT : Math.max(360, pr.startT), stops});
     if (ok) {
-      routeBuiltSig[dk] = sigOf(dk, homePoint());
+      routeBuilt[dk] = true;
       await renderDay();
       toast(`Đã áp dụng ${pr.name}`, 'ok');
     }
@@ -2665,7 +2666,9 @@ document.addEventListener('click', async e => {
     const stops = planOf(dk).stops.map(x => ({...x}));
     if (!stops[+pi]) return;
     if (t.hasAttribute('data-forcewarn') && !confirm(`"${newP.name}" làm đường đi xa/ngược tuyến hơn. Vẫn đổi?`)) return;
+    const oldId = stops[+pi].id;
     stops[+pi].id = newId;
+    if (oldId && oldId !== newId) stops[+pi].alt = oldId;
     delete stops[+pi].at;
     const curW = R.WIN[stops[+pi].w] || R.WIN.day;
     const newOp = R.parseOpenWindow(newP.open);
