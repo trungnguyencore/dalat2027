@@ -287,6 +287,25 @@ function ensureMap() {
     attribution: '&copy; OpenStreetMap'
   }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  const FitCtrl = L.Control.extend({
+    options: {position: 'topleft'},
+    onAdd() {
+      const box = L.DomUtil.create('div', 'leaflet-bar leaflet-control map-fit-ctrl');
+      const btn = L.DomUtil.create('button', 'map-fit-btn', box);
+      btn.type = 'button';
+      btn.id = 'map-fit-btn';
+      btn.title = 'Xem toàn tuyến';
+      btn.setAttribute('aria-label', 'Xem toàn tuyến');
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+      L.DomEvent.disableClickPropagation(box);
+      L.DomEvent.on(btn, 'click', ev => {
+        L.DomEvent.preventDefault(ev);
+        refitMapView(true);
+      });
+      return box;
+    }
+  });
+  map.addControl(new FitCtrl());
   map.on('zoomend moveend', syncMapLabelDensity);
 }
 function syncMapLabelDensity() {
@@ -338,8 +357,21 @@ function popupHtml(p, opts = {}) {
     </div>
   </div>`;
 }
+function updateSimStep(idx) {
+  const el = $('sim-step');
+  if (!el) return;
+  const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
+  if (idx >= 0 && total > 0 && idx < total) {
+    el.textContent = `${idx + 1}/${total}`;
+    el.hidden = false;
+  } else {
+    el.textContent = '';
+    el.hidden = true;
+  }
+}
 function onMarkerSelect(stopIdx) {
   hlIdx = stopIdx;
+  updateSimStep(stopIdx);
   document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
   mapMarkers.forEach((m, mi) => {
     const isHomePin = mi === 0;
@@ -520,6 +552,7 @@ function applyPlayAtV(v, opts = {}) {
       });
       syncMapLabelDensity();
     } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
+      updateSimStep(activeSeg.stopIdx);
       const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
       if (el) {
         el.classList.add('playing');
@@ -588,10 +621,10 @@ function syncMapButtons() {
   }
 }
 
-function refitMapView() {
+function refitMapView(force = false) {
   if (!map) return;
   map.invalidateSize();
-  if (simPlaying) return;
+  if (simPlaying && !force) return;
   if (curRes && curRes.legs?.length) {
     const pts = [];
     curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
@@ -600,6 +633,13 @@ function refitMapView() {
     const pts = mapMarkers.map(m => m.getLatLng());
     if (pts.length) map.fitBounds(pts, {padding: [40, 40], maxZoom: 15});
   }
+  requestAnimationFrame(syncMapLabelDensity);
+}
+function stepStop(delta) {
+  const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
+  if (!total) { toast('Chưa có địa điểm trong ngày này.', ''); return; }
+  const next = hlIdx < 0 ? (delta > 0 ? 0 : total - 1) : (hlIdx + delta + total) % total;
+  seekToStop(next);
 }
 
 function setMapOpen(open, opts = {}) {
@@ -686,6 +726,7 @@ function drawPinsOnly(dk) {
 
   if (bounds.length) map.fitBounds(bounds, {padding: [42, 42], maxZoom: 15});
   requestAnimationFrame(syncMapLabelDensity);
+  updateSimStep(hlIdx);
   if ($('sim-scrub')) $('sim-scrub').value = '0';
   if ($('sim-clock')) $('sim-clock').textContent = `${raw.length} điểm`;
   if ($('sim-now')) $('sim-now').textContent = raw.length
@@ -746,6 +787,7 @@ function drawMap(res) {
   });
   if (b.length) map.fitBounds(b, {padding: [28, 28]});
   requestAnimationFrame(syncMapLabelDensity);
+  updateSimStep(hlIdx);
   playTrack = buildPlayTrack(res);
   simV = 0;
   lastPlayKey = '';
@@ -755,8 +797,17 @@ function drawMap(res) {
 }
 
 function focusStopOnMap(idx) {
+  hlIdx = idx;
+  updateSimStep(idx);
+  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
   if (!curRes || !playTrack) {
     const m = mapMarkers[idx + 1];
+    mapMarkers.forEach((mk, mi) => {
+      const pe = mk.getElement()?.querySelector('.pin-dot');
+      if (pe) pe.classList.toggle('active', mi === idx + 1);
+      mk.setZIndexOffset(mi === idx + 1 ? 950 : mi === 0 ? 500 : 100);
+    });
+    syncMapLabelDensity();
     if (map && m) {
       map.invalidateSize();
       map.panTo(m.getLatLng(), {animate: true, duration: 0.4});
@@ -767,8 +818,6 @@ function focusStopOnMap(idx) {
   const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === idx);
   if (!seg) return;
   stopSim(false);
-  hlIdx = idx;
-  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
   applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: true, panIfOutside: false});
   const p = curRes.seq[idx + 1];
   if (map && p) {
@@ -3019,6 +3068,8 @@ document.addEventListener('click', async e => {
   }
   if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(true); $('daylist').innerHTML = ''; renderDay(); return; }
   if (t.id === 'b-sim') return togglePlay();
+  if (t.id === 'b-prev-stop') return stepStop(-1);
+  if (t.id === 'b-next-stop') return stepStop(1);
   if (t.id === 'b-me') return locateMe();
   if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
   if (t.id === 'who-logout') {
