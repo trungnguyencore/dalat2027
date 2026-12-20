@@ -1585,8 +1585,17 @@ function renderAvail() {
     }).join('');
   }
 
-  // Bảng lịch rảnh có highlight cột thuộc khung đi + dòng tổng số người rảnh ở tfoot
-  const dayCounts = ds.map(d => ms.reduce((acc, m) => acc + ((S.avail[m.id]?.d?.[d] === 'y') ? 1 : 0), 0));
+  // Bảng lịch rảnh có highlight cột thuộc khung đi + dòng tổng số người rảnh/có thể/bận ở tfoot
+  const dayStats = ds.map(d => {
+    let yes = 0, maybe = 0, no = 0;
+    for (const m of ms) {
+      const v = S.avail[m.id]?.d?.[d] || '';
+      if (v === 'y') yes++;
+      else if (v === 'm') maybe++;
+      else if (v === 'n') no++;
+    }
+    return {yes, maybe, no};
+  });
   const thead = `<thead><tr><th>Thành viên</th>${ds.map(d => {
     const dt = pd(d);
     const inWin = activeDates.has(d);
@@ -1603,15 +1612,18 @@ function renderAvail() {
         if (mine) {
           return `<td class="${inWin ? 'win-col' : ''}"><button type="button" class="av ${v || 'empty'}" data-av="${esc(m.id)}|${d}" aria-label="${esc(m.name)} ${dlabel(d)}: ${v ? L2[v] : 'Chưa chọn'}">${v ? L2[v] : '+ Chọn'}</button></td>`;
         }
-        return `<td class="${inWin ? 'win-col' : ''}"><span class="av-pill ${v || 'empty'}" aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${v ? L2[v] : '·'}</span></td>`;
+        return `<td class="${inWin ? 'win-col' : ''}"><span class="av-pill ${v || 'empty'}" aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${v ? L2[v] : '—'}</span></td>`;
       }).join('')}
     </tr>`;
   }).join('')}</tbody>`;
 
-  const tfoot = `<tfoot><tr><td>Rảnh chắc</td>${dayCounts.map((cnt, idx) => {
-    const cls = cnt === n ? 'full' : cnt >= Math.ceil(n * 0.65) ? 'high' : '';
+  const tfoot = `<tfoot><tr><td>Tổng rảnh</td>${dayStats.map(({yes, maybe, no}, idx) => {
+    const cls = yes === n ? 'full' : yes >= Math.ceil(n * 0.65) ? 'high' : no > 0 ? 'warn' : '';
     const inWin = activeDates.has(ds[idx]);
-    return `<td class="${inWin ? 'win-col' : ''}"><span class="day-cnt ${cls}">${cnt}/${n}</span></td>`;
+    const subParts = [];
+    if (maybe > 0) subParts.push(`<span class="dc-m">+${maybe} có thể</span>`);
+    if (no > 0) subParts.push(`<span class="dc-n">${no} bận</span>`);
+    return `<td class="${inWin ? 'win-col' : ''}"><div class="day-cnt-wrap"><span class="day-cnt ${cls}" data-daycnt="${ds[idx]}">${yes}/${n} rảnh</span>${subParts.length ? `<small class="day-cnt-sub">${subParts.join(' · ')}</small>` : ''}</div></td>`;
   }).join('')}</tr></tfoot>`;
 
   $('avail').innerHTML = thead + tbody + tfoot;
