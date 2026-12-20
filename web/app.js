@@ -199,7 +199,8 @@ function windows() {
     for (const m of members()) {
       const a = S.avail[m.id]?.d || {}, st = ds.slice(s, s + 4).map(d => a[d] || '');
       if (st.includes('n')) continue;
-      if (st.every(x => x === 'y')) { score += 1; full++; who.push(m.id); } else score += .5;
+      if (st.every(x => x === 'y')) { score += 1; full++; who.push(m.id); }
+      else if (st.some(x => x === 'y' || x === 'm')) score += .5;
     }
     out.push({s, start: ds[s], end: ds[s + 3], score, full, who});
   }
@@ -1512,6 +1513,7 @@ function renderAvail() {
   if (myGrid) {
     const myAvail = me ? (S.avail[me]?.d || {}) : {};
     const myIdAttr = me || '__pick__';
+    const locked = !!curStart;
     myGrid.innerHTML = ds.map(d => {
       const dt = pd(d);
       const v = myAvail[d] || '';
@@ -1520,7 +1522,7 @@ function renderAvail() {
       return `<button type="button" class="day-pick-btn ${v || 'empty'}${inWin ? ' in-win' : ''}" data-av="${esc(myIdAttr)}|${d}" aria-pressed="${v ? 'true' : 'false'}">
         <span class="dp-top">
           <span class="dp-day"><span class="dp-wd">${WD[dt.getDay()]}</span><span class="dp-dt">${dt.getDate()}/${dt.getMonth() + 1}</span></span>
-          ${inWin ? '<span class="dp-win" title="Thuộc khung đề xuất">Đề xuất</span>' : ''}
+          ${inWin ? `<span class="dp-win" title="${locked ? 'Khung đã chốt' : 'Thuộc khung đề xuất'}">${locked ? 'Đã chốt' : 'Đề xuất'}</span>` : ''}
         </span>
         <span class="dp-st">${stTxt}</span>
       </button>`;
