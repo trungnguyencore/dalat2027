@@ -1641,8 +1641,6 @@ function renderAvail() {
 function renderPlaces() {
   const list = allPlaces();
   const exactCnt = list.filter(p => !p.approx).length;
-  const subEl = $('places-sub');
-  if (subEl) subEl.textContent = `${list.length} địa điểm đã lọc seeding (${exactCnt} toạ độ chuẩn) · bấm +N1/+N2/+N3 để thêm vào lộ trình.`;
 
   const sortEl = $('place-sort');
   if (sortEl && sortEl.value !== placeSort) sortEl.value = placeSort;
@@ -1657,7 +1655,7 @@ function renderPlaces() {
 
   $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)} <span class="f-cnt">${counts[id] || 0}</span></button>`).join('');
 
-  const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, i + 1)));
+  const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, {dk: d, num: i + 1})));
   const qn = norm(searchQ.trim());
   const matchQ = p => !qn || norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (p.note || '') + ' ' + (CATS[p.cat] || '')).includes(qn);
   let fallbackAll = false;
@@ -1673,6 +1671,13 @@ function renderPlaces() {
     }
   }
 
+  const subEl = $('places-sub');
+  if (subEl) {
+    subEl.textContent = qn
+      ? `Đang hiện ${shown.length}/${list.length} địa điểm khớp "${searchQ.trim()}".`
+      : `${list.length} địa điểm đã lọc seeding (${exactCnt} toạ độ chuẩn) · bấm +Ngày để thêm hoặc bấm thẻ Ngày để xem trên lộ trình.`;
+  }
+
   if (placeSort === 'price-asc') shown.sort((a, b) => avgP(a.p) - avgP(b.p) || b.p.trust - a.p.trust);
   else if (placeSort === 'price-desc') shown.sort((a, b) => avgP(b.p) - avgP(a.p) || b.p.trust - a.p.trust);
   else if (placeSort === 'zone') shown.sort((a, b) => String(a.p.zone).localeCompare(String(b.p.zone)) || b.p.trust - a.p.trust);
@@ -1683,14 +1688,16 @@ function renderPlaces() {
     ? `<div class="search-fallback-note">Không có trong mục đang lọc — đang hiện <b>${shown.length}</b> kết quả trong tất cả ${list.length} địa điểm. <button type="button" class="link-btn" data-f="all">Về Tất cả</button></div>`
     : '';
   $('places').innerHTML = fallbackNote + (shown.map(({p, v}) => {
-    const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, dayNum = inPlan.get(p.id);
+    const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, planHit = inPlan.get(p.id);
+    const dayNum = planHit?.num || 0;
     const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm' : '/người') : 'Miễn phí';
-    return `<div class="card place">
+    return `<div class="card place${dayNum || stay ? ' in-plan' : ''}">
       <div class="place-top">
         <span class="tag cat-tag">${esc(CATS[p.cat])}</span>
         ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
         ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
-        ${dayNum ? `<span class="tag inplan">Ngày ${dayNum}</span>` : ''}
+        ${dayNum ? `<button type="button" class="tag inplan tag-jump" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}" title="Xem trên Lộ trình Ngày ${dayNum}">Ngày ${dayNum} ↗</button>` : ''}
+        ${stay ? '<span class="tag inplan">Đang ở</span>' : ''}
         ${p.approx ? '<span class="tag ap">Gần đúng</span>' : ''}
         ${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}
       </div>
@@ -1931,10 +1938,10 @@ function renderExcel() {
     ${cols.length
       ? cols.map(([id, r]) => `<th class="xls-col-head">
           <div class="xls-col-top">
-            <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
+            <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
             <button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá mục chi">×</button>
           </div>
-          <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" placeholder="Ngày / ghi chú" aria-label="Ngày">
+          <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày / ghi chú" aria-label="Ngày">
         </th>`).join('')
       : `<th class="xls-col-head" style="color:var(--mute);font-weight:600;padding:10px 12px">Chưa có cột chi phí</th>`}
     <th class="c-sum">Tổng người</th>
@@ -2969,6 +2976,32 @@ document.addEventListener('click', async e => {
       toast('Đã đổi sang ' + mname(me), 'ok');
     } else {
       renderGate();
+    }
+    return;
+  }
+  if (t.dataset.gotoday) {
+    const [dk, pid] = t.dataset.gotoday.split('|');
+    if (DAYS.includes(dk)) {
+      curDay = dk;
+      hlIdx = -1;
+      lsSet('dl27-day', curDay);
+      stopSim(true);
+      location.hash = '#lo-trinh';
+      route();
+      $('daylist').innerHTML = '';
+      await renderDay();
+      if (pid) {
+        const stopIdx = curRes?.seq
+          ? curRes.seq.findIndex((pt, idx) => idx > 0 && idx < curRes.seq.length - 1 && pt.key === pid) - 1
+          : planOf(dk).stops.findIndex(s => s.id === pid);
+        if (stopIdx >= 0) {
+          const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
+          if (card) {
+            card.classList.add('hl');
+            card.scrollIntoView({behavior: 'smooth', block: 'center'});
+          }
+        }
+      }
     }
     return;
   }

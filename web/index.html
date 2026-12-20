@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=31">
+  <link rel="stylesheet" href="styles.css?v=32">
 </head>
 
 <body>
@@ -231,21 +231,23 @@
           <p id="places-sub" class="lead" style="margin:0">Đang tải danh sách đã lọc seeding…</p>
         </div>
       </div>
-      <div class="search-bar">
-        <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, đường, khu vực…"
-          aria-label="Tìm nhanh địa điểm">
-        <select id="place-sort" aria-label="Sắp xếp địa điểm">
-          <option value="rec">Đề xuất &amp; Bình chọn</option>
-          <option value="price-asc">Giá thấp → cao</option>
-          <option value="price-desc">Giá cao → thấp</option>
-          <option value="zone">Theo khu vực</option>
-        </select>
-        <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
+      <div class="places-toolbar">
+        <div class="search-bar">
+          <input type="search" id="place-search" placeholder="Tìm nhanh tên quán, đường, khu vực…"
+            aria-label="Tìm nhanh địa điểm">
+          <select id="place-sort" aria-label="Sắp xếp địa điểm">
+            <option value="rec">Đề xuất &amp; Bình chọn</option>
+            <option value="price-asc">Giá thấp → cao</option>
+            <option value="price-desc">Giá cao → thấp</option>
+            <option value="zone">Theo khu vực</option>
+          </select>
+          <button type="button" id="place-search-clear" class="sm" hidden>Xoá</button>
+        </div>
+        <div class="filters" id="filters"></div>
       </div>
-      <div class="filters" id="filters"></div>
       <div class="grid" id="places"></div>
       <details class="card add-place-box" style="margin-top:16px">
-        <summary>+ Thêm địa điểm mới vào danh sách nhóm</summary>
+        <summary><span class="add-pill">+ Mới</span><span>Thêm địa điểm vào danh sách nhóm</span></summary>
         <form class="f" id="addplace" style="margin-top:12px">
           <div class="row">
             <input type="text" id="np-link" placeholder="Dán link Google Maps" style="flex:1 1 220px">
@@ -460,11 +462,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=31"></script>
-  <script src="data.js?v=31"></script>
-  <script src="route.js?v=31"></script>
-  <script src="store.js?v=31"></script>
-  <script src="app.js?v=31"></script>
+  <script src="config.js?v=32"></script>
+  <script src="data.js?v=32"></script>
+  <script src="route.js?v=32"></script>
+  <script src="store.js?v=32"></script>
+  <script src="app.js?v=32"></script>
 </body>
 
 </html>

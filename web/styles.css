@@ -616,14 +616,41 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .tag.rain-tag{background:var(--aft-bg);color:var(--aft-ink)}
 .tag.ap{background:var(--warn-bg);color:var(--warn-ink)}
 .tag.inplan{background:var(--pine);color:var(--pine-ink)}
+button.tag-jump{
+  min-height:24px;
+  padding:2px 9px;
+  border-radius:99px;
+  border:1px solid var(--pine);
+  background:var(--pine-glass-pri);
+  color:var(--pine-ink);
+  font-size:11.5px;
+  font-weight:700;
+  box-shadow:0 2px 6px rgba(24,60,44,.18),inset 0 1px 0 rgba(255,255,255,.22);
+}
+button.tag-jump:hover:not(:disabled){
+  background:var(--pine-hover);
+  border-color:var(--pine-hover);
+  color:var(--pine-ink);
+  transform:translateY(-1px);
+}
 
 /* ========== TAB 2: ĐỊA ĐIỂM ========== */
+.places-toolbar{
+  background:var(--glass-bg);
+  backdrop-filter:blur(20px) saturate(180%);
+  -webkit-backdrop-filter:blur(20px) saturate(180%);
+  border:1px solid var(--glass-border);
+  border-radius:16px;
+  padding:12px 13px 10px;
+  margin-bottom:14px;
+  box-shadow:var(--glass-shadow);
+}
 .search-bar{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .search-bar input{flex:1 1 240px}
 .search-bar select{flex:0 0 auto;min-width:175px;font-size:13.5px;font-weight:600}
 
-.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}
-.filters button{flex:none;min-height:36px;font-size:13px;border-radius:99px;padding:0 13px;white-space:nowrap;gap:6px}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:0}
+.filters button{flex:none;min-height:35px;font-size:13px;border-radius:99px;padding:0 13px;white-space:nowrap;gap:6px}
 .filters button .f-cnt{
   font-size:11.5px;
   font-weight:700;
@@ -633,10 +660,17 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   color:var(--mute);
   font-variant-numeric:tabular-nums;
 }
-.filters button.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine);font-weight:700}
+.filters button.on{
+  background:var(--pine-glass-pri);
+  color:var(--pine-ink);
+  border-color:var(--pine);
+  font-weight:700;
+  box-shadow:0 3px 10px rgba(24,60,44,.22),inset 0 1px 0 rgba(255,255,255,.24);
+}
 .filters button.on .f-cnt{background:rgba(255,255,255,.22);color:inherit}
 
 .place{display:flex;flex-direction:column;gap:7px}
+.place.in-plan{border-color:var(--pine-bd);box-shadow:var(--glass-shadow),inset 0 2px 0 var(--pine-bd)}
 .place:hover{border-color:var(--pine-bd);box-shadow:var(--glass-shadow-hover);transform:translateY(-2px)}
 .place-top{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
 .place h3{margin:0;font-size:17px;font-weight:700;line-height:1.35;letter-spacing:-.01em}
@@ -646,6 +680,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   font-weight:700;
   color:var(--pine);
   background:var(--pine-soft);
+  border:1px solid var(--pine-bd);
   padding:2px 8px;
   border-radius:7px;
   font-variant-numeric:tabular-nums;
@@ -654,7 +689,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .place .meta{font-size:12.5px;color:var(--mute);line-height:1.4}
 .day-quick{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
 .day-quick span{font-size:12.5px;color:var(--mute);font-weight:600}
-.day-quick button{min-height:32px;font-size:12.5px;padding:0 10px;border-radius:8px;background:var(--surface)}
+.day-quick button{min-height:32px;font-size:12.5px;padding:0 10px;border-radius:9px}
 .vote{
   display:flex;
   gap:8px;
@@ -665,12 +700,18 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
   flex-wrap:wrap;
 }
 .vote button.sm{min-height:34px}
-.vote button.up.on{background:var(--pine);color:var(--pine-ink);border-color:var(--pine)}
+.vote button.up.on{background:var(--pine-glass-pri);color:var(--pine-ink);border-color:var(--pine)}
 .vote button.down.on{background:var(--err);color:var(--pin-border);border-color:var(--err)}
 .net{font-weight:800;font-size:15px;min-width:2em;text-align:center;font-variant-numeric:tabular-nums}
 .voters{font-size:12px;color:var(--mute)}
 .apfix{display:flex;gap:7px;margin-top:4px}
 .apfix input{flex:1 1 auto;min-height:36px;font-size:13.5px}
+.add-place-box{border-color:var(--pine-bd)}
+.add-place-box summary{gap:8px}
+.add-place-box summary .add-pill{
+  font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:99px;
+  background:var(--pine-soft);color:var(--pine);border:1px solid var(--pine-bd);
+}
 
 /* ========== TAB 3: CHI PHÍ (NÂNG CẤP TOÀN DIỆN) ========== */
 .cost-head{
@@ -835,7 +876,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 
 /* Excel Table (Tên dọc · Chi phí ngang · Tổng dưới cùng) */
 .xls-card{padding:0;overflow:hidden;position:relative}
-.xls-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
+.xls-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
 .xls-table{
   border-collapse:separate;
   border-spacing:0;
@@ -897,7 +938,7 @@ h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-wei
 .xls-table tbody tr:hover td.c-name{background:var(--sticky-me)}
 .xls-table tfoot td.c-name{background:var(--sticky-foot)}
 
-.xls-col-head{min-width:148px}
+.xls-col-head{min-width:168px}
 .xls-col-top{display:flex;align-items:center;gap:3px}
 .xls-col-top .xls-cell{
   min-height:30px!important;
