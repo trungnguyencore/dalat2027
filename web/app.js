@@ -910,7 +910,7 @@ function renderWeather() {
   const P = pmap();
   const dayIdx = DAYS.indexOf(curDay) + 1;
   const outdoorCnt = planOf(curDay).stops.filter(s => isOutdoorPlace(P[s.id])).length;
-  const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span>${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span></button>`;
+  const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span class="wx-rain-full">${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span><span class="wx-rain-short">${rainPlanMode ? 'Tắt mưa' : 'Mưa'}</span></button>`;
   const rainBanner = (show) => show ? `<div class="wx-alert">
       <span>${outdoorCnt ? `Ngày ${dayIdx} có <b>${outdoorCnt} điểm ngoài trời</b> — cân nhắc bấm <b>Đổi ⇄</b> hoặc <b>Thay thế</b> sang quán trong nhà.` : `Ngày ${dayIdx} không có điểm ngoài trời, đi mưa vẫn rất ổn.`}</span>
       <div class="wx-alert-acts">
@@ -921,7 +921,7 @@ function renderWeather() {
 
   if (!wxData || !wxData.current || !wxData.daily) {
     el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
-    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div><div class="wx-right">${rainBtn}</div>${rainBanner(rainPlanMode)}`;
+    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
     return;
   }
   const cur = wxData.current;
@@ -946,7 +946,8 @@ function renderWeather() {
       <span class="wx-desc">${esc(wmoText(cur.weather_code))}</span>
       <span class="wx-meta">Ẩm ${Math.round(cur.relative_humidity_2m)}% · mưa ${Math.round(popNow)}%</span>
     </div>
-    <div class="wx-right"><div class="wx-days">${chips}</div>${rainBtn}</div>
+    <div class="wx-days">${chips}</div>
+    ${rainBtn}
     ${rainBanner(rainRisk || rainPlanMode)}`;
 }
 
@@ -1111,9 +1112,10 @@ function renderTripTemplates() {
     <summary class="trip-tpl-sum">
       <span class="trip-tpl-sum-l">
         <span class="trip-tpl-pill">3 Mẫu tổng</span>
-        <span>Lịch trình 3 ngày 2 đêm trọn gói (chi phí + Plan phụ X từng điểm)</span>
+        <span class="tpl-sum-full">Lịch trình 3 ngày 2 đêm trọn gói (chi phí + Plan phụ X từng điểm)</span>
+        <span class="tpl-sum-short">3N2Đ + Plan phụ (X)</span>
       </span>
-      <span class="trip-tpl-hint">Bấm xem &amp; áp dụng</span>
+      <span class="trip-tpl-hint"><span class="tpl-hint-full">Bấm xem &amp; áp dụng</span><span class="tpl-hint-short">Xem ▾</span></span>
     </summary>
     <div class="trip-tpl-grid">${TRIP_TEMPLATES.map(tpl => {
       const per = templateCostPerPerson(tpl);
