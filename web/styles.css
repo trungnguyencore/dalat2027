@@ -138,6 +138,18 @@ body{
   0%,100%{box-shadow:0 0 0 0 rgba(24,116,69,.42)}
   50%{box-shadow:0 0 0 5px rgba(24,116,69,0)}
 }
+@keyframes spin360{
+  to{transform:rotate(360deg)}
+}
+@keyframes apiTick{
+  0%{transform:scale(1)}
+  40%{transform:scale(1.08)}
+  100%{transform:scale(1)}
+}
+@keyframes toastIn{
+  from{opacity:0;transform:translate(-50%,10px) scale(.96)}
+  to{opacity:1;transform:translate(-50%,0) scale(1)}
+}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
 a{color:var(--pine);text-underline-offset:3px}
 button,select,input{font:inherit;font-size:15px}
@@ -162,13 +174,32 @@ button,.btn{
   box-shadow:var(--btn-shadow),inset 0 1px 0 var(--glass-rim);
   transition:background-color .2s var(--ease-spring),border-color .2s var(--ease-spring),color .2s var(--ease-spring),box-shadow .22s var(--ease-spring),transform .18s var(--ease-spring);
 }
+button.pri,.btn.pri,.swap-trigger,.daytabs button,.sess-pill,.day-pick-btn{
+  position:relative;
+  overflow:hidden;
+}
+button.pri::before,.btn.pri::before,.swap-trigger::before,.daytabs button::before,.sess-pill::before,.day-pick-btn::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(115deg,transparent 22%,rgba(255,255,255,.26) 48%,rgba(255,255,255,.06) 62%,transparent 80%);
+  transform:translateX(-135%);
+  transition:transform .56s var(--ease-spring);
+  pointer-events:none;
+}
+@media(hover:hover){
+  button.pri:hover:not(:disabled)::before,.btn.pri:hover::before,.swap-trigger:hover:not(:disabled)::before,
+  .daytabs button:hover:not(:disabled)::before,.sess-pill:hover:not(:disabled)::before,.day-pick-btn:hover:not(:disabled)::before{
+    transform:translateX(135%);
+  }
+}
 button:hover:not(:disabled),.btn:hover{
   border-color:var(--pine-bd);
   background:var(--glass-btn-hover);
   box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-rim);
   transform:translateY(-1px);
 }
-button:active:not(:disabled),.btn:active{transform:scale(.97)}
+button:active:not(:disabled),.btn:active{transform:scale(.972);transition-duration:.1s}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{
   outline:2px solid var(--pine);
   outline-offset:2px;
@@ -313,16 +344,19 @@ header{
   background:var(--surface-2);
   color:var(--ink);
   white-space:nowrap;
+  transition:background-color .2s var(--ease-spring),color .2s var(--ease-spring);
 }
+.api-ms.tick{animation:apiTick .28s var(--ease-spring)}
 .api-ms.fast{background:var(--ok-bg);color:var(--ok)}
 .api-ms.mid{background:var(--warn-bg);color:var(--warn-ink)}
 .api-ms.slow,.api-ms.err{background:var(--err-bg);color:var(--err)}
+#sync-refresh.spinning svg{animation:spin360 .75s linear infinite}
 
 .api-pop{
   position:absolute;
   top:calc(100% + 10px);
   right:0;
-  width:min(330px,calc(100vw - 24px));
+  width:min(340px,calc(100vw - 24px));
   z-index:2500;
   background:var(--glass-strong);
   backdrop-filter:blur(26px) saturate(200%);
@@ -345,14 +379,57 @@ header{
 }
 .api-list{display:grid;gap:6px}
 .api-row{
+  display:grid;
+  gap:5px;
+  padding:8px 10px;
+  border-radius:11px;
+  background:var(--glass-btn);
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--glass-rim);
+}
+.api-row-top{
   display:flex;
   align-items:center;
   justify-content:space-between;
   gap:10px;
-  padding:7px 9px;
-  border-radius:10px;
-  background:var(--surface);
-  border:1px solid var(--line);
+}
+.api-bar{
+  height:3px;
+  border-radius:99px;
+  background:var(--surface-2);
+  overflow:hidden;
+}
+.api-bar i{
+  display:block;
+  height:100%;
+  border-radius:99px;
+  background:var(--line2);
+  transition:width .36s var(--ease-spring);
+}
+.api-bar i.fast{background:var(--ok)}
+.api-bar i.mid{background:var(--warn-ink)}
+.api-bar i.slow,.api-bar i.err{background:var(--err)}
+.api-pop-foot{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding-top:7px;
+  margin-top:2px;
+  border-top:1px solid var(--line);
+  font-size:11px;
+  color:var(--mute);
+  font-variant-numeric:tabular-nums;
+}
+.kbd-hint{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.kbd-hint kbd{
+  font:700 10px/1 var(--font-ui);
+  padding:3px 5px;
+  border-radius:5px;
+  background:var(--glass-btn);
+  border:1px solid var(--line2);
+  color:var(--ink);
+  box-shadow:inset 0 1px 0 var(--glass-rim);
 }
 .api-info{display:grid;gap:1px;min-width:0}
 .api-name{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink)}
@@ -1701,12 +1778,15 @@ form.f{display:grid;gap:10px}
 /* Toast */
 .toast{
   position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:4000;
-  background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:99px;
-  font-size:13.5px;font-weight:600;max-width:calc(100vw - 28px);text-align:center;
-  box-shadow:0 6px 20px rgba(0,0,0,.24);
+  background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:99px;
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(22px) saturate(190%);-webkit-backdrop-filter:blur(22px) saturate(190%);
+  font-size:13.5px;font-weight:700;max-width:calc(100vw - 28px);text-align:center;
+  box-shadow:var(--glass-shadow-hover);
+  animation:toastIn .22s var(--ease-spring) both;
 }
-.toast.ok{background:var(--pine);color:var(--pine-ink)}
-.toast.err{background:var(--err);color:var(--pin-border)}
+.toast.ok{background:var(--pine-glass-pri);color:var(--pine-ink);border-color:var(--pine)}
+.toast.err{background:var(--err);color:var(--pin-border);border-color:var(--err)}
 .toast[hidden]{display:none}
 
 /* Weather strip */
@@ -1739,7 +1819,8 @@ form.f{display:grid;gap:10px}
 .alt-panel{
   margin-top:10px;padding:11px;background:var(--glass-strong);
   backdrop-filter:blur(20px) saturate(180%);-webkit-backdrop-filter:blur(20px) saturate(180%);
-  border:1px solid var(--line2);border-radius:13px;box-shadow:var(--glass-shadow);display:grid;gap:8px;
+  border:1px solid var(--glass-border);border-radius:14px;box-shadow:var(--glass-shadow);display:grid;gap:8px;
+  animation:popIn .2s var(--ease-spring) both;
 }
 .alt-panel[hidden]{display:none}
 .alt-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:700;color:var(--ink);padding:0 2px}
