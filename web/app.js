@@ -52,6 +52,7 @@ let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
 let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
 let wxData = null;
+let rainPlanMode = false;
 let ready = false;
 let toastTimer = 0;
 
@@ -866,6 +867,7 @@ function wmoText(code) {
   return 'Có mây';
 }
 const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+const isOutdoorPlace = p => !!p && !p.rain && (p.cat === 'may' || p.cat === 'checkin');
 
 async function loadWeather() {
   const cached = lsGet('dl27-wx', null);
@@ -894,9 +896,21 @@ async function loadWeather() {
 function renderWeather() {
   const el = $('weather-strip');
   if (!el) return;
+  const P = pmap();
+  const dayIdx = DAYS.indexOf(curDay) + 1;
+  const outdoorCnt = planOf(curDay).stops.filter(s => isOutdoorPlace(P[s.id])).length;
+  const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span>${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span></button>`;
+  const rainBanner = (show) => show ? `<div class="wx-alert">
+      <span>${outdoorCnt ? `Ngày ${dayIdx} có <b>${outdoorCnt} điểm ngoài trời</b> — cân nhắc bấm <b>Đổi ⇄</b> hoặc <b>Thay thế</b> sang quán trong nhà.` : `Ngày ${dayIdx} không có điểm ngoài trời, đi mưa vẫn rất ổn.`}</span>
+      <div class="wx-alert-acts">
+        <button type="button" class="sm" data-gorain="1">Lọc quán tránh mưa</button>
+        <button type="button" class="sm pri" data-applytpl="food">Mẫu 3 · Tránh mưa</button>
+      </div>
+    </div>` : '';
+
   if (!wxData || !wxData.current || !wxData.daily) {
-    el.className = 'wx-strip';
-    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C · Nên mang áo ấm & áo mưa gọn.</span></div>`;
+    el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
+    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div><div class="wx-right">${rainBtn}</div>${rainBanner(rainPlanMode)}`;
     return;
   }
   const cur = wxData.current;
@@ -913,16 +927,16 @@ function renderWeather() {
     return `<span class="wx-chip">${esc(label)}: ${minT}–${maxT}°C · mưa ${pop}%</span>`;
   }).join('');
 
-  el.className = 'wx-strip' + (rainRisk ? ' warn' : '');
+  el.className = 'wx-strip' + ((rainRisk || rainPlanMode) ? ' warn' : '');
   el.innerHTML = `
     <div class="wx-now">
-      <span class="wx-ico">${rainRisk ? ICO_RAIN : ICO_CLOUD}</span>
+      <span class="wx-ico">${(rainRisk || rainPlanMode) ? ICO_RAIN : ICO_CLOUD}</span>
       <span class="wx-temp">${Math.round(cur.temperature_2m)}°C</span>
       <span class="wx-desc">${esc(wmoText(cur.weather_code))}</span>
       <span class="wx-meta">Ẩm ${Math.round(cur.relative_humidity_2m)}% · mưa ${Math.round(popNow)}%</span>
     </div>
-    <div class="wx-days">${chips}</div>
-    ${rainRisk ? `<div class="wx-alert"><span>Có khả năng mưa — bấm Thay thế ở các điểm ngoài trời nếu cần.</span></div>` : ''}`;
+    <div class="wx-right"><div class="wx-days">${chips}</div>${rainBtn}</div>
+    ${rainBanner(rainRisk || rainPlanMode)}`;
 }
 
 // ---------- gợi ý Plan B / Plan C ----------
@@ -1394,6 +1408,7 @@ async function renderDay() {
   };
 
   // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
+  renderWeather();
   if (!built) {
     curRes = null;
     const rawStops = pl.stops.map((s, pi) => P[s.id] ? {s, st: P[s.id], pi} : null).filter(Boolean);
@@ -1422,12 +1437,15 @@ async function renderDay() {
         if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
         stayOpts.sort((a, b) => a - b);
         const timeVal = typeof s.at === 'number' ? toHHMM(s.at) : '';
+        const outdoor = rainPlanMode && isOutdoorPlace(st);
+        const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
+        const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
         h += `<div class="node"><div class="tm">
             <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
             <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           </div>
-          <div class="stop" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span></h4>
-          <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+          <div class="stop${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span></h4>
+          <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}${outdoorTag}${indoorTag}</div>
           ${altPairHtml(s, pi)}
           <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
             <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(st))}">Maps</a>
@@ -1508,14 +1526,17 @@ async function renderDay() {
       const stayOpts = [30, 45, 60, 90, 120, 180];
       if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
       stayOpts.sort((a, b) => a - b);
+      const outdoor = rainPlanMode && isOutdoorPlace(st);
+      const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
+      const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
       h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
       h += `<div class="node"><div class="tm">
           <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
         </div>
-        <div class="stop${hlIdx === idx ? ' hl' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
-        <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}</div>
+        <div class="stop${hlIdx === idx ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này"><h4><span class="n ${sk}">${idx + 1}</span><span>${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4>
+        <div class="sub">${st.p[1] ? k(avgP(st)) : 'Miễn phí'} · Mở: ${esc(st.open || 'Xem Maps')}${st.approx ? ' · <span class="tag ap">gần đúng</span>' : ''}${outdoorTag}${indoorTag}</div>
         ${altPairHtml(pl.stops[pi], pi)}
         ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
         ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
@@ -3067,6 +3088,20 @@ document.addEventListener('click', async e => {
       await savePlan(dk, stops);
       toast(`Đã thêm và thay thế "${name}"`, 'ok');
     }
+    return;
+  }
+  if (t.id === 'b-rain-plan') {
+    rainPlanMode = !rainPlanMode;
+    renderWeather();
+    await renderDay();
+    return;
+  }
+  if (t.dataset.gorain) {
+    filt = 'rain'; lsSet('dl27-filter', 'rain');
+    location.hash = '#dia-diem';
+    route();
+    renderPlaces();
+    toast('Đang lọc các địa điểm trong nhà tránh mưa', 'ok');
     return;
   }
   if (t.id === 'b-copy-trip') { copyTripSummary(); return; }

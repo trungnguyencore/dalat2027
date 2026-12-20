@@ -1978,17 +1978,22 @@ form.f{display:grid;gap:10px}
 .wx-temp{font-weight:800;font-size:17.5px;font-variant-numeric:tabular-nums}
 .wx-desc{font-weight:700}
 .wx-meta{color:var(--mute);font-size:12.5px}
-.wx-days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.wx-right{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.wx-days{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;max-width:100%}
 .wx-days::-webkit-scrollbar{display:none}
 .wx-chip{
   background:var(--surface);border:1px solid var(--line);border-radius:8px;
   padding:4px 9px;font-size:12px;font-weight:600;color:var(--ink);
   font-variant-numeric:tabular-nums;white-space:nowrap;flex:none;
 }
+.wx-rain-btn{min-height:32px!important;padding:0 10px!important;font-size:12px!important;border-radius:99px!important;white-space:nowrap;flex:none}
+.wx-rain-btn.on{background:var(--warn-bg)!important;color:var(--warn-ink)!important;border-color:var(--warn-bd)!important}
 .wx-alert{
-  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;
-  padding-top:8px;border-top:1px solid var(--warn-bd);font-size:13px;color:var(--warn-ink);font-weight:600;
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-top:9px;border-top:1px solid var(--warn-bd);font-size:13px;color:var(--warn-ink);font-weight:600;
 }
+.wx-alert-acts{display:flex;gap:7px;flex-wrap:wrap;flex:none}
+.stop.outdoor-warn{border-style:dashed;border-color:var(--warn-bd);box-shadow:var(--glass-shadow),inset 3px 0 0 var(--warn-ink)}
 
 /* Inline swap & session picker panel */
 .alt-panel{
@@ -2295,7 +2300,10 @@ form.f{display:grid;gap:10px}
   .two{grid-template-columns:minmax(0,1fr);gap:12px}
   .bud .r{grid-template-columns:minmax(0,1fr) 6.5em}
   .bud .r .bar{grid-column:1/-1;order:3}
-  .wx-days{width:100%}
+  .wx-right{width:100%}
+  .wx-days{flex:1 1 auto}
+  .wx-alert-acts{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .wx-alert-acts button{width:100%}
   .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
   #map{height:44vh;min-height:270px}
 
