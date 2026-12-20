@@ -1036,16 +1036,53 @@ button.tag-jump:hover:not(:disabled){
 .xls-table tfoot td.num{text-align:right}
 .xls-table tfoot td.pos{color:var(--ok)}
 .xls-table tfoot td.neg{color:var(--err)}
+.xls-table tfoot td.balanced{color:var(--mute);font-weight:700}
+.xls-table tfoot td.imbalanced{padding:7px 8px}
+.xls-diff-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  border-radius:999px;
+  font-size:11.5px;
+  font-weight:800;
+  letter-spacing:-.01em;
+  background:var(--warn-bg);
+  color:var(--warn-ink);
+  border:1px solid var(--warn-bd);
+  white-space:nowrap;
+}
 
 .xls-legend{
   display:flex;
   justify-content:space-between;
+  align-items:center;
   gap:8px;
   flex-wrap:wrap;
   font-size:12.5px;
   color:var(--mute);
   margin-top:8px;
   padding:0 2px;
+}
+.xls-key-hint{
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  font-size:12px;
+}
+.xls-key-hint kbd{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:20px;
+  height:19px;
+  padding:0 5px;
+  border-radius:5px;
+  font-family:inherit;
+  font-size:10.5px;
+  font-weight:700;
+  color:var(--ink);
+  background:var(--glass-btn);
+  border:1px solid var(--line2);
 }
 
 /* Balances & Settlement Transfer Cards */
@@ -2389,6 +2426,7 @@ form.f{display:grid;gap:10px}
   .kpi-val{font-size:17.5px}
   .kpi-sub{font-size:11px}
   .xls-scroll-hint{display:inline-flex}
+  .xls-key-hint{display:none}
   .xls-table thead th.c-name,.xls-table tbody td.c-name,.xls-table tfoot td.c-name{min-width:124px;padding:9px 9px}
   .xls-table .me-pill{font-size:9.5px;padding:1px 5px}
 

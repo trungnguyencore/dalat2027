@@ -2013,6 +2013,34 @@ function updateSplitPreview() {
   prevEl.innerHTML = `<b>${esc(mname(payer))}</b> trả <b>${k(amt)}</b> · Chia đều <b>${forIds.length} người</b> = <b>${k(share)}/người</b>`;
   prevEl.classList.add('ready');
 }
+function colSumMeta(sum) {
+  const rounded = Math.round(sum || 0);
+  if (Math.abs(sum || 0) < 0.5) {
+    return {
+      html: '0',
+      cls: 'num balanced',
+      title: 'Cột thu – chi đã cân bằng (0k)',
+      imbalanced: false
+    };
+  }
+  const sign = rounded > 0 ? '+' : '';
+  const txt = `${sign}${rounded.toLocaleString('vi-VN')}k`;
+  return {
+    html: `<span class="xls-diff-pill">Chênh ${txt}</span>`,
+    cls: `num ${rounded > 0 ? 'pos' : 'neg'} imbalanced`,
+    title: `Tổng cột thu – chi đang lệch ${txt}. Kiểm tra lại số + (đã trả) và - (phải đóng).`,
+    imbalanced: true
+  };
+}
+function applyColSumTd(td, sum) {
+  if (!td) return;
+  const meta = colSumMeta(sum);
+  td.className = meta.cls;
+  td.innerHTML = meta.html;
+  td.title = meta.title;
+  if (meta.imbalanced) td.dataset.imbalanced = '1';
+  else delete td.dataset.imbalanced;
+}
 function renderExcel() {
   const table = $('xls-table');
   if (!table) return;
@@ -2068,16 +2096,16 @@ function renderExcel() {
     </tr>`;
   }).join('')}</tbody>`;
 
+  const grandMeta = colSumMeta(grand);
   const tfoot = `<tfoot><tr>
     <td class="c-name">TỔNG</td>
     ${cols.length
       ? cols.map(([id]) => {
-          const s = colSums[id] || 0;
-          const cls = s > 0.4 ? 'pos' : s < -0.4 ? 'neg' : '';
-          return `<td class="num ${cls}" data-csum="${esc(id)}">${s ? (s > 0 ? '+' : '') + Math.round(s).toLocaleString('vi-VN') + 'k' : '0'}</td>`;
+          const meta = colSumMeta(colSums[id] || 0);
+          return `<td class="${meta.cls}" data-csum="${esc(id)}"${meta.imbalanced ? ' data-imbalanced="1"' : ''} title="${esc(meta.title)}">${meta.html}</td>`;
         }).join('')
       : '<td></td>'}
-    <td class="num" data-grand="1">${grand ? Math.round(grand).toLocaleString('vi-VN') + 'k' : '0'}</td>
+    <td class="${grandMeta.cls}" data-grand="1"${grandMeta.imbalanced ? ' data-imbalanced="1"' : ''} title="${esc(grandMeta.title)}">${grandMeta.html}</td>
   </tr></tfoot>`;
 
   table.innerHTML = thead + tbody + tfoot;
@@ -2430,10 +2458,7 @@ document.addEventListener('input', e => {
         let colSum = 0;
         table.querySelectorAll(`input[data-xid="${CSS.escape(colId)}"][data-xcol^="m:"]`).forEach(inp => { colSum += parseK(inp.value); });
         const csEl = table.querySelector(`[data-csum="${CSS.escape(colId)}"]`);
-        if (csEl) {
-          csEl.textContent = colSum ? (colSum > 0 ? '+' : '') + Math.round(colSum).toLocaleString('vi-VN') + 'k' : '0';
-          csEl.className = 'num' + (colSum > 0.4 ? ' pos' : colSum < -0.4 ? ' neg' : '');
-        }
+        applyColSumTd(csEl, colSum);
         let mSum = 0;
         table.querySelectorAll(`input[data-xcol="m:${CSS.escape(mId)}"]`).forEach(inp => { mSum += parseK(inp.value); });
         const msEl = table.querySelector(`[data-msum="${CSS.escape(mId)}"]`);
@@ -2451,7 +2476,7 @@ document.addEventListener('input', e => {
           if (mid in liveBal) liveBal[mid] += val;
         });
         const gEl = table.querySelector('[data-grand="1"]');
-        if (gEl) gEl.textContent = grand ? Math.round(grand).toLocaleString('vi-VN') + 'k' : '0';
+        applyColSumTd(gEl, grand);
         renderSheetSummary(members(), liveBal, sheetRowsSorted().length);
       }
     } else if (fmtEl.id === 'xs-amt') {
@@ -2527,16 +2552,50 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.key === 'Enter') {
-    if (e.target.id === 'np-q') {
-      e.preventDefault();
-      runNpSearch(e.target.value);
-    } else if (e.target.id === 'np-link') {
-      e.preventDefault();
-      $('np-fetch')?.click();
-    } else if (e.target.classList?.contains('an-link')) {
-      e.preventDefault();
-      e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
+  if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num'))) {
+    if (e.target?.matches?.('#xls-table input[data-xid]')) {
+      const table = $('xls-table');
+      const colId = e.target.dataset.xid;
+      const xcol = e.target.dataset.xcol || '';
+      const dir = (e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey)) ? -1 : 1;
+      const colNums = [...table.querySelectorAll(`input.xls-num[data-xid="${CSS.escape(colId)}"]`)];
+      let next = null;
+      if (xcol === 'item' && dir > 0) {
+        next = table.querySelector(`input[data-xid="${CSS.escape(colId)}"][data-xcol="date"]`) || colNums[0];
+      } else if (xcol === 'date') {
+        next = dir > 0 ? colNums[0] : table.querySelector(`input[data-xid="${CSS.escape(colId)}"][data-xcol="item"]`);
+      } else if (xcol.startsWith('m:')) {
+        const idx = colNums.indexOf(e.target);
+        if (idx >= 0 && idx + dir >= 0 && idx + dir < colNums.length) {
+          next = colNums[idx + dir];
+        } else if (idx >= 0 && idx + dir >= colNums.length && e.key === 'Enter') {
+          const allCols = [...table.querySelectorAll('thead input[data-xcol="item"]')].map(i => i.dataset.xid);
+          const ci = allCols.indexOf(colId);
+          if (ci >= 0 && ci + 1 < allCols.length) {
+            next = table.querySelector(`input.xls-num[data-xid="${CSS.escape(allCols[ci + 1])}"]`);
+          }
+        } else if (idx === 0 && dir < 0 && e.key === 'Enter') {
+          next = table.querySelector(`input[data-xid="${CSS.escape(colId)}"][data-xcol="date"]`);
+        }
+      }
+      if (next) {
+        e.preventDefault();
+        next.focus();
+        next.select?.();
+      }
+      return;
+    }
+    if (e.key === 'Enter') {
+      if (e.target.id === 'np-q') {
+        e.preventDefault();
+        runNpSearch(e.target.value);
+      } else if (e.target.id === 'np-link') {
+        e.preventDefault();
+        $('np-fetch')?.click();
+      } else if (e.target.classList?.contains('an-link')) {
+        e.preventDefault();
+        e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
+      }
     }
     return;
   }
