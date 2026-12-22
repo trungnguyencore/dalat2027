@@ -59,7 +59,7 @@ window.DATA = {
  "center": {
   "lat": 11.9434,
   "lng": 108.4372,
-  "name": "Chợ Đà Lạt (tạm, khi chưa chốt chỗ ở)"
+  "name": "Vị trí trung tâm tạm (chờ gửi vị trí home)"
  },
  "places": [
   {
@@ -81,7 +81,19 @@ window.DATA = {
    "lng": 108.464472,
    "approx": false,
    "w": "dawn",
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "89 Hoàng Hoa Thám, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Đồ uống vào ngắm cảnh / săn mây",
+     "p": "45k – 85k/người"
+    }
+   ]
   },
   {
    "id": "may-diengio",
@@ -102,7 +114,23 @@ window.DATA = {
    "lat": 11.8789,
    "lng": 108.5698,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đồi Chè Cầu Đất Farm, Xuân Trường, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "may-caugo",
@@ -111,8 +139,8 @@ window.DATA = {
    "zone": "caudat",
    "open": "4:30 – 9:00",
    "p": [
-    80,
-    120
+    30,
+    100
    ],
    "new": null,
    "trust": 3,
@@ -123,7 +151,27 @@ window.DATA = {
    "approx": false,
    "w": "dawn",
    "gmaps": "Cầu Gỗ Săn Mây Cầu Đất, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75"
+   "addr": "Cầu Gỗ Săn Mây Cầu Đất, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng khu vực cầu gỗ",
+     "p": "30k – 50k/người"
+    },
+    {
+     "n": "Combo vé + cà phê sáng sớm",
+     "p": "80k – 120k/người"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "may-honbo",
@@ -144,7 +192,23 @@ window.DATA = {
    "approx": false,
    "w": "dawn",
    "gmaps": "Đỉnh Hòn Bồ , Phường 12, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   "addr": "Phường 12, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "may-thienphucduc",
@@ -165,7 +229,23 @@ window.DATA = {
    "approx": false,
    "gmaps": "Đồi Thiên Phúc Đức, Phường 7, Đà Lạt, Lâm Đồng",
    "w": "dawn",
-   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
+   "addr": "Phường 7, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "may-dankia",
@@ -186,7 +266,23 @@ window.DATA = {
    "approx": false,
    "w": "dawn",
    "gmaps": "Đồi Trọc – Hồ Đan Kia , Suối Vàng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đồi Trọc – Hồ Đan Kia , Suối Vàng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "may-caudat",
@@ -207,7 +303,23 @@ window.DATA = {
    "approx": false,
    "w": "dawn",
    "gmaps": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Tham quan đồi chè Cầu Đất",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Khu săn mây / đồ uống tại đồi chè",
+     "p": "40k – 90k"
+    }
+   ]
   },
   {
    "id": "may-giocaudat",
@@ -228,7 +340,19 @@ window.DATA = {
    "lng": 108.5612,
    "approx": false,
    "w": "dawn",
-   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75"
+   "addr": "Quốc lộ 20, Xuân Trường, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Đồ uống săn mây QL20",
+     "p": "45k – 85k/người"
+    }
+   ]
   },
   {
    "id": "may-diffhouse",
@@ -249,7 +373,19 @@ window.DATA = {
    "lng": 108.567,
    "approx": false,
    "w": "dawn",
-   "img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   "addr": "066/3 Đất Làng, Xuân Trường, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Đồ uống ngắm thung lũng mây Cầu Đất",
+     "p": "50k – 90k/người"
+    }
+   ]
   },
   {
    "id": "may-binhminhoi",
@@ -271,7 +407,23 @@ window.DATA = {
    "lng": 108.4648,
    "approx": false,
    "w": "dawn",
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "89 Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Đồ uống săn mây sáng sớm (đã gồm view)",
+     "p": "40k – 75k/món"
+    },
+    {
+     "n": "Món đặc biệt / tối acoustic",
+     "p": "Tối đa ~100k"
+    }
+   ]
   },
   {
    "id": "may-daphu",
@@ -292,7 +444,23 @@ window.DATA = {
    "approx": false,
    "w": "dawn",
    "gmaps": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "cf-ancafe",
@@ -314,7 +482,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "An Café , 63Bis Ba Tháng Hai, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75"
+   "addr": "63Bis Ba Tháng Hai, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê sữa / cold brew cam",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Trà thảo mộc / sinh tố bơ",
+     "p": "50k – 75k"
+    },
+    {
+     "n": "Bữa sáng / bánh mì ốp la",
+     "p": "50k – 80k"
+    }
+   ],
+   "view": "Sân vườn xanh mát thoáng rộng ngay trung tâm, dễ ngồi nhóm 6 người, có khu trong nhà."
   },
   {
    "id": "cf-tung",
@@ -336,7 +525,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Cà phê Tùng , 6 Khu Hòa Bình, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75"
+   "addr": "6 Khu Hòa Bình, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin đen / sữa nóng",
+     "p": "35k – 45k"
+    },
+    {
+     "n": "Sữa chua phô mai trứ danh",
+     "p": "20k – 30k"
+    },
+    {
+     "n": "Trà chanh nóng / cacao nóng",
+     "p": "35k – 55k"
+    }
+   ],
+   "view": "Quán di sản từ cuối thập niên 1950 ngay Khu Hòa Bình, không gian hoài cổ trong nhà, nhạc Trịnh."
   },
   {
    "id": "cf-intheforest",
@@ -357,7 +567,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "In The Forest , 86/7 Khe Sanh, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   "addr": "86/7 Khe Sanh, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "55k – 80k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "50k – 80k"
+    }
+   ],
+   "view": "Nhà gỗ mộc nằm kín trong rừng thông đường Khe Sanh, tách biệt và yên bình."
   },
   {
    "id": "cf-kong",
@@ -379,7 +610,28 @@ window.DATA = {
    "lat": 11.9394,
    "lng": 108.4748,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75"
+   "addr": "Kong Coffee, Đồi Dã Chiến, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "50k – 70k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "45k – 70k"
+    }
+   ],
+   "view": "Nhà gỗ mộc trên đồi Dã Chiến, không gian yên tĩnh, nhìn xa về ánh đèn phố về đêm."
   },
   {
    "id": "cf-laviet",
@@ -401,7 +653,32 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Là Việt Coffee , 200 Nguyễn Công Trứ, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75"
+   "addr": "200 Nguyễn Công Trứ, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Arabica Cầu Đất Pour-over / Drip",
+     "p": "55k – 80k"
+    },
+    {
+     "n": "Espresso / Latte / Cappuccino",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Cold brew / cà phê đóng chai",
+     "p": "50k – 75k"
+    },
+    {
+     "n": "Cà phê hạt rang mang về",
+     "p": "160k – 320k/gói"
+    }
+   ],
+   "view": "Xưởng rang specialty Arabica rộng rãi trong nhà (không phải quán view đồi), tập trung chất lượng hạt."
   },
   {
    "id": "cf-maylangthang",
@@ -423,7 +700,28 @@ window.DATA = {
    "lat": 11.9332,
    "lng": 108.4615,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75"
+   "addr": "7B Hẻm Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Đồ uống quán ngày thường (không show)",
+     "p": "50k – 100k"
+    },
+    {
+     "n": "Vé \"Chiều nhạc trên mây\" (gồm 1 nước)",
+     "p": "200k – 2.500k/người"
+    },
+    {
+     "n": "Bánh ngọt nhẹ",
+     "p": "45k – 70k"
+    }
+   ],
+   "view": "Sân khấu gỗ ngoài trời giữa thung lũng Hoàng Hoa Thám, view rộng, tối có đèn & nhạc sống (theo lịch show)."
   },
   {
    "id": "cf-melinh",
@@ -444,7 +742,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Mê Linh Coffee Garden , Tà Nung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75"
+   "addr": "Mê Linh Coffee Garden , Tà Nung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin nguyên chất / chồn",
+     "p": "55k – 95k"
+    },
+    {
+     "n": "Trà nóng / sinh tố trái cây",
+     "p": "55k – 85k"
+    },
+    {
+     "n": "Bánh ngọt / cơm lam ăn nhẹ",
+     "p": "40k – 80k"
+    }
+   ],
+   "view": "View 360° xuống hồ & đồi cà phê xanh mướt cung đèo Tà Nung, kèm khu rang xay tại chỗ."
   },
   {
    "id": "cf-still",
@@ -466,7 +785,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Still Cafe , 59 Nguyễn Trãi, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   "addr": "59 Nguyễn Trãi, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê kem muối / latte nóng",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Matcha Nhật / trà yuzu",
+     "p": "55k – 75k"
+    },
+    {
+     "n": "Bánh mì nướng / bánh ngọt kiểu Nhật",
+     "p": "35k – 65k"
+    }
+   ],
+   "view": "Tổ hợp nhà gỗ sân vườn phong cách Nhật yên tĩnh gần Ga Đà Lạt, có mái che trú mưa."
   },
   {
    "id": "cf-cheoveooo",
@@ -487,7 +827,28 @@ window.DATA = {
    "lng": 108.482295,
    "approx": false,
    "gmaps": "Tiệm cà phê Cheo Veooo , Hẻm Dã Chiến, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "Tiệm cà phê Cheo Veooo , Hẻm Dã Chiến, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "55k – 75k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "50k – 75k"
+    }
+   ],
+   "view": "Nhà gỗ mộc hẻm Dã Chiến nhìn thẳng xuống thung lũng đón hoàng hôn rực rỡ."
   },
   {
    "id": "cf-cobong",
@@ -510,7 +871,28 @@ window.DATA = {
    "lat": 11.9438,
    "lng": 108.4564,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75"
+   "addr": "238 Yersin, Phường 9, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 65k"
+    }
+   ],
+   "view": "Không gian Đà Lạt xưa ấm cúng trong nhà, hợp ngồi trò chuyện & trú mưa tối."
   },
   {
    "id": "cf-loicuagio",
@@ -519,8 +901,8 @@ window.DATA = {
    "zone": "caudat",
    "open": "6:30 – 22:00",
    "p": [
-    50,
-    80
+    70,
+    100
    ],
    "new": null,
    "trust": 3,
@@ -532,7 +914,28 @@ window.DATA = {
    "lat": 11.9388,
    "lng": 108.4862,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đường Huỳnh Tấn Phát, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê kem muối / bạc xỉu",
+     "p": "70k – 85k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng ấm",
+     "p": "75k – 100k"
+    },
+    {
+     "n": "Cacao nóng ngắm thung lũng đèn",
+     "p": "80k – 95k"
+    }
+   ],
+   "view": "View 360° ôm trọn thung lũng nhà kính Xóm Lèo – Trại Mát, buổi tối rực sáng ánh đèn vàng."
   },
   {
    "id": "cf-thongoi",
@@ -554,7 +957,28 @@ window.DATA = {
    "lat": 11.9228,
    "lng": 108.4426,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   "addr": "31/8 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê sữa / Americano nóng",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Trà đào cam sả / trà gừng quế",
+     "p": "55k – 75k"
+    },
+    {
+     "n": "Cacao nóng / sữa tươi trân châu",
+     "p": "55k – 75k"
+    }
+   ],
+   "view": "Lọt thỏm giữa đồi thông đầu đường 3/4, buổi tối lên đèn vàng ấm áp nhìn ra rừng thông."
   },
   {
    "id": "cf-tuimoto",
@@ -576,7 +1000,28 @@ window.DATA = {
    "lng": 108.488504,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hẻm 31 Sào Nam, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê pha máy / cold brew",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Trà hoa cúc / trà atiso nóng",
+     "p": "50k – 70k"
+    },
+    {
+     "n": "Bánh tiramisu / croissant",
+     "p": "45k – 65k"
+    }
+   ],
+   "view": "Nhà kính retro giữa vườn cúc họa mi nhìn xuống thung lũng nhà lồng Trại Mát."
   },
   {
    "id": "cf-ocuamuadong",
@@ -598,7 +1043,28 @@ window.DATA = {
    "lat": 11.9296,
    "lng": 108.4268,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75"
+   "addr": "88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "50k – 75k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "45k – 75k"
+    }
+   ],
+   "view": "Nhà gỗ vintage có ban công thoáng ngắm sườn đồi và đèn phố về đêm."
   },
   {
    "id": "cf-woodstock",
@@ -621,7 +1087,28 @@ window.DATA = {
    "lat": 11.9516,
    "lng": 108.4418,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75"
+   "addr": "80 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê sữa / bạc xỉu / cold brew",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Trà trái cây / cacao nóng",
+     "p": "50k – 75k"
+    },
+    {
+     "n": "Bánh ngọt ngồi chill tối",
+     "p": "40k – 60k"
+    }
+   ],
+   "view": "Nhà gỗ phong cách acoustic ấm áp ngay trung tâm Bùi Thị Xuân, mở khuya tới 22:30."
   },
   {
    "id": "cf-doimotnguoi",
@@ -642,7 +1129,28 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Đợi Một Người , Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "55k – 70k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "60k – 85k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "55k – 85k"
+    }
+   ],
+   "view": "Nhà kính nhỏ nằm giữa mặt hồ trong rừng thông hướng Tuyền Lâm – đèo Prenn."
   },
   {
    "id": "cf-changvang",
@@ -664,7 +1172,28 @@ window.DATA = {
    "lng": 108.46315,
    "approx": false,
    "w": "sunset",
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "Phường 10, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 70k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 70k"
+    }
+   ],
+   "view": "Sân hiên gỗ cao thoáng ngắm hoàng hôn & đèn vàng khu Hoàng Hoa Thám."
   },
   {
    "id": "cf-gach",
@@ -685,7 +1214,28 @@ window.DATA = {
    "lng": 108.3592,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75"
+   "addr": "Gạch since 1988, Tà Nung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 70k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 70k"
+    }
+   ],
+   "view": "Không gian mộc kiểu cũ trên đèo Tà Nung, view thung lũng cây xanh mát mắt."
   },
   {
    "id": "cf-horizonview",
@@ -707,7 +1257,28 @@ window.DATA = {
    "lat": 11.9219,
    "lng": 108.4421,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   "addr": "31/6 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "55k – 70k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "60k – 90k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "55k – 90k"
+    }
+   ],
+   "view": "Sân thượng trên cao đầu đèo Prenn, tầm nhìn thẳng rừng thông và thung lũng đèn."
   },
   {
    "id": "cf-kimochi",
@@ -729,7 +1300,28 @@ window.DATA = {
    "lng": 108.46773,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   "addr": "2/4 Trần Quang Diệu, Phường 10, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 70k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 70k"
+    }
+   ],
+   "view": "Quán gỗ mộc giữa đồi thông P.10, hợp ngắm chiều tà và tối yên tĩnh."
   },
   {
    "id": "cf-lululola",
@@ -751,7 +1343,28 @@ window.DATA = {
    "lng": 108.442118,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đèo Prenn, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê / trà / đá xay (ngày không show)",
+     "p": "40k – 80k"
+    },
+    {
+     "n": "Vé minishow acoustic (đã gồm 1 nước)",
+     "p": "350k – 1.600k/người"
+    },
+    {
+     "n": "Bánh ngọt / đồ ăn nhẹ",
+     "p": "45k – 75k"
+    }
+   ],
+   "view": "View đồi thông & ánh đèn Đà Lạt buổi tối, thoáng rộng, hợp ngồi chill sau bữa ăn."
   },
   {
    "id": "cf-meli",
@@ -773,7 +1386,28 @@ window.DATA = {
    "lng": 108.455448,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75"
+   "addr": "Mêli Thư Quán, Trần Hưng Đạo, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 60k"
+    }
+   ],
+   "view": "Thư quán ấm cúng có sách & nhạc nhẹ ngay trung tâm Trần Hưng Đạo."
   },
   {
    "id": "cf-wildernest",
@@ -794,7 +1428,28 @@ window.DATA = {
    "lng": 108.3568,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75"
+   "addr": "The Wilder-nest, Tà Nung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "55k – 90k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "50k – 90k"
+    }
+   ],
+   "view": "Thôn quê giữa đồi thông và suối nhỏ đèo Tà Nung, thoáng rộng gần thiên nhiên."
   },
   {
    "id": "cf-gocctung",
@@ -817,7 +1472,32 @@ window.DATA = {
    "lng": 108.441974,
    "approx": false,
    "w": "sunset",
-   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hẻm 32 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá",
+     "p": "40k – 50k"
+    },
+    {
+     "n": "Trà đào / trà gừng mật ong nóng",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Sô-cô-la nóng / Matcha latte",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Bánh ngọt ăn kèm",
+     "p": "35k – 55k"
+    }
+   ],
+   "view": "Hẻm dốc nhìn thẳng xuống rừng thông và ánh đèn thành phố đầu đèo Prenn, cực chill hoàng hôn & buổi tối."
   },
   {
    "id": "cf-chiecla",
@@ -838,7 +1518,28 @@ window.DATA = {
    "lng": 108.4872,
    "approx": false,
    "w": "sunset",
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "Dốc số 9, Trại Mát, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "45k – 70k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "40k – 70k"
+    }
+   ],
+   "view": "Dốc số 9 Trại Mát chuyên ngắm hoàng hôn đổ bóng xuống đồi nhà kính."
   },
   {
    "id": "cf-thunglungden",
@@ -860,28 +1561,69 @@ window.DATA = {
    "lat": 11.9371,
    "lng": 108.4854,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75"
+   "addr": "Dốc số 7 Trại Mát, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "55k – 80k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "50k – 80k"
+    }
+   ],
+   "view": "Nhìn trực diện thung lũng nhà kính Trại Mát lên đèn rực rỡ ban đêm."
   },
   {
    "id": "an-banhcanh",
    "name": "Bánh canh Xuân An (15A Nhà Chung)",
    "cat": "an",
    "zone": "tt",
-   "open": "7:00 – 15:00",
+   "open": "7:00 – 21:00",
    "p": [
     30,
     50
    ],
    "new": null,
    "trust": 3,
-   "note": "Quán lâu năm dân bản địa cực chuộng (bánh canh chả cá, giò heo, mì Quảng), nước dùng đậm đà chuẩn vị.",
+   "note": "Quán lâu năm dân bản địa cực chuộng: sáng bán bún bò/mì Quảng, từ trưa (11:30) bán bánh canh chả cá, giò heo.",
    "src": "https://dulichfun.com/quan-an-ngon-o-da-lat-noi-tieng-va-dong-khach.html",
    "lat": 11.93595,
    "lng": 108.43855,
    "approx": false,
    "w": "breakfast",
    "gmaps": "Bánh canh Xuân An , 15A Nhà Chung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   "addr": "15A Nhà Chung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh canh chả cá / giò heo (từ 11:30)",
+     "p": "30k – 45k"
+    },
+    {
+     "n": "Bún bò Huế (buổi sáng)",
+     "p": "35k – 50k"
+    },
+    {
+     "n": "Mì Quảng gà / heo (buổi sáng)",
+     "p": "35k – 45k"
+    }
+   ]
   },
   {
    "id": "an-banhcancaybo",
@@ -903,7 +1645,27 @@ window.DATA = {
    "lat": 11.9438,
    "lng": 108.4351,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "56 Tăng Bạt Hổ, Phường 1, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh căn trứng vịt / trứng cút",
+     "p": "30k – 45k"
+    },
+    {
+     "n": "Chén mắm hành xíu mại",
+     "p": "10k – 15k"
+    },
+    {
+     "n": "Sữa đậu nành nóng",
+     "p": "10k – 12k"
+    }
+   ]
   },
   {
    "id": "an-banhcanle",
@@ -924,7 +1686,27 @@ window.DATA = {
    "lng": 108.450762,
    "approx": false,
    "gmaps": "Bánh căn Cô Lệ , 27/44 Yersin, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "27/44 Yersin, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh căn trứng cút / trứng vịt",
+     "p": "30k – 40k"
+    },
+    {
+     "n": "Bánh căn nhân bò / xíu mại",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Chả cây / sữa đậu nành",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-banhcanthuy",
@@ -945,7 +1727,27 @@ window.DATA = {
    "lng": 108.435855,
    "approx": false,
    "gmaps": "Bánh căn Cô Thúy , Ấp Ánh Sáng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "Bánh căn Cô Thúy , Ấp Ánh Sáng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh căn trứng cút lòng đào",
+     "p": "30k – 40k"
+    },
+    {
+     "n": "Bánh căn nhân bò băm",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Xíu mại chén thêm",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-banhcan",
@@ -966,7 +1768,31 @@ window.DATA = {
    "approx": false,
    "w": "breakfast",
    "gmaps": "Bánh căn Nhà Chung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "Bánh căn Nhà Chung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh căn trứng cút / trứng gà (5 cặp)",
+     "p": "30k – 40k"
+    },
+    {
+     "n": "Bánh căn nhân bò / hải sản",
+     "p": "45k – 65k"
+    },
+    {
+     "n": "Chén xíu mại / chả gọi thêm",
+     "p": "10k – 20k"
+    },
+    {
+     "n": "Sữa đậu nành nóng",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-banhminga",
@@ -987,7 +1813,27 @@ window.DATA = {
    "lng": 108.43013,
    "approx": false,
    "gmaps": "Bánh mì Nga , 22 Ba Tháng Hai, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75"
+   "addr": "22 Ba Tháng Hai, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh mì thịt pate đặc biệt",
+     "p": "20k – 30k"
+    },
+    {
+     "n": "Bánh mì xíu mại / chả",
+     "p": "25k – 35k"
+    },
+    {
+     "n": "Sữa tươi / cà phê mang đi",
+     "p": "15k – 25k"
+    }
+   ]
   },
   {
    "id": "an-xiumaihd",
@@ -1008,7 +1854,31 @@ window.DATA = {
    "lng": 108.428411,
    "approx": false,
    "gmaps": "Bánh mì xíu mại Bé Linh , 26–37 Hoàng Diệu, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75"
+   "addr": "26–37 Hoàng Diệu, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh mì xíu mại chén (2 viên + da heo)",
+     "p": "15k – 25k"
+    },
+    {
+     "n": "Chả Huế / chả cây thêm",
+     "p": "6k/cây"
+    },
+    {
+     "n": "Bánh mì giòn thêm",
+     "p": "2k/ổ"
+    },
+    {
+     "n": "Sữa chua phô mai / sữa đậu nành",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-xiumai",
@@ -1029,7 +1899,27 @@ window.DATA = {
    "approx": false,
    "w": "breakfast",
    "gmaps": "Bánh mì xíu mại Hồng , 72 Yersin, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75"
+   "addr": "72 Yersin, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh mì xíu mại chén nóng",
+     "p": "20k – 30k"
+    },
+    {
+     "n": "Chả lụa / da heo gọi thêm",
+     "p": "10k – 15k"
+    },
+    {
+     "n": "Sữa đậu nành nóng",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-banhtrang",
@@ -1050,7 +1940,27 @@ window.DATA = {
    "approx": false,
    "w": "lunch",
    "gmaps": "Bánh tráng nướng Dì Đinh , 26 Hoàng Diệu, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "26 Hoàng Diệu, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh tráng trứng thập cẩm",
+     "p": "25k – 35k"
+    },
+    {
+     "n": "Bánh tráng bò khô / phô mai / hải sản",
+     "p": "30k – 45k"
+    },
+    {
+     "n": "Sữa đậu nành / nước ép",
+     "p": "15k – 25k"
+    }
+   ]
   },
   {
    "id": "an-banhuotlong",
@@ -1071,7 +1981,27 @@ window.DATA = {
    "lng": 108.435729,
    "approx": false,
    "gmaps": "Bánh ướt lòng gà Long , 202 Phan Đình Phùng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "202 Phan Đình Phùng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh ướt lòng gà truyền thống",
+     "p": "35k – 45k"
+    },
+    {
+     "n": "Phần đặc biệt (nhiều gà + trứng non)",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Gỏi gà / cháo lòng gà",
+     "p": "35k – 55k"
+    }
+   ]
   },
   {
    "id": "an-banhuotthao",
@@ -1093,7 +2023,27 @@ window.DATA = {
    "lat": 11.9324,
    "lng": 108.4348,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75"
+   "addr": "12A Triệu Việt Vương, Phường 4, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh ướt lòng gà xé",
+     "p": "35k – 45k"
+    },
+    {
+     "n": "Phần đặc biệt thêm trứng non",
+     "p": "50k – 60k"
+    },
+    {
+     "n": "Lòng gà thêm",
+     "p": "20k – 30k"
+    }
+   ]
   },
   {
    "id": "an-banhuot",
@@ -1114,7 +2064,27 @@ window.DATA = {
    "approx": false,
    "w": "breakfast",
    "gmaps": "Bánh ướt lòng gà Trang , 15F Tăng Bạt Hổ, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   "addr": "15F Tăng Bạt Hổ, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh ướt lòng gà thường",
+     "p": "35k – 45k"
+    },
+    {
+     "n": "Bánh ướt đùi gà / trứng non",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Sữa đậu nành / trà đá",
+     "p": "5k – 15k"
+    }
+   ]
   },
   {
    "id": "an-bunbocong",
@@ -1135,7 +2105,27 @@ window.DATA = {
    "lng": 108.442667,
    "approx": false,
    "gmaps": "Bún bò Công , 14 Phù Đổng Thiên Vương, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   "addr": "14 Phù Đổng Thiên Vương, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bún bò tái / nạm / chả Huế",
+     "p": "45k – 55k"
+    },
+    {
+     "n": "Bún bò giò heo đầy đủ",
+     "p": "55k – 65k"
+    },
+    {
+     "n": "Chả thêm / sữa đậu nành",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-bunrieucolan",
@@ -1157,7 +2147,27 @@ window.DATA = {
    "lat": 11.9447,
    "lng": 108.4366,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   "addr": "29 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bún riêu cua thường",
+     "p": "35k – 40k"
+    },
+    {
+     "n": "Bún riêu đầy đủ (giò + chả cây)",
+     "p": "45k – 50k"
+    },
+    {
+     "n": "Chả thêm / trà đá",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "an-chehe",
@@ -1178,7 +2188,27 @@ window.DATA = {
    "lng": 108.434499,
    "approx": false,
    "gmaps": "Chè Hé , 11A Ba Tháng Hai, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   "addr": "11A Ba Tháng Hai, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Chè trôi nước / chè bắp nóng",
+     "p": "15k – 25k"
+    },
+    {
+     "n": "Chè đậu ván / đậu ngự",
+     "p": "15k – 25k"
+    },
+    {
+     "n": "Chè thập cẩm lạnh",
+     "p": "20k – 30k"
+    }
+   ]
   },
   {
    "id": "an-kemphung",
@@ -1200,7 +2230,27 @@ window.DATA = {
    "lat": 11.9465,
    "lng": 108.4363,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   "addr": "97A Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Kem bơ sáp đặc biệt",
+     "p": "30k – 40k"
+    },
+    {
+     "n": "Kem bơ sầu riêng",
+     "p": "40k – 50k"
+    },
+    {
+     "n": "Yaourt phô mai / sinh tố trái cây",
+     "p": "15k – 35k"
+    }
+   ]
   },
   {
    "id": "an-kembo",
@@ -1221,7 +2271,27 @@ window.DATA = {
    "lng": 108.436985,
    "approx": false,
    "gmaps": "Kem bơ Thanh Thảo , 76 Nguyễn Văn Trỗi, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   "addr": "76 Nguyễn Văn Trỗi, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Kem bơ truyền thống (bơ sáp + kem dừa)",
+     "p": "25k – 30k"
+    },
+    {
+     "n": "Kem bơ sầu riêng",
+     "p": "40k – 50k"
+    },
+    {
+     "n": "Chè thái / rau câu trái dừa / flan",
+     "p": "15k – 40k"
+    }
+   ]
   },
   {
    "id": "an-taongo",
@@ -1242,7 +2312,31 @@ window.DATA = {
    "lng": 108.423774,
    "approx": false,
    "w": "dinner",
-   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   "addr": "11 Kim Đồng, Phường 6, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu gà lá é (nhỏ / vừa / lớn)",
+     "p": "200k – 400k/nồi"
+    },
+    {
+     "n": "Chân gà hấp hành",
+     "p": "50k – 80k"
+    },
+    {
+     "n": "Lòng mề gà xào mướp / nấm",
+     "p": "60k – 100k"
+    },
+    {
+     "n": "Bún tươi / mì / lá é thêm",
+     "p": "15k – 30k"
+    }
+   ]
   },
   {
    "id": "an-nembahung",
@@ -1263,7 +2357,27 @@ window.DATA = {
    "approx": false,
    "w": "lunch",
    "gmaps": "Nem nướng Bà Hùng , 328 Phan Đình Phùng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "328 Phan Đình Phùng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Phần nem nướng cuốn (kèm tương đậu)",
+     "p": "40k – 60k"
+    },
+    {
+     "n": "Chả ram giòn / nem thêm",
+     "p": "20k – 35k"
+    },
+    {
+     "n": "Trà atiso / nước ngọt",
+     "p": "15k – 25k"
+    }
+   ]
   },
   {
    "id": "an-phobang",
@@ -1284,7 +2398,27 @@ window.DATA = {
    "lng": 108.435654,
    "approx": false,
    "gmaps": "Phở Bằng , 18 Nguyễn Văn Trỗi, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   "addr": "18 Nguyễn Văn Trỗi, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Phở tái / nạm / gân",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Phở đặc biệt thập cẩm",
+     "p": "60k – 65k"
+    },
+    {
+     "n": "Quẩy / trứng chần",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "an-phohieu",
@@ -1306,7 +2440,27 @@ window.DATA = {
    "lat": 11.9468,
    "lng": 108.4364,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   "addr": "103 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Phở tái / chín / gầu",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Phở đặc biệt tô lớn",
+     "p": "60k – 65k"
+    },
+    {
+     "n": "Trứng chần / bò viên thêm",
+     "p": "10k – 15k"
+    }
+   ]
   },
   {
    "id": "an-dungbeo",
@@ -1327,7 +2481,27 @@ window.DATA = {
    "lat": 11.9429,
    "lng": 108.4342,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   "addr": "2/2 Nguyễn Văn Cừ, Phường 1, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Sữa đậu nành / mè đen nóng",
+     "p": "12k – 20k"
+    },
+    {
+     "n": "Sữa đậu xanh / đậu phộng",
+     "p": "15k – 20k"
+    },
+    {
+     "n": "Bánh ngọt ăn kèm đêm",
+     "p": "8k – 15k"
+    }
+   ]
   },
   {
    "id": "an-suadaunanh",
@@ -1348,7 +2522,27 @@ window.DATA = {
    "lng": 108.435295,
    "approx": false,
    "gmaps": "Sữa đậu nành Hoa Sữa , 64 Tăng Bạt Hổ, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   "addr": "64 Tăng Bạt Hổ, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Sữa đậu nành / đậu xanh / đậu phộng nóng",
+     "p": "12k – 20k"
+    },
+    {
+     "n": "Sữa bò tươi nóng",
+     "p": "15k – 20k"
+    },
+    {
+     "n": "Bánh su / bánh tiêu / bánh ngọt kèm",
+     "p": "8k – 15k"
+    }
+   ]
   },
   {
    "id": "an-ganuong",
@@ -1369,7 +2563,27 @@ window.DATA = {
    "lng": 108.3745,
    "approx": false,
    "w": "lunch",
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "ĐT725, Tà Nung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Gà ta nướng nguyên con",
+     "p": "280k – 360k/con"
+    },
+    {
+     "n": "Cơm lam ống tre",
+     "p": "25k – 40k/ống"
+    },
+    {
+     "n": "Rau rừng xào tỏi / khoai nướng",
+     "p": "40k – 70k"
+    }
+   ]
   },
   {
    "id": "an-lau668",
@@ -1390,7 +2604,31 @@ window.DATA = {
    "lng": 108.442756,
    "approx": false,
    "w": "dinner",
-   "img": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75"
+   "addr": "2B Chu Văn An, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu gà lá é (2 – 4 người)",
+     "p": "220k – 380k/nồi"
+    },
+    {
+     "n": "Gà ta luộc / hấp lá chanh",
+     "p": "160k – 260k"
+    },
+    {
+     "n": "Lòng gà xào mướp",
+     "p": "65k – 95k"
+    },
+    {
+     "n": "Nấm / măng tươi / lá é thêm",
+     "p": "20k – 35k"
+    }
+   ]
   },
   {
    "id": "nh-chodem",
@@ -1412,7 +2650,31 @@ window.DATA = {
    "lng": 108.437272,
    "approx": false,
    "w": "night",
-   "img": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   "addr": "Chợ Đêm Đà Lạt, Nguyễn Thị Minh Khai, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh tráng nướng (pizza Đà Lạt)",
+     "p": "20k – 35k"
+    },
+    {
+     "n": "Sữa đậu nành nóng + bánh ngọt",
+     "p": "15k – 30k"
+    },
+    {
+     "n": "Xiên nướng / khoai lang nướng",
+     "p": "15k – 35k"
+    },
+    {
+     "n": "Dâu lắc / bắp xào bơ",
+     "p": "25k – 40k"
+    }
+   ]
   },
   {
    "id": "nh-laubobatoa",
@@ -1433,7 +2695,35 @@ window.DATA = {
    "lng": 108.429478,
    "approx": false,
    "gmaps": "Lẩu bò Ba Toa Quán Gỗ , 29/1 Hoàng Diệu, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   "addr": "29/1 Hoàng Diệu, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu bò Quán Gỗ (nhỏ / vừa / lớn)",
+     "p": "140k – 300k/nồi"
+    },
+    {
+     "n": "Bắp bò hấp gừng",
+     "p": "80k – 120k"
+    },
+    {
+     "n": "Đuôi bò hầm / Lòng xào dưa",
+     "p": "70k – 150k"
+    },
+    {
+     "n": "Bò tơ nướng tảng",
+     "p": "120k – 150k"
+    },
+    {
+     "n": "Mì gói / rau xanh gọi thêm",
+     "p": "15k – 30k"
+    }
+   ]
   },
   {
    "id": "nh-laubohanh",
@@ -1455,7 +2745,27 @@ window.DATA = {
    "lat": 11.9541,
    "lng": 108.4424,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   "addr": "167 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu bò thập cẩm (nhỏ / lớn)",
+     "p": "180k – 320k/nồi"
+    },
+    {
+     "n": "Gân / nạm / bò tái gọi thêm",
+     "p": "70k – 110k"
+    },
+    {
+     "n": "Mì / rau / đậu hũ thêm",
+     "p": "15k – 30k"
+    }
+   ]
   },
   {
    "id": "nh-laude",
@@ -1476,7 +2786,31 @@ window.DATA = {
    "approx": false,
    "w": "dinner",
    "gmaps": "Lẩu dê Tay Cầm Ngân , 21/19A Trần Phú, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   "addr": "21/19A Trần Phú, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu dê tay cầm (2 – 4 người)",
+     "p": "200k – 350k/nồi"
+    },
+    {
+     "n": "Dê hấp gừng / nướng sa tế",
+     "p": "140k – 200k"
+    },
+    {
+     "n": "Sườn dê nướng / xào lăn",
+     "p": "130k – 190k"
+    },
+    {
+     "n": "Đậu hũ / mì / rau thêm",
+     "p": "15k – 30k"
+    }
+   ]
   },
   {
    "id": "nh-quanxua",
@@ -1498,7 +2832,31 @@ window.DATA = {
    "lat": 11.9512,
    "lng": 108.4342,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "427/3 Phan Đình Phùng, Phường 2, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bò nướng ngói / bắp bò ướp",
+     "p": "110k – 180k/đĩa"
+    },
+    {
+     "n": "Heo rừng / ba chỉ nướng sa tế",
+     "p": "110k – 160k/đĩa"
+    },
+    {
+     "n": "Lẩu bò / lẩu hải sản nóng",
+     "p": "180k – 260k/nồi"
+    },
+    {
+     "n": "Khoai tây chiên / gỏi trộn",
+     "p": "50k – 85k"
+    }
+   ]
   },
   {
    "id": "nh-cuduc",
@@ -1519,7 +2877,31 @@ window.DATA = {
    "lng": 108.435617,
    "approx": false,
    "gmaps": "Nướng ngói Cu Đức , 6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   "addr": "6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bò tơ / ba chỉ / vú heo nướng ngói",
+     "p": "100k – 220k/đĩa"
+    },
+    {
+     "n": "Hải sản nướng ngói",
+     "p": "130k – 220k/đĩa"
+    },
+    {
+     "n": "Lẩu dê / lẩu bò",
+     "p": "160k – 250k/nồi"
+    },
+    {
+     "n": "Rau / bánh mì / chấm chao",
+     "p": "15k – 30k"
+    }
+   ]
   },
   {
    "id": "nh-fungichingu",
@@ -1541,7 +2923,31 @@ window.DATA = {
    "lat": 11.9426,
    "lng": 108.4368,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "1 Nguyễn Thị Minh Khai, Phường 1, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Ba chỉ bò Mỹ / dẻ sườn / ba chỉ heo",
+     "p": "90k – 200k/phần"
+    },
+    {
+     "n": "Combo nướng nhóm (2 – 4 người)",
+     "p": "200k – 500k"
+    },
+    {
+     "n": "Cơm trộn / canh kim chi / mì cay",
+     "p": "50k – 100k"
+    },
+    {
+     "n": "Tokbokki phô mai / bánh xèo Hàn",
+     "p": "65k – 120k"
+    }
+   ]
   },
   {
    "id": "nh-oc33",
@@ -1562,7 +2968,31 @@ window.DATA = {
    "lng": 108.433552,
    "approx": false,
    "gmaps": "Ốc nhồi thịt 33 , 33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75"
+   "addr": "33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Ốc bươu nhồi thịt (best seller)",
+     "p": "120k – 160k/thố"
+    },
+    {
+     "n": "Bò / heo nướng sả",
+     "p": "100k – 150k"
+    },
+    {
+     "n": "Mực nướng muối ớt",
+     "p": "120k – 180k"
+    },
+    {
+     "n": "Lẩu đuôi bò",
+     "p": "160k – 220k/nồi"
+    }
+   ]
   },
   {
    "id": "nh-laumuc",
@@ -1584,7 +3014,27 @@ window.DATA = {
    "lat": 11.9421,
    "lng": 108.4302,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75"
+   "addr": "15 Hoàng Diệu, Phường 5, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu mực khổng lồ chua cay",
+     "p": "220k – 360k/nồi"
+    },
+    {
+     "n": "Mực nướng sa tế / chiên giòn",
+     "p": "120k – 180k"
+    },
+    {
+     "n": "Bún / rau / nấm thêm",
+     "p": "20k – 35k"
+    }
+   ]
   },
   {
    "id": "nh-369",
@@ -1605,7 +3055,31 @@ window.DATA = {
    "lng": 108.4316,
    "approx": false,
    "w": "night",
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   "addr": "Phường 6, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Lẩu nóng / đồ nhậu lai rai đêm",
+     "p": "150k – 250k/nồi"
+    },
+    {
+     "n": "Bò né / gân bò cháy tỏi",
+     "p": "90k – 140k"
+    },
+    {
+     "n": "Cánh gà chiên mắm / sụn gà",
+     "p": "75k – 110k"
+    },
+    {
+     "n": "Bia / nước ngọt",
+     "p": "20k – 30k"
+    }
+   ]
   },
   {
    "id": "nh-oc1c",
@@ -1626,7 +3100,31 @@ window.DATA = {
    "lng": 108.445379,
    "approx": false,
    "w": "night",
-   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75"
+   "addr": "Quán ốc 1C, Phù Đổng Thiên Vương, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Ốc bươu nhồi thịt thố nóng",
+     "p": "110k – 150k/thố"
+    },
+    {
+     "n": "Ốc hương xào bơ tỏi / trứng muối",
+     "p": "90k – 140k"
+    },
+    {
+     "n": "Sò điệp / hàu nướng mỡ hành",
+     "p": "60k – 110k"
+    },
+    {
+     "n": "Lẩu hải sản / cháo nghêu",
+     "p": "120k – 220k"
+    }
+   ]
   },
   {
    "id": "nh-tiemnuongxomleo",
@@ -1648,7 +3146,31 @@ window.DATA = {
    "lat": 11.9382,
    "lng": 108.4857,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đường Huỳnh Tấn Phát, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Set nướng tổng hợp view đồi",
+     "p": "220k – 390k/set"
+    },
+    {
+     "n": "Ba chỉ heo / bò cuộn nấm nướng",
+     "p": "95k – 150k"
+    },
+    {
+     "n": "Lẩu nóng kèm rau Đà Lạt",
+     "p": "180k – 260k/nồi"
+    },
+    {
+     "n": "Nước ngọt / bia lon",
+     "p": "20k – 35k"
+    }
+   ]
   },
   {
    "id": "ci-linhphuoc",
@@ -1669,7 +3191,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Chùa Linh Phước – Chùa Ve Chai , Trại Mát, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75"
+   "addr": "Chùa Linh Phước – Chùa Ve Chai , Trại Mát, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-chuatau",
@@ -1690,7 +3228,23 @@ window.DATA = {
    "lng": 108.4685,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75"
+   "addr": "385 Khe Sanh, Phường 10, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-dinh3",
@@ -1700,7 +3254,7 @@ window.DATA = {
    "open": "7:00 – 17:30",
    "p": [
     40,
-    40
+    60
    ],
    "new": null,
    "trust": 3,
@@ -1711,7 +3265,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Dinh Bảo Đại – Dinh III , 1 Triệu Việt Vương, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75"
+   "addr": "1 Triệu Việt Vương, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé tham quan người lớn",
+     "p": "40k – 60k/người"
+    },
+    {
+     "n": "Vé trẻ em (trẻ \u003c1m miễn phí)",
+     "p": "20k – 40k"
+    }
+   ]
   },
   {
    "id": "ci-xomleo",
@@ -1733,7 +3303,23 @@ window.DATA = {
    "lat": 11.949718,
    "lng": 108.49169,
    "approx": false,
-   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   "addr": "Dốc Xóm Lèo, Trại Mát, Phường 11, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-gadalat",
@@ -1754,7 +3340,27 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Ga Đà Lạt , 1 Quang Trung, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=480&q=75"
+   "addr": "1 Quang Trung, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé tham quan nhà ga (gồm ảnh / móc khóa)",
+     "p": "50k/người"
+    },
+    {
+     "n": "Vé tàu cổ Đà Lạt – Trại Mát (1 chiều)",
+     "p": "78k/người (miễn vé cổng)"
+    },
+    {
+     "n": "Vé tàu cổ khứ hồi",
+     "p": "119k/người (miễn vé cổng)"
+    }
+   ]
   },
   {
    "id": "ci-tuyenlam",
@@ -1775,7 +3381,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Hồ Tuyền Lâm, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hồ Tuyền Lâm, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-hxh",
@@ -1796,7 +3418,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Hồ Xuân Hương, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hồ Xuân Hương, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-nhathoconga",
@@ -1817,7 +3455,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Nhà thờ Con Gà , 15 Trần Phú, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=480&q=75"
+   "addr": "15 Trần Phú, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-lamvien",
@@ -1838,7 +3492,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Quảng trường Lâm Viên, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   "addr": "Quảng trường Lâm Viên, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-truclamview",
@@ -1859,7 +3529,23 @@ window.DATA = {
    "lng": 108.4354,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75"
+   "addr": "Thiền Viện Trúc Lâm Đà Lạt, Trúc Lâm Yên Tử, Phường 3, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-thunglungty",
@@ -1869,7 +3555,7 @@ window.DATA = {
    "open": "7:30 – 17:00",
    "p": [
     250,
-    250
+    350
    ],
    "new": null,
    "trust": 3,
@@ -1880,7 +3566,27 @@ window.DATA = {
    "lng": 108.4494,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75"
+   "addr": "7 Mai Anh Đào, Phường 8, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé tham quan cơ bản + xe điện / pedalo",
+     "p": "250k – 350k/người"
+    },
+    {
+     "n": "Vé trẻ em",
+     "p": "125k – 150k"
+    },
+    {
+     "n": "Combo kèm Cầu kính Ngàn Thông",
+     "p": "Từ 400k+/người"
+    }
+   ]
   },
   {
    "id": "ci-datanla",
@@ -1901,7 +3607,31 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Thác Datanla , Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75"
+   "addr": "Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng người lớn (trẻ \u003c1m miễn phí)",
+     "p": "80k/người"
+    },
+    {
+     "n": "Máng trượt xuyên rừng Alpine Coaster",
+     "p": "50k – 110k"
+    },
+    {
+     "n": "Cáp treo (1 chiều / khứ hồi)",
+     "p": "70k – 120k"
+    },
+    {
+     "n": "Zipline / High Rope Course",
+     "p": "Tính riêng tại quầy"
+    }
+   ]
   },
   {
    "id": "ci-vuonhoa",
@@ -1922,7 +3652,23 @@ window.DATA = {
    "lng": 108.4488,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   "addr": "2 Trần Nhân Tông, Phường 8, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng người lớn",
+     "p": "100k/người"
+    },
+    {
+     "n": "Vé trẻ em (dưới 1.2m)",
+     "p": "50k/người"
+    }
+   ]
   },
   {
    "id": "ci-duongham",
@@ -1943,7 +3689,23 @@ window.DATA = {
    "lng": 108.4209,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   "addr": "Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng người lớn (gồm hồ vô cực)",
+     "p": "120k/người"
+    },
+    {
+     "n": "Vé trẻ em (1m – 1.2m)",
+     "p": "30k – 50k"
+    }
+   ]
   },
   {
    "id": "ci-cogiang",
@@ -1964,7 +3726,23 @@ window.DATA = {
    "lng": 108.455471,
    "approx": false,
    "w": "day",
-   "img": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75"
+   "addr": "Phường 9, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng tham quan",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
   },
   {
    "id": "ci-robin",
@@ -1985,175 +3763,23 @@ window.DATA = {
    "approx": false,
    "w": "day",
    "gmaps": "Đồi Robin, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-dalatnote",
-   "name": "Dalat Note Hostel (3R/2 Thông Thiên Học)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    120,
-    170
+   "addr": "Đồi Robin, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
    ],
-   "new": null,
-   "trust": 3,
-   "note": "Gần trung tâm P.2, điểm cao trên Booking. Có phòng gia đình hoặc trọn dorm 6 người (~700k–1tr/đêm), nhớ xác nhận WC khép kín.",
-   "src": "https://booking.com",
-   "lat": 11.937382,
-   "lng": 108.434291,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Dalat Note Hostel , 3R/2 Thông Thiên Học, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-lengkeng",
-   "name": "LengKeng Dalat Homestay (57/4 Hoàng Hoa Thám)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    220,
-    320
-   ],
-   "new": null,
-   "trust": 3,
-   "gmaps": "LengKeng Dalat Homestay, 57/4 Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng",
-   "note": "Nằm trên triền đồi Hoàng Hoa Thám nhìn ra thung lũng, có phòng rộng cho nhóm và sân gỗ ngắm bình minh.",
-   "src": "",
-   "lat": 11.9337,
-   "lng": 108.4628,
-   "approx": false,
-   "w": "day",
-   "img": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-sochomestay",
-   "name": "Sóc Homestay (252 Hai Bà Trưng)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    200,
-    265
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Cách chợ 1.2km, gần khu ăn uống Hai Bà Trưng. Có phòng lớn/bungalow cho nhóm 6 (~1.2–1.6tr/đêm), có bếp chung & sân BBQ.",
-   "src": "https://donatourist.com",
-   "lat": 11.94945,
-   "lng": 108.43285,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Sóc Homestay , 252 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-seenhouse",
-   "name": "The Seen House (Hồ Tuyền Lâm)",
-   "cat": "o",
-   "zone": "tuyenlam",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    260,
-    380
-   ],
-   "new": null,
-   "trust": 3,
-   "gmaps": "The Seen House, Vườn Thương, Hồ Tuyền Lâm, Đà Lạt, Lâm Đồng",
-   "note": "Homestay kính nhìn thẳng mặt Hồ Tuyền Lâm yên tĩnh giữa rừng thông, hợp nhóm thích không gian chữa lành.",
-   "src": "",
-   "lat": 11.9012,
-   "lng": 108.4318,
-   "approx": false,
-   "w": "day",
-   "img": "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-tutuhouse",
-   "name": "Tutu House (Hẻm 211 Hai Bà Trưng)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    150,
-    235
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Hẻm an ninh yên tĩnh gần trung tâm, có Family Room ban công rộng thoáng (~900k–1.4tr/đêm cho nhóm 6).",
-   "src": "https://greensm.com",
-   "lat": 11.94785,
-   "lng": 108.43395,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Tutu House , Hẻm 211 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-ocuamuathu",
-   "name": "Ô Cửa Mùa Thu Homestay (27Q Lê Hồng Phong)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    170,
-    250
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Cách chợ 5 phút chạy xe, yên tĩnh, phòng gia đình sạch thơm kiểu vintage (~1.0–1.5tr/đêm cho cả nhóm 6).",
-   "src": "https://zoomtravel.vn",
-   "lat": 11.933224,
-   "lng": 108.430213,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Ô Cửa Mùa Thu Homestay , 27Q Lê Hồng Phong, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-bika",
-   "name": "BIKA Hostel and Dorm",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    90,
-    130
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Có trên Hostelworld, giá dorm rất rẻ. Xem review gần đây về nước nóng.",
-   "src": "https://www.hostelworld.com/st/hostels/asia/vietnam/da-lat",
-   "gmaps": "BIKA Hostel and Dorm, Đà Lạt, Lâm Đồng",
-   "lat": 11.950279,
-   "lng": 108.427596,
-   "approx": false,
-   "w": "day",
-   "img": "https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=480&q=75"
-  },
-  {
-   "id": "o-bell",
-   "name": "Bell Dalat Hostel (phòng gia đình 6–10 người)",
-   "cat": "o",
-   "zone": "tt",
-   "open": "Nhận phòng 14:00",
-   "p": [
-    150,
-    200
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Phòng riêng cho cả nhóm trên Airbnb, riêng tư hơn dorm.",
-   "src": "https://airbnb.com/dalat-vietnam/stays/hostels",
-   "gmaps": "Bell Dalat Hostel, Đà Lạt, Lâm Đồng",
-   "lat": 11.944611,
-   "lng": 108.43756,
-   "approx": false,
-   "w": "day",
-   "img": "https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=480&q=75"
+   "tickets": [
+    {
+     "n": "Lên đồi ngắm cảnh bằng xe máy",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Cáp treo Đồi Robin – Thiền viện Trúc Lâm",
+     "p": "100k – 120k (khứ hồi)"
+    }
+   ]
   }
  ],
  "rain": [
