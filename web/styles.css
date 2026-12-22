@@ -511,6 +511,7 @@ nav{
 }
 nav .wrap{
   display:flex;
+  justify-content:center;
   gap:6px;
   padding:0 14px;
 }
@@ -544,6 +545,7 @@ section.on{display:block;animation:panelIn .32s var(--ease-spring) both}
   flex-wrap:wrap;
   margin-bottom:14px;
 }
+.sec-head.sec-center{justify-content:center;text-align:center}
 h2{font-size:24px;line-height:1.2;margin:0 0 4px;letter-spacing:-.025em;font-weight:800}
 .subhead{font-size:16.5px;font-weight:700;margin:22px 0 10px;letter-spacing:-.01em}
 .card-h{font-size:15.5px;font-weight:700;margin:0}
@@ -716,13 +718,13 @@ button.tag-jump:hover:not(:disabled){
 /* ========== TAB 3: CHI PHÍ (NÂNG CẤP TOÀN DIỆN) ========== */
 .cost-head{
   display:flex;
-  align-items:flex-end;
-  justify-content:space-between;
-  gap:12px;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
   flex-wrap:wrap;
-  margin-bottom:16px;
+  margin-bottom:14px;
 }
-.cost-head h2{margin-bottom:3px}
+.cost-head h2{margin:0}
 .subtabs{
   display:inline-flex;
   background:var(--glass-bg);
@@ -777,6 +779,8 @@ button.tag-jump:hover:not(:disabled){
   border-radius:16px;
   padding:13px 15px;
   display:grid;
+  justify-items:center;
+  text-align:center;
   gap:3px;
   box-shadow:var(--glass-shadow);
   transition:transform .22s var(--ease-spring),box-shadow .22s var(--ease-spring),border-color .2s var(--ease-spring);
@@ -785,8 +789,17 @@ button.tag-jump:hover:not(:disabled){
 .kpi-card.is-me{
   background:var(--pine-glass);
   border-color:var(--pine-bd);
-  box-shadow:var(--glass-shadow),inset 3px 0 0 var(--pine);
+  box-shadow:var(--glass-shadow),inset 0 2px 0 var(--pine);
 }
+.kpi-card.kpi-surplus-ok{
+  background:var(--pine-soft);
+  border-color:var(--pine-bd);
+}
+.kpi-card.kpi-surplus-warn{
+  background:var(--warn-bg);
+  border-color:var(--warn-bd);
+}
+.kpi-val.warn-txt,.vnd-hint.warn-txt{color:var(--warn-ink)}
 .kpi-lbl{font-size:12px;font-weight:600;color:var(--mute)}
 .kpi-val{font-size:21px;font-weight:800;line-height:1.2;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 .kpi-sub{font-size:12px;color:var(--mute)}
@@ -795,7 +808,7 @@ button.tag-jump:hover:not(:disabled){
 .xls-bar{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:center;
   gap:8px;
   flex-wrap:wrap;
   margin-bottom:12px;
@@ -938,21 +951,59 @@ button.tag-jump:hover:not(:disabled){
 .xls-table tbody tr:hover td.c-name{background:var(--sticky-me)}
 .xls-table tfoot td.c-name{background:var(--sticky-foot)}
 
-.xls-col-head{min-width:168px}
-.xls-col-top{display:flex;align-items:center;gap:3px}
+.xls-col-head{min-width:176px}
+.xls-col-top{display:flex;align-items:center;gap:4px}
 .xls-col-top .xls-cell{
   min-height:30px!important;
-  padding:3px 5px!important;
+  padding:3px 4px!important;
   font-weight:700;
   font-size:13px!important;
+  text-align:center;
 }
+.xls-col-meta{display:flex;align-items:center;justify-content:center;gap:5px;margin-top:2px}
 .xls-col-sub{
   min-height:24px!important;
-  padding:2px 5px!important;
+  padding:2px 4px!important;
   font-size:11.5px!important;
   color:var(--mute)!important;
+  text-align:center;
+  flex:1 1 auto;
 }
-.xls-table td.c-mem{min-width:118px}
+.xls-paid-cnt{
+  flex:none;
+  font-size:10.5px;
+  font-weight:700;
+  padding:2px 6px;
+  border-radius:99px;
+  background:var(--surface);
+  color:var(--mute);
+  border:1px solid var(--line);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.xls-paid-cnt.full{
+  background:var(--pine-soft);
+  color:var(--pine);
+  border-color:var(--pine-bd);
+}
+.xls-chk{
+  width:17px;
+  height:17px;
+  margin:0;
+  flex:none;
+  accent-color:var(--pine);
+  cursor:pointer;
+}
+.xls-mem-cell{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  padding:0 6px;
+  min-height:44px;
+  transition:background-color .18s var(--ease-spring);
+}
+.xls-mem-cell.is-paid{background:var(--pine-glass)}
+.xls-table td.c-mem{min-width:136px}
 .xls-empty-td{
   padding:22px 18px!important;
   color:var(--mute);
@@ -963,7 +1014,7 @@ button.tag-jump:hover:not(:disabled){
 .xls-table th.c-sum,.xls-table td.c-sum{
   min-width:106px;
   padding:8px 12px;
-  text-align:right;
+  text-align:center;
   font-weight:800;
   font-variant-numeric:tabular-nums;
   background:var(--sticky-head);
@@ -1006,8 +1057,20 @@ button.tag-jump:hover:not(:disabled){
   background:var(--glass-strong)!important;
   box-shadow:inset 0 0 0 1px var(--pine-bd)!important;
 }
-.xls-num{text-align:right;font-variant-numeric:tabular-nums}
+.xls-num{text-align:center;font-variant-numeric:tabular-nums;padding:6px 4px!important}
 .xls-num.has-val{color:var(--ink);font-weight:700}
+.xls-actual{
+  text-align:center;
+  font-variant-numeric:tabular-nums;
+  font-weight:700;
+  font-size:13px!important;
+  min-height:34px!important;
+  padding:4px 6px!important;
+  border:1px dashed var(--line2)!important;
+  border-radius:8px!important;
+  background:var(--glass-bg)!important;
+}
+.xls-actual:focus{border-style:solid!important;border-color:var(--pine)!important;background:var(--glass-strong)!important}
 .xls-del{
   min-height:26px!important;
   min-width:26px;
@@ -1027,13 +1090,45 @@ button.tag-jump:hover:not(:disabled){
   color:var(--ink);
   font-weight:800;
   font-size:13.5px;
-  padding:11px 10px;
+  padding:10px 10px;
   font-variant-numeric:tabular-nums;
   white-space:nowrap;
   border-top:2px solid var(--pine-bd);
 }
-.xls-table tfoot td.num{text-align:right}
+.xls-table tfoot tr.tfoot-collected td{border-top:2px solid var(--pine-bd)}
+.xls-table tfoot tr.tfoot-actual td{background:var(--glass-tint);border-top:1px solid var(--line)}
+.xls-table tfoot tr.tfoot-actual td.tfoot-inp-td{padding:5px 7px}
+.xls-table tfoot tr.tfoot-surplus td{background:var(--sticky-foot);border-top:1px solid var(--line2)}
+.xls-table tfoot td.num{text-align:center}
 .xls-table tfoot td.total-val{color:var(--pine);font-weight:800}
+.xls-table tfoot td.sur-none{color:var(--mute);font-weight:600}
+.sur-pill{
+  display:inline-flex;
+  align-items:center;
+  padding:2.5px 9px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.sur-pill.ok{background:var(--pine-soft);color:var(--pine);border:1px solid var(--pine-bd)}
+.sur-pill.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-bd)}
+.sur-pill.even{background:var(--surface);color:var(--mute);border:1px solid var(--line)}
+.surplus-banner{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:9px 12px;
+  margin-bottom:8px;
+  border-radius:11px;
+  font-size:13.5px;
+  font-weight:700;
+}
+.surplus-banner.ok{background:var(--pine-soft);color:var(--pine);border:1px solid var(--pine-bd)}
+.surplus-banner.warn{background:var(--warn-bg);color:var(--warn-ink);border:1px solid var(--warn-bd)}
+.xls-tip-inline{overflow:hidden;text-overflow:ellipsis}
 .item-mini-bar{width:64px;height:6px;border-radius:99px;background:var(--surface-2);overflow:hidden;flex:none}
 .item-mini-bar i{display:block;height:100%;background:var(--pine);border-radius:99px}
 
@@ -2395,7 +2490,7 @@ form.f{display:grid;gap:10px}
   }
   nav .wrap{
     display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
+    grid-template-columns:repeat(3,minmax(0,1fr));
     gap:4px;
     padding:5px;
   }
