@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=46">
+  <link rel="stylesheet" href="styles.css?v=49">
 </head>
 
 <body>
@@ -305,11 +305,12 @@
 
         <div class="xls-bar">
           <div class="xls-bar-pri">
-            <button type="button" id="xls-add" class="pri sm">+ Thêm cột</button>
+            <button type="button" id="xls-add" class="pri sm">+ Thêm mục</button>
             <button type="button" id="xls-split-toggle" class="sm swap-trigger">Chia đều nhanh</button>
           </div>
           <div class="xls-bar-util">
             <button type="button" id="xls-preset" class="sm">4 mục cố định</button>
+            <button type="button" id="xls-copy" class="sm">Sao chép</button>
             <button type="button" id="xls-export" class="sm">Xuất .csv</button>
           </div>
         </div>
@@ -354,32 +355,8 @@
         </form>
 
         <div class="card xls-card">
-          <div class="xls-head-strip">
-            <span class="xls-tip-inline">Gõ số hoặc phép tính (vd <b>200x2</b>, <b>500+300</b>) · tick <b>✓</b> đã đóng</span>
-            <span class="xls-scroll-hint">← Kéo ngang →</span>
-          </div>
           <div class="xls-wrap">
             <table id="xls-table" class="xls-table" aria-label="Bảng tính chi phí"></table>
-          </div>
-        </div>
-
-        <div class="two cost-bottom" style="margin-top:14px">
-          <div class="card">
-            <div class="card-top">
-              <h3 class="card-h">Tổng từng người</h3>
-              <span class="pill-mute">Đơn vị: k</span>
-            </div>
-            <div id="balances"></div>
-          </div>
-          <div class="card">
-            <div class="card-top">
-              <h3 class="card-h">Tổng theo mục &amp; Quỹ dư</h3>
-              <div class="row" style="gap:6px">
-                <span id="settle-count" class="pill-mute"></span>
-                <button type="button" id="xls-copy" class="sm">Sao chép</button>
-              </div>
-            </div>
-            <div id="settle"></div>
           </div>
         </div>
       </div>
@@ -424,11 +401,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=46"></script>
-  <script src="data.js?v=46"></script>
-  <script src="route.js?v=46"></script>
-  <script src="store.js?v=46"></script>
-  <script src="app.js?v=46"></script>
+  <script src="config.js?v=49"></script>
+  <script src="data.js?v=49"></script>
+  <script src="route.js?v=49"></script>
+  <script src="store.js?v=49"></script>
+  <script src="app.js?v=49"></script>
 </body>
 
 </html>
