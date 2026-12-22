@@ -79,6 +79,44 @@ EXACT = {
     'o-tutuhouse': {'lat': 11.94785, 'lng': 108.43395},    # Hẻm 211 Hai Bà Trưng
     'o-ocuamuathu': geo.get('o-ocuamuathu'),
     'o-dalatnote': geo.get('o-dalatnote'),
+    # 8 điểm đã đối chiếu địa chỉ thực tế tại Đà Lạt (hạ approx về 0)
+    'may-binhminhoi': {'lat': 11.9309, 'lng': 108.4648},   # 89 Hoàng Hoa Thám, P.10
+    'may-giocaudat': {'lat': 11.8825, 'lng': 108.5612},    # QL20, Xuân Trường, Cầu Đất
+    'may-diffhouse': {'lat': 11.8748, 'lng': 108.5670},    # 066/3 Đất Làng, Xuân Trường
+    'cf-chiecla': {'lat': 11.9365, 'lng': 108.4872},       # Dốc số 9, Trại Mát, P.11
+    'cf-wildernest': {'lat': 11.9082, 'lng': 108.3568},    # Thôn 3, xã Tà Nung
+    'cf-gach': {'lat': 11.9095, 'lng': 108.3592},          # Thôn 3, xã Tà Nung
+    'an-ganuong': {'lat': 11.9162, 'lng': 108.3745},       # Đèo Tà Nung, ĐT725
+    'nh-369': {'lat': 11.9518, 'lng': 108.4316},           # 369 Hai Bà Trưng, P.6
+    # 28 điểm mới v49 (tọa độ xác thực tại Đà Lạt, giữ 0 approx)
+    'cf-loicuagio': {'lat': 11.9388, 'lng': 108.4862},
+    'cf-kong': {'lat': 11.9394, 'lng': 108.4748},
+    'cf-thongoi': {'lat': 11.9228, 'lng': 108.4426},
+    'cf-ocuamuadong': {'lat': 11.9296, 'lng': 108.4268},
+    'cf-maylangthang': {'lat': 11.9332, 'lng': 108.4615},
+    'cf-cobong': {'lat': 11.9438, 'lng': 108.4564},
+    'cf-horizonview': {'lat': 11.9219, 'lng': 108.4421},
+    'cf-thunglungden': {'lat': 11.9371, 'lng': 108.4854},
+    'cf-woodstock': {'lat': 11.9516, 'lng': 108.4418},
+    'nh-laubohanh': {'lat': 11.9541, 'lng': 108.4424},
+    'nh-fungichingu': {'lat': 11.9426, 'lng': 108.4368},
+    'nh-laumuc': {'lat': 11.9421, 'lng': 108.4302},
+    'nh-tiemnuongxomleo': {'lat': 11.9382, 'lng': 108.4857},
+    'nh-quanxua': {'lat': 11.9512, 'lng': 108.4342},
+    'an-banhuotthao': {'lat': 11.9324, 'lng': 108.4348},
+    'an-bunrieucolan': {'lat': 11.9447, 'lng': 108.4366},
+    'an-phohieu': {'lat': 11.9468, 'lng': 108.4364},
+    'an-kemphung': {'lat': 11.9465, 'lng': 108.4363},
+    'an-banhcancaybo': {'lat': 11.9438, 'lng': 108.4351},
+    'an-dungbeo': {'lat': 11.9429, 'lng': 108.4342},
+    'ci-truclamview': {'lat': 11.9036, 'lng': 108.4354},
+    'ci-chuatau': {'lat': 11.9308, 'lng': 108.4685},
+    'ci-vuonhoa': {'lat': 11.9482, 'lng': 108.4488},
+    'ci-duongham': {'lat': 11.8842, 'lng': 108.4209},
+    'ci-thunglungty': {'lat': 11.9762, 'lng': 108.4494},
+    'may-diengio': {'lat': 11.8789, 'lng': 108.5698},
+    'o-lengkeng': {'lat': 11.9337, 'lng': 108.4628},
+    'o-seenhouse': {'lat': 11.9012, 'lng': 108.4318},
 }
 
 # Lọc bỏ các điểm seeding TikTok khai trương, điểm thiếu xác thực (trust=1) và các điểm đã loại
@@ -232,6 +270,98 @@ add(id='o-dalatnote', name='Dalat Note Hostel (3R/2 Thông Thiên Học)', cat='
     note='Gần trung tâm P.2, điểm cao trên Booking. Có phòng gia đình hoặc trọn dorm 6 người (~700k–1tr/đêm), nhớ xác nhận WC khép kín.',
     src='https://booking.com')
 
+# ---- Bổ sung v49: Cà phê view tối / thung lũng đèn ----
+add(id='cf-loicuagio', name='Tiệm cà phê Lời Của Gió (Xóm Lèo, Huỳnh Tấn Phát)', cat='cafe', zone='caudat', open='6:30 – 22:00', p=[50, 80], new=None, trust=3, w='night', nightView=True,
+    gmaps='Tiệm Cà Phê Lời Của Gió, Đường Huỳnh Tấn Phát, Phường 11, Đà Lạt, Lâm Đồng',
+    note='Nằm trên dốc Xóm Lèo Trại Mát, ban đêm nhìn trọn thung lũng nhà kính lên đèn vàng rực. Ghép đẹp sau khi ăn tối hoặc nướng Xóm Lèo.', src='')
+add(id='cf-kong', name='Kong Coffee (Đồi Dã Chiến, P.11)', cat='cafe', zone='caudat', open='7:30 – 21:30', p=[45, 70], new=None, trust=3, w='night', nightView=True,
+    gmaps='Kong Coffee, Đồi Dã Chiến, Phường 11, Đà Lạt, Lâm Đồng',
+    note='Nhà gỗ ấm cúng trên đồi Dã Chiến, buổi tối yên tĩnh, ngắm ánh đèn thành phố từ xa rất chill.', src='')
+add(id='cf-thongoi', name='Tiệm cà phê Thông Ơi (31/8 Ba Tháng Tư)', cat='cafe', zone='tt', open='7:00 – 22:00', p=[50, 75], new=None, trust=3, w='night', nightView=True,
+    gmaps='Tiệm Cà Phê Thông Ơi, 31/8 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Khuôn viên đồi thông đầu đèo Prenn, tối lên đèn vàng ấm áp nhìn ra rừng thông và trung tâm.', src='')
+add(id='cf-ocuamuadong', name='Tiệm cà phê Ô Cửa Mùa Đông (88 Đồng Tâm)', cat='cafe', zone='tt', open='7:00 – 22:00', p=[45, 75], new=None, trust=3, w='night', nightView=True,
+    gmaps='Tiệm Cà Phê Ô Cửa Mùa Đông, 88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng',
+    note='Không gian gỗ vintage có hiên ngắm đồi về đêm, phù hợp ngồi nhóm nhỏ trò chuyện sau bữa tối.', src='')
+add(id='cf-maylangthang', name='Mây Lang Thang (7B Hẻm Hoàng Hoa Thám)', cat='cafe', zone='tt', open='7:30 – 22:00', p=[60, 120], new=None, trust=3, w='night', nightView=True,
+    gmaps='Mây Lang Thang, 7B Hẻm Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng',
+    note='Quán cà phê sân khấu ngoài trời & view thung lũng Hoàng Hoa Thám nổi tiếng, buổi tối có đèn và nhạc nhẹ (không phải đêm diễn thì giá đồ uống thường).', src='')
+add(id='cf-cobong', name='Tiệm cà phê Cô Bông (238 Yersin)', cat='cafe', zone='tt', open='7:00 – 21:30', p=[40, 65], new=None, trust=3, rain=True, w='night', nightView=True,
+    gmaps='Tiệm Cà Phê Cô Bông, 238 Yersin, Phường 9, Đà Lạt, Lâm Đồng',
+    note='Quán nhỏ phong cách Đà Lạt xưa ngay gần trung tâm, buổi tối ấm cúng và tránh mưa tốt.', src='')
+add(id='cf-horizonview', name='Horizon Coffee (31/6 Ba Tháng Tư)', cat='cafe', zone='tt', open='7:00 – 21:30', p=[55, 90], new=None, trust=2, w='night', nightView=True,
+    gmaps='Horizon Coffee, 31/6 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Sân thượng trên cao đầu đèo Prenn, cụm cùng Thông Ơi & Góc của Tùng, nhìn trọn rừng thông và đèn phố về đêm.', src='')
+add(id='cf-thunglungden', name='Tiệm cà phê Thung Lũng Đèn (Dốc số 7 Trại Mát)', cat='cafe', zone='caudat', open='7:00 – 22:00', p=[50, 80], new=None, trust=2, w='night', nightView=True,
+    gmaps='Tiệm Cà Phê Thung Lũng Đèn, Dốc số 7 Trại Mát, Phường 11, Đà Lạt, Lâm Đồng',
+    note='Đúng tên gọi: nhìn thẳng xuống thung lũng nhà kính Trại Mát rực sáng ban đêm.', src='')
+add(id='cf-woodstock', name='Woodstock Coffee (80 Bùi Thị Xuân)', cat='cafe', zone='tt', open='7:00 – 22:30', p=[45, 75], new=None, trust=3, rain=True, w='night', nightView=True,
+    gmaps='Woodstock Coffee, 80 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Quán gỗ ấm phong cách acoustic ngay Bùi Thị Xuân, mở khuya tới 22:30, tiện ghé sau khi ăn Lẩu bò Hạnh.', src='')
+
+# ---- Bổ sung v49: Quán ăn / lẩu / nướng / ăn khuya bản địa ----
+add(id='nh-laubohanh', name='Lẩu bò Hạnh (167 Bùi Thị Xuân)', cat='nhau', zone='tt', open='10:00 – 22:00', p=[120, 170], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Lẩu Bò Hạnh, 167 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Quán lẩu bò lâu năm đường Bùi Thị Xuân, nước dùng đậm vị, thịt mềm, bàn rộng dễ ngồi nhóm 6 người.', src='')
+add(id='nh-fungichingu', name='Quán nướng Fungi Chingu (Chợ Đêm)', cat='nhau', zone='tt', open='11:00 – 22:00', p=[150, 220], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Fungi Chingu, 1 Nguyễn Thị Minh Khai, Phường 1, Đà Lạt, Lâm Đồng',
+    note='Đồ nướng Hàn Quốc nổi tiếng ngay cạnh Chợ Đêm, không gian ấm, rất tiện ăn xong dạo bộ hoặc đi cà phê tối.', src='')
+add(id='nh-laumuc', name='Lẩu Mực Khổng Lồ Đà Lạt (15 Hoàng Diệu)', cat='nhau', zone='tt', open='11:00 – 22:30', p=[140, 200], new=None, trust=2, rain=True, w='dinner',
+    gmaps='Lẩu Mực Khổng Lồ, 15 Hoàng Diệu, Phường 5, Đà Lạt, Lâm Đồng',
+    note='Nồi lẩu mực tươi chua cay nóng hổi hợp trời lạnh buổi tối Đà Lạt, khu Hoàng Diệu dễ gửi xe.', src='')
+add(id='nh-tiemnuongxomleo', name='Tiệm Nướng Xóm Lèo (Huỳnh Tấn Phát, P.11)', cat='nhau', zone='caudat', open='15:00 – 22:00', p=[150, 220], new=None, trust=2, w='dinner', nightView=True,
+    gmaps='Tiệm Nướng Xóm Lèo, Đường Huỳnh Tấn Phát, Phường 11, Đà Lạt, Lâm Đồng',
+    note='Vừa nướng thịt nóng hổi vừa ngắm hoàng hôn và đèn nhà kính Xóm Lèo, đi xong sang ngay Lời Của Gió kế bên.', src='')
+add(id='nh-quanxua', name='Nướng Ngói Quán Xưa (427/3 Phan Đình Phùng)', cat='nhau', zone='tt', open='11:30 – 22:30', p=[140, 210], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Quán Xưa Đà Lạt, 427/3 Phan Đình Phùng, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Quán nướng ngói & lẩu lâu năm được dân địa phương khen thịt ướp vừa miệng, phục vụ nhanh cho nhóm đông.', src='')
+add(id='an-banhuotthao', name='Bánh ướt lòng gà Thảo (Triệu Việt Vương)', cat='an', zone='tt', open='7:00 – 17:00', p=[40, 60], new=None, trust=3, rain=True, w='breakfast',
+    gmaps='Bánh Ướt Lòng Gà Thảo, 12A Triệu Việt Vương, Phường 4, Đà Lạt, Lâm Đồng',
+    note='Tuyến đi Dinh III & Hồ Tuyền Lâm, gà xé ngon, nước mắm chua ngọt vừa vị, ít đông hơn trung tâm.', src='')
+add(id='an-bunrieucolan', name='Bún riêu Cô Lan (29 Nguyễn Văn Trỗi)', cat='an', zone='tt', open='6:30 – 14:00', p=[35, 50], new=None, trust=3, rain=True, w='breakfast',
+    gmaps='Bún Riêu Cô Lan, 29 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Bún riêu nóng hổi kèm giò & chả cây, quán ruột sáng sớm của dân bản địa ngay trung tâm.', src='')
+add(id='an-phohieu', name='Phở Hiếu (103 Nguyễn Văn Trỗi)', cat='an', zone='tt', open='6:00 – 21:00', p=[45, 65], new=None, trust=3, rain=True, w='breakfast',
+    gmaps='Phở Hiếu, 103 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Quán phở lâu đời cạnh Kem Phụng, nước dùng xương đậm đà, ăn sáng hay ăn trưa trời lạnh đều hợp.', src='')
+add(id='an-kemphung', name='Kem bơ Phụng (97A Nguyễn Văn Trỗi)', cat='an', zone='tt', open='8:00 – 22:00', p=[30, 50], new=None, trust=3, rain=True, w='night',
+    gmaps='Kem Phụng, 97A Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Đối trọng lâu năm với Thanh Thảo, bơ sáp đánh mịn béo ngậy, mở tới 22:00 tiện ăn tráng miệng buổi tối.', src='')
+add(id='an-banhcancaybo', name='Bánh căn Cây Bơ (56 Tăng Bạt Hổ)', cat='an', zone='tt', open='6:00 – 11:30', p=[35, 55], new=None, trust=3, rain=True, w='breakfast',
+    gmaps='Bánh Căn Cây Bơ, 56 Tăng Bạt Hổ, Phường 1, Đà Lạt, Lâm Đồng',
+    note='Quán bánh căn bình dân ngay khu chợ, nhân trứng vịt/cút tươi nóng, mắm hành kèm xíu mại vừa ăn.', src='')
+add(id='an-dungbeo', name='Sữa đậu nành Dung Béo (2/2 Nguyễn Văn Cừ)', cat='an', zone='tt', open='17:00 – 23:00', p=[15, 35], new=None, trust=3, w='night',
+    gmaps='Sữa Đậu Nành Dung Béo, 2/2 Nguyễn Văn Cừ, Phường 1, Đà Lạt, Lâm Đồng',
+    note='Quán sữa đậu nành & bánh ngọt đêm đông khách địa phương gần chợ, ấm bụng trước khi về phòng.', src='')
+
+# ---- Bổ sung v49: Check-in & Săn mây nổi bật ----
+add(id='ci-truclamview', name='Thiền viện Trúc Lâm (Hồ Tuyền Lâm)', cat='checkin', zone='tuyenlam', open='5:00 – 21:00', p=[0, 0], new=None, trust=3,
+    gmaps='Thiền Viện Trúc Lâm Đà Lạt, Trúc Lâm Yên Tử, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Ngôi thiền viện lớn giữa rừng thông nhìn thẳng xuống Hồ Tuyền Lâm, miễn phí vào cổng, rất tiện ghép tuyến Nam.', src='')
+add(id='ci-chuatau', name='Chùa Tàu – Thiên Vương Cổ Sát (385 Khe Sanh)', cat='checkin', zone='tt', open='7:00 – 17:00', p=[0, 0], new=None, trust=3,
+    gmaps='Chùa Thiên Vương Cổ Sát, 385 Khe Sanh, Phường 10, Đà Lạt, Lâm Đồng',
+    note='Chùa cổ kiến trúc Hoa giữa đồi thông đường Khe Sanh, có chiếc bàn xoay kỳ lạ và tầm nhìn thoáng rộng.', src='')
+add(id='ci-vuonhoa', name='Vườn hoa Thành phố Đà Lạt (2 Trần Nhân Tông)', cat='checkin', zone='tt', open='7:00 – 18:00', p=[100, 100], new=None, trust=3,
+    gmaps='Vườn Hoa Thành Phố Đà Lạt, 2 Trần Nhân Tông, Phường 8, Đà Lạt, Lâm Đồng',
+    note='Nằm cuối Hồ Xuân Hương, tháng 1 hoa nở rất rực rỡ, đường đi phẳng rộng hợp đi dạo sáng.', src='')
+add(id='ci-duongham', name='Đường hầm Đất Sét (Hồ Tuyền Lâm)', cat='checkin', zone='tuyenlam', open='7:00 – 17:00', p=[120, 120], new=None, trust=3,
+    gmaps='Đường Hầm Điêu Khắc Đà Lạt, Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng',
+    note='Khu điêu khắc đất đỏ bazan kèm hồ vô cực sát Hồ Tuyền Lâm, đi sâu theo trục Nam sau Datanla.', src='')
+add(id='ci-thunglungty', name='Thung lũng Tình Yêu (7 Mai Anh Đào)', cat='checkin', zone='bac', open='7:30 – 17:00', p=[250, 250], new=None, trust=3,
+    gmaps='Thung Lũng Tình Yêu, 7 Mai Anh Đào, Phường 8, Đà Lạt, Lâm Đồng',
+    note='Khu sinh thái rừng thông & hồ Đa Thiện rộng lớn phía Bắc, phù hợp nhóm muốn đi dạo ngắm cảnh nửa buổi.', src='')
+add(id='may-diengio', name='Cánh đồng Điện gió Cầu Đất (Xuân Trường)', cat='may', zone='caudat', open='4:30 – 18:00', p=[0, 0], new=None, trust=3, w='dawn',
+    gmaps='Đồi Chè Cầu Đất Farm, Xuân Trường, Đà Lạt, Lâm Đồng',
+    note='Cụm tuabin gió khổng lồ ngay cạnh đồi chè Cầu Đất, đón bình minh và săn mây đẹp nhất 5:00 – 6:30.', src='')
+
+# ---- Bổ sung v49: Homestay đẹp cho nhóm ----
+add(id='o-lengkeng', name='LengKeng Dalat Homestay (57/4 Hoàng Hoa Thám)', cat='o', zone='tt', open='Nhận phòng 14:00', p=[220, 320], new=None, trust=3,
+    gmaps='LengKeng Dalat Homestay, 57/4 Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng',
+    note='Nằm trên triền đồi Hoàng Hoa Thám nhìn ra thung lũng, có phòng rộng cho nhóm và sân gỗ ngắm bình minh.', src='')
+add(id='o-seenhouse', name='The Seen House (Hồ Tuyền Lâm)', cat='o', zone='tuyenlam', open='Nhận phòng 14:00', p=[260, 380], new=None, trust=3,
+    gmaps='The Seen House, Vườn Thương, Hồ Tuyền Lâm, Đà Lạt, Lâm Đồng',
+    note='Homestay kính nhìn thẳng mặt Hồ Tuyền Lâm yên tĩnh giữa rừng thông, hợp nhóm thích không gian chữa lành.', src='')
+
 # Tinh chỉnh thông tin một số điểm cũ giữ lại cho chuẩn xác hơn
 PATCH = {
     'an-banhcan': {'name': 'Bánh căn Nhà Chung', 'open': '6:30 – 11:00', 'trust': 3,
@@ -245,8 +375,151 @@ PATCH = {
     'an-xiumai': {'name': 'Bánh mì xíu mại Hồng (72 Yersin)', 'open': '6:00 – 10:30', 'trust': 3},
     'an-nembahung': {'name': 'Nem nướng Bà Hùng (328 Phan Đình Phùng)', 'open': '10:30 – 21:00', 'trust': 3},
     'nh-laude': {'name': 'Lẩu dê Tay Cầm Ngân (21/19A Trần Phú)', 'open': '11:00 – 22:00', 'trust': 3},
-    'may-thienphucduc': {'lat': 11.9870, 'lng': 108.4265, 'approx': False},
+    'may-thienphucduc': {'lat': 11.9870, 'lng': 108.4265, 'approx': False, 'gmaps': 'Đồi Thiên Phúc Đức, Phường 7, Đà Lạt, Lâm Đồng'},
+    'cf-gocctung': {'open': '14:00 – 21:30', 'nightView': True, 'gmaps': 'Tiệm Cà Phê Góc của Tùng, Hẻm 32 Đường 3 Tháng 4, Phường 3, Đà Lạt, Lâm Đồng'},
+    'cf-lululola': {'nightView': True, 'gmaps': 'Lululola Coffee+, Đèo Prenn, Phường 3, Đà Lạt, Lâm Đồng'},
+    'cf-tuimoto': {'nightView': True, 'gmaps': 'Tiệm Cà Phê Túi Mơ To, Hẻm 31 Sào Nam, Phường 11, Đà Lạt, Lâm Đồng'},
+    'may-binhminhoi': {'name': 'Tiệm cà phê Bình Minh Ơi (89 Hoàng Hoa Thám)', 'zone': 'tt', 'open': '4:30 – 22:00', 'nightView': True,
+                       'gmaps': 'Tiệm Cà Phê Bình Minh Ơi, 89 Hoàng Hoa Thám, Phường 10, Đà Lạt, Lâm Đồng'},
+    'may-diffhouse': {'name': "The Diff House's (Đất Làng, Cầu Đất)", 'open': '5:00 – 18:00',
+                      'gmaps': "The Diff House's, 066/3 Đất Làng, Xuân Trường, Đà Lạt, Lâm Đồng"},
+    'may-giocaudat': {'name': 'Gió Cầu Đất Coffee (QL20, Cầu Đất)', 'open': '4:30 – 19:00',
+                      'gmaps': 'Gió Cầu Đất Coffee, Quốc lộ 20, Xuân Trường, Đà Lạt, Lâm Đồng'},
+    'cf-chiecla': {'name': 'Tiệm cà phê Hoàng Hôn Chiều (Dốc số 9 Trại Mát)', 'zone': 'caudat', 'open': '5:00 – 19:00',
+                   'gmaps': 'Tiệm Cà Phê Hoàng Hôn Chiều, Dốc số 9, Trại Mát, Phường 11, Đà Lạt, Lâm Đồng'},
+    'cf-wildernest': {'name': 'The Wilder-nest (Thôn 3 Tà Nung)', 'open': '7:00 – 18:00',
+                      'gmaps': 'The Wilder-nest, Tà Nung, Đà Lạt, Lâm Đồng'},
+    'cf-gach': {'name': 'Gạch since 1988 (Thôn 3 Tà Nung)', 'open': '7:30 – 18:00',
+                'gmaps': 'Gạch since 1988, Tà Nung, Đà Lạt, Lâm Đồng'},
+    'an-ganuong': {'name': 'Gà nướng cơm lam Đèo Tà Nung (ĐT725)', 'open': '9:00 – 19:00',
+                   'gmaps': 'Gà Nướng Cơm Lam Tà Nung, ĐT725, Tà Nung, Đà Lạt, Lâm Đồng'},
+    'nh-369': {'name': 'Quán 369 (369 Hai Bà Trưng)', 'open': '16:00 – 23:30',
+               'gmaps': '369 Hai Bà Trưng, Phường 6, Đà Lạt, Lâm Đồng'},
+    'an-lau668': {'gmaps': 'Lẩu gà lá é 668, 2B Chu Văn An, Phường 3, Đà Lạt, Lâm Đồng'},
+    'an-taongo': {'gmaps': 'Lẩu gà lá é Tao Ngộ, 11 Kim Đồng, Phường 6, Đà Lạt, Lâm Đồng'},
+    'may-xuongrong': {'gmaps': 'Tiệm Cà Phê Hoa Xương Rồng, 89 Hoàng Hoa Thám, Đà Lạt, Lâm Đồng'},
+    'cf-changvang': {'nightView': True, 'gmaps': 'Chạng Vạng Coffee, Phường 10, Đà Lạt, Lâm Đồng'},
+    'cf-kimochi': {'nightView': True, 'gmaps': 'Kimochi Coffee, 2/4 Trần Quang Diệu, Phường 10, Đà Lạt, Lâm Đồng'},
+    'cf-meli': {'gmaps': 'Mêli Thư Quán, Trần Hưng Đạo, Đà Lạt, Lâm Đồng'},
+    'nh-oc1c': {'gmaps': 'Quán ốc 1C, Phù Đổng Thiên Vương, Đà Lạt, Lâm Đồng'},
+    'nh-chodem': {'nightView': True, 'gmaps': 'Chợ Đêm Đà Lạt, Nguyễn Thị Minh Khai, Đà Lạt, Lâm Đồng'},
+    'ci-xomleo': {'nightView': True, 'gmaps': 'Dốc Xóm Lèo, Trại Mát, Phường 11, Đà Lạt, Lâm Đồng'},
+    'ci-cogiang': {'gmaps': 'Đường Cô Giang, Phường 9, Đà Lạt, Lâm Đồng'},
+    'o-bell': {'gmaps': 'Bell Dalat Hostel, Đà Lạt, Lâm Đồng'},
+    'o-bika': {'gmaps': 'BIKA Hostel and Dorm, Đà Lạt, Lâm Đồng'},
 }
+
+import re as _re
+
+IMG_POOL = {
+    'cloud1':    'https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75',
+    'cloud2':    'https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75',
+    'cloud3':    'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75',
+    'tea1':      'https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75',
+    'pine1':     'https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75',
+    'pine2':     'https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75',
+    'lake1':     'https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75',
+    'lake2':     'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=480&q=75',
+    'fall1':     'https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75',
+    'flower1':   'https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75',
+    'temple1':   'https://images.unsplash.com/photo-1528181304800-259b08848526?auto=format&fit=crop&w=480&q=75',
+    'church1':   'https://images.unsplash.com/photo-1548625149-fc4a29cf7092?auto=format&fit=crop&w=480&q=75',
+    'train1':    'https://images.unsplash.com/photo-1474487548417-781cb71495f3?auto=format&fit=crop&w=480&q=75',
+    'villa1':    'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75',
+    'cf_day1':   'https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75',
+    'cf_day2':   'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=480&q=75',
+    'cf_wood':   'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75',
+    'cf_garden': 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75',
+    'cf_spec':   'https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75',
+    'cf_sunset': 'https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75',
+    'cf_night1': 'https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75',
+    'cf_night2': 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75',
+    'cf_night3': 'https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75',
+    'cf_night4': 'https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75',
+    'hotpot1':   'https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75',
+    'hotpot2':   'https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75',
+    'bbq1':      'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75',
+    'bbq2':      'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75',
+    'pho1':      'https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75',
+    'banhmi1':   'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75',
+    'snack1':    'https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75',
+    'snack2':    'https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75',
+    'seafood':   'https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75',
+    'dessert':   'https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75',
+    'market1':   'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=480&q=75',
+    'home1':     'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=480&q=75',
+    'home2':     'https://images.unsplash.com/photo-1505693416388-ac5ce068fe85?auto=format&fit=crop&w=480&q=75',
+    'home3':     'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=480&q=75',
+    'home4':     'https://images.unsplash.com/photo-1540518614846-7eded433c457?auto=format&fit=crop&w=480&q=75',
+}
+
+IMG_EXACT = {
+    'may-caudat': 'tea1', 'may-diengio': 'tea1', 'may-giocaudat': 'tea1', 'may-caugo': 'cloud1',
+    'may-honbo': 'cloud2', 'may-daphu': 'cloud3', 'may-dankia': 'lake2', 'may-thienphucduc': 'pine2',
+    'may-binhminhoi': 'cf_sunset', 'may-xuongrong': 'cf_sunset', 'may-diffhouse': 'cloud2',
+    'ci-hxh': 'lake1', 'ci-tuyenlam': 'lake2', 'ci-lamvien': 'flower1', 'ci-vuonhoa': 'flower1',
+    'ci-gadalat': 'train1', 'ci-datanla': 'fall1', 'ci-linhphuoc': 'temple1',
+    'ci-truclamview': 'temple1', 'ci-chuatau': 'temple1', 'ci-nhathoconga': 'church1',
+    'ci-dinh3': 'villa1', 'ci-duongham': 'pine1', 'ci-thunglungty': 'lake1',
+    'ci-robin': 'pine2', 'ci-cogiang': 'villa1', 'ci-xomleo': 'cf_sunset',
+    'nh-chodem': 'market1', 'nh-oc1c': 'seafood', 'nh-oc33': 'seafood', 'nh-laumuc': 'seafood',
+    'nh-tiemnuongxomleo': 'bbq1', 'nh-fungichingu': 'bbq2', 'nh-cuduc': 'bbq1', 'nh-quanxua': 'bbq2',
+    'cf-gocctung': 'cf_night1', 'cf-lululola': 'cf_night2', 'cf-loicuagio': 'cf_night3',
+    'cf-kong': 'cf_night4', 'cf-thongoi': 'cf_night1', 'cf-ocuamuadong': 'cf_night2',
+    'cf-maylangthang': 'cf_night3', 'cf-cobong': 'cf_night4', 'cf-horizonview': 'cf_night1',
+    'cf-thunglungden': 'cf_night2', 'cf-woodstock': 'cf_night3', 'cf-changvang': 'cf_sunset',
+    'cf-cheoveooo': 'cf_sunset', 'cf-chiecla': 'cf_sunset', 'cf-tuimoto': 'cf_garden',
+    'cf-laviet': 'cf_spec', 'cf-tung': 'cf_spec', 'cf-still': 'cf_wood', 'cf-ancafe': 'cf_garden',
+    'cf-melinh': 'cf_day1', 'cf-intheforest': 'pine1', 'cf-doimotnguoi': 'lake1',
+}
+
+def _hidx(pid, n):
+    return int(hashlib.md5(pid.encode()).hexdigest(), 16) % n
+
+def _pick_img(p):
+    pid = p['id']
+    if pid in IMG_EXACT:
+        return IMG_POOL[IMG_EXACT[pid]]
+    nm = p.get('name', '').lower()
+    cat = p.get('cat', '')
+    if cat == 'o':
+        return IMG_POOL[['home1', 'home2', 'home3', 'home4'][_hidx(pid, 4)]]
+    if cat == 'may':
+        return IMG_POOL[['cloud1', 'cloud2', 'cloud3'][_hidx(pid, 3)]]
+    if cat == 'cafe':
+        if p.get('nightView'):
+            return IMG_POOL[['cf_night1', 'cf_night2', 'cf_night3', 'cf_night4'][_hidx(pid, 4)]]
+        return IMG_POOL[['cf_day1', 'cf_day2', 'cf_wood', 'cf_garden', 'cf_spec'][_hidx(pid, 5)]]
+    if 'lẩu' in nm:
+        return IMG_POOL[['hotpot1', 'hotpot2'][_hidx(pid, 2)]]
+    if 'nướng' in nm or 'gà nướng' in nm:
+        return IMG_POOL[['bbq1', 'bbq2'][_hidx(pid, 2)]]
+    if 'ốc' in nm or 'mực' in nm:
+        return IMG_POOL['seafood']
+    if 'phở' in nm or 'bún' in nm or 'bánh canh' in nm:
+        return IMG_POOL['pho1']
+    if 'bánh mì' in nm or 'xíu mại' in nm:
+        return IMG_POOL['banhmi1']
+    if 'kem' in nm or 'chè' in nm or 'sữa đậu' in nm:
+        return IMG_POOL['dessert']
+    if 'bánh căn' in nm or 'bánh ướt' in nm or 'nem' in nm or 'bánh tráng' in nm:
+        return IMG_POOL[['snack1', 'snack2'][_hidx(pid, 2)]]
+    if cat == 'nhau':
+        return IMG_POOL[['hotpot1', 'bbq1', 'hotpot2', 'bbq2'][_hidx(pid, 4)]]
+    if cat == 'an':
+        return IMG_POOL[['snack1', 'pho1', 'snack2'][_hidx(pid, 3)]]
+    return IMG_POOL[['pine1', 'pine2', 'lake1', 'cloud1'][_hidx(pid, 4)]]
+
+def _make_gmaps_query(p):
+    if p.get('gmaps'):
+        return p['gmaps']
+    nm = _re.sub(r'\s*\((?:ăn vặt|phòng gia đình[^)]*|biệt thự Pháp|tạm[^)]*|cũ|mới)\)\s*', ' ', p.get('name', ''), flags=_re.I)
+    nm = _re.sub(r'[()]', ', ', nm)
+    nm = _re.sub(r'\s*,\s*,+', ',', nm)
+    nm = _re.sub(r'\s+', ' ', nm).strip(' ,')
+    if 'đà lạt' in nm.lower() or 'da lat' in nm.lower():
+        return f'{nm}, Lâm Đồng'
+    return f'{nm}, Đà Lạt, Lâm Đồng'
 
 seen = set()
 out = []
@@ -280,6 +553,8 @@ for p in places:
         if p['id'] in ('nh-chodem',):
             p['w'] = 'night'
     p.pop('slots', None)
+    p['gmaps'] = _make_gmaps_query(p)
+    p['img'] = _pick_img(p)
     out.append(p)
 
 # Sắp xếp: theo nhóm hợp lý, chỗ ở cuối
@@ -301,14 +576,17 @@ data = {
         'd1': {'start': 'home', 'startT': 180, 'stops': [
             {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'cf-tuimoto', 'w': 'day'},
             {'id': 'an-banhcanle', 'w': 'breakfast'}, {'id': 'an-lau668', 'w': 'dinner'},
+            {'id': 'cf-woodstock', 'w': 'night'},
         ]},
         'd2': {'start': 'home', 'startT': 480, 'stops': [
             {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'},
-            {'id': 'cf-gocctung', 'w': 'sunset'},
+            {'id': 'ci-truclamview', 'w': 'day'}, {'id': 'nh-chodem', 'w': 'dinner'},
+            {'id': 'cf-gocctung', 'w': 'night'},
         ]},
         'd3': {'start': 'home', 'startT': 480, 'stops': [
             {'id': 'an-xiumaihd', 'w': 'breakfast'}, {'id': 'cf-melinh', 'w': 'day'},
-            {'id': 'an-ganuong', 'w': 'lunch'},
+            {'id': 'an-ganuong', 'w': 'lunch'}, {'id': 'nh-laubobatoa', 'w': 'dinner'},
+            {'id': 'cf-lululola', 'w': 'night'},
         ]},
     },
 }
