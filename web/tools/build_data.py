@@ -288,9 +288,9 @@ out.sort(key=lambda p: (CAT_ORDER.get(p['cat'], 9), -(p.get('trust') or 0), p['n
 
 bus = {'id': 'bus', 'name': 'Bến xe liên tỉnh Đà Lạt', 'lat': geo['bus']['lat'], 'lng': geo['bus']['lng']}
 data = {
-    'updated': '2026-12-20',
+    'updated': '2026-12-23',
     'members': src['members'],
-    'dates': ['2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15', '2027-01-16', '2027-01-17'],
+    'dates': ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15', '2027-01-16'],
     'fixed': src['fixed'],
     'zones': src['zones'],
     'bus': bus,
