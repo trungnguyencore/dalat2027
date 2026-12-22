@@ -225,27 +225,9 @@ function homePoint() {
   return st ? {id: st.id, name: st.name, lat: st.lat, lng: st.lng, temp: false} : {id: 'home', name: 'Phòng / Homestay', lat: D.center.lat, lng: D.center.lng, temp: true};
 }
 
-// ---------- ngày đi ----------
-function windows() {
-  const ds = D.dates, out = [];
-  for (let s = 0; s + 3 < ds.length; s++) {
-    let score = 0, full = 0, who = [];
-    for (const m of members()) {
-      const a = S.avail[m.id]?.d || {}, st = ds.slice(s, s + 4).map(d => a[d] || '');
-      if (st.includes('n')) continue;
-      if (st.every(x => x === 'y')) { score += 1; full++; who.push(m.id); }
-      else if (st.some(x => x === 'y' || x === 'm')) score += .5;
-    }
-    out.push({s, start: ds[s], end: ds[s + 3], score, full, who});
-  }
-  return out;
-}
-function chosenStart() {
-  const w = windows(), c = cfgStart();
-  if (c && w.some(x => x.start === c)) return c;
-  return w.slice().sort((a, b) => b.score - a.score || a.s - b.s)[0].start;
-}
-const dayDate = i => D.dates[D.dates.indexOf(chosenStart()) + 1 + i] || '';
+// ---------- ngày đi (chốt cứng: tối 11/1 đi, sáng 12 tới, 14 tối về) ----------
+const TRIP_DATES = ['2027-01-12', '2027-01-13', '2027-01-14'];
+const dayDate = i => TRIP_DATES[i] || '';
 
 // ---------- kế hoạch từng ngày ----------
 const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) ? p : D.plan[dk]; };
@@ -1119,10 +1101,10 @@ function renderTripTemplates() {
     <summary class="trip-tpl-sum">
       <span class="trip-tpl-sum-l">
         <span class="trip-tpl-pill">3 Mẫu tổng</span>
-        <span class="tpl-sum-full">Lịch trình 3 ngày 2 đêm trọn gói (chi phí + Plan phụ X từng điểm)</span>
+        <span class="tpl-sum-full">3N2Đ trọn gói + Plan phụ (X)</span>
         <span class="tpl-sum-short">3N2Đ + Plan phụ (X)</span>
       </span>
-      <span class="trip-tpl-hint"><span class="tpl-hint-full">Bấm xem &amp; áp dụng</span><span class="tpl-hint-short">Xem ▾</span></span>
+      <span class="trip-tpl-hint"><span class="tpl-hint-full">Xem &amp; áp dụng</span><span class="tpl-hint-short">Xem ▾</span></span>
     </summary>
     <div class="trip-tpl-grid">${TRIP_TEMPLATES.map(tpl => {
       const per = templateCostPerPerson(tpl);
@@ -1459,7 +1441,7 @@ async function renderDay() {
     let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
     h += dayBriefHtml();
     h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-      <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
+      <div class="sub">${di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
       ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
@@ -1497,7 +1479,7 @@ async function renderDay() {
       }
     }
 
-    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
+    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
     h += corridorBoxHtml(curDay);
     $('daylist').innerHTML = h;
     const wp = rawStops.map(x => x.st.lat + ',' + x.st.lng).join('|');
@@ -1547,7 +1529,7 @@ async function renderDay() {
   }
 
   h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-    <div class="sub">${di === 0 ? 'Tới Đà Lạt 2–3h → về phòng cất đồ → đi săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
+    <div class="sub">${di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
     ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
 
   for (const sk of ['morn', 'aft', 'eve']) {
@@ -1596,7 +1578,7 @@ async function renderDay() {
   if (best.sched.length) {
     h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">Chỉ đường</a></div></div>`;
   }
-  h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
+  h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
   h += corridorBoxHtml(curDay);
 
   $('daylist').innerHTML = h;
@@ -1628,150 +1610,8 @@ async function addStopToDay(id, dk) {
 function renderHead() {
   $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
 }
-function windowMemberStatus(mId, startIdx) {
-  const ds = D.dates.slice(startIdx, startIdx + 4);
-  const a = S.avail[mId]?.d || {};
-  const st = ds.map(d => a[d] || '');
-  if (st.includes('n')) return 'n';
-  if (st.every(x => x === 'y')) return 'y';
-  if (st.some(x => x === 'y' || x === 'm')) return 'm';
-  return 'e';
-}
-function renderAvail() {
-  const ds = D.dates, ms = members(), n = ms.length;
-  const L2 = {y: '✓ Rảnh', m: '~ Có thể', n: '✕ Bận', '': '—'};
-  const w = windows(), best = chosenStart(), curStart = cfgStart();
-  const activeStart = curStart || best;
-  const activeIdx = Math.max(0, ds.indexOf(activeStart));
-  const activeDates = new Set(ds.slice(activeIdx, activeIdx + 4));
-  const activeWin = w.find(x => x.start === activeStart) || w[0];
-
-  // Hero banner chốt ngày đi
-  const hero = $('avail-hero');
-  if (hero && activeWin) {
-    const locked = !!curStart;
-    const stayDays = ds.slice(activeWin.s + 1, activeWin.s + 4).map(d => dlabel(d)).join(', ');
-    const mChips = ms.map(m => {
-      const st = windowMemberStatus(m.id, activeWin.s);
-      return `<span class="m-chip ${st}"><i class="m-dot"></i>${esc(m.name)}</span>`;
-    }).join('');
-    hero.className = 'avail-hero card' + (locked ? ' locked' : '');
-    hero.innerHTML = `<div class="ah-top">
-      <div>
-        <span class="ah-badge ${locked ? 'ok' : ''}">${locked ? 'Đã chốt lịch đi' : 'Đề xuất tốt nhất'}</span>
-        <div class="ah-dates">Tối ${esc(dlabel(activeWin.start))} đi → Tối ${esc(dlabel(activeWin.end))} về</div>
-        <div class="ah-sub">Ở Đà Lạt: <b>${esc(stayDays)}</b> · <b>${activeWin.full}/${n}</b> thành viên rảnh chắc cả 4 ngày</div>
-      </div>
-      <button type="button" class="sm ${locked ? '' : 'pri'}" data-start="${esc(activeWin.start)}">${locked ? 'Bỏ chốt ngày' : 'Chốt khung này'}</button>
-    </div>
-    <div class="ah-chips">${mChips}</div>`;
-  }
-
-  const myTitle = $('my-avail-title');
-  if (myTitle) {
-    myTitle.textContent = me ? `Chọn ngày rảnh của bạn · ${mname(me)}` : 'Chọn ngày rảnh của bạn';
-  }
-  const hintEl = $('avail-hint');
-  if (hintEl) {
-    hintEl.textContent = me
-      ? 'Bấm trực tiếp vào từng ngày bên dưới để đổi trạng thái: + Chọn ngày → ✓ Rảnh → ~ Có thể → ✕ Bận.'
-      : 'Bấm vào bất kỳ ngày nào bên dưới để chọn tên và đánh dấu lịch rảnh.';
-  }
-
-  // 6 nút bấm chọn ngày rảnh rõ ràng ngay trên cùng (mobile 3x2, desktop 6 cột)
-  const myGrid = $('my-avail-grid');
-  if (myGrid) {
-    const myAvail = me ? (S.avail[me]?.d || {}) : {};
-    const myIdAttr = me || '__pick__';
-    const locked = !!curStart;
-    myGrid.innerHTML = ds.map(d => {
-      const dt = pd(d);
-      const v = myAvail[d] || '';
-      const inWin = activeDates.has(d);
-      const stTxt = v === 'y' ? '✓ Rảnh' : v === 'm' ? '~ Có thể' : v === 'n' ? '✕ Bận' : '+ Chọn ngày';
-      return `<button type="button" class="day-pick-btn ${v || 'empty'}${inWin ? ' in-win' : ''}" data-av="${esc(myIdAttr)}|${d}" aria-pressed="${v ? 'true' : 'false'}">
-        <span class="dp-top">
-          <span class="dp-day"><span class="dp-wd">${WD[dt.getDay()]}</span><span class="dp-dt">${dt.getDate()}/${dt.getMonth() + 1}</span></span>
-          ${inWin ? `<span class="dp-win" title="${locked ? 'Khung đã chốt' : 'Thuộc khung đề xuất'}">${locked ? 'Đã chốt' : 'Đề xuất'}</span>` : ''}
-        </span>
-        <span class="dp-st">${stTxt}</span>
-      </button>`;
-    }).join('');
-  }
-
-  // Bảng lịch rảnh có highlight cột thuộc khung đi + dòng tổng số người rảnh/có thể/bận ở tfoot
-  const dayStats = ds.map(d => {
-    let yes = 0, maybe = 0, no = 0;
-    for (const m of ms) {
-      const v = S.avail[m.id]?.d?.[d] || '';
-      if (v === 'y') yes++;
-      else if (v === 'm') maybe++;
-      else if (v === 'n') no++;
-    }
-    return {yes, maybe, no};
-  });
-  const thead = `<thead><tr><th>Thành viên</th>${ds.map(d => {
-    const dt = pd(d);
-    const inWin = activeDates.has(d);
-    return `<th class="${inWin ? 'win-col' : ''}"><span class="av-wd">${WD[dt.getDay()]}</span><span class="av-dt">${dt.getDate()}/${dt.getMonth() + 1}</span></th>`;
-  }).join('')}</tr></thead>`;
-
-  const tbody = `<tbody>${ms.map(m => {
-    const a = S.avail[m.id]?.d || {}, mine = m.id === me;
-    return `<tr class="${mine ? 'is-me' : ''}">
-      <td><span class="mem-cell"><span class="av-ava">${esc(initials(m.name))}</span><b>${esc(m.name)}</b>${mine ? '<span class="me-pill">Bạn</span>' : ''}</span></td>
-      ${ds.map(d => {
-        const v = a[d] || '';
-        const inWin = activeDates.has(d);
-        if (mine) {
-          return `<td class="${inWin ? 'win-col' : ''}"><button type="button" class="av ${v || 'empty'}" data-av="${esc(m.id)}|${d}" aria-label="${esc(m.name)} ${dlabel(d)}: ${v ? L2[v] : 'Chưa chọn'}">${v ? L2[v] : '+ Chọn'}</button></td>`;
-        }
-        return `<td class="${inWin ? 'win-col' : ''}"><span class="av-pill ${v || 'empty'}" aria-label="${esc(m.name)} ${dlabel(d)}: ${L2[v]}">${v ? L2[v] : '—'}</span></td>`;
-      }).join('')}
-    </tr>`;
-  }).join('')}</tbody>`;
-
-  const tfoot = `<tfoot><tr><td>Tổng rảnh</td>${dayStats.map(({yes, maybe, no}, idx) => {
-    const cls = yes === n ? 'full' : yes >= Math.ceil(n * 0.65) ? 'high' : no > 0 ? 'warn' : '';
-    const inWin = activeDates.has(ds[idx]);
-    const subParts = [];
-    if (maybe > 0) subParts.push(`<span class="dc-m">+${maybe} có thể</span>`);
-    if (no > 0) subParts.push(`<span class="dc-n">${no} bận</span>`);
-    return `<td class="${inWin ? 'win-col' : ''}"><div class="day-cnt-wrap"><span class="day-cnt ${cls}" data-daycnt="${ds[idx]}">${yes}/${n} rảnh</span>${subParts.length ? `<small class="day-cnt-sub">${subParts.join(' · ')}</small>` : ''}</div></td>`;
-  }).join('')}</tr></tfoot>`;
-
-  $('avail').innerHTML = thead + tbody + tfoot;
-
-  // 3 khung ứng viên dạng thẻ chi tiết
-  $('windows').innerHTML = w.map((x, idx) => {
-    const isLocked = x.start === curStart;
-    const isBest = x.start === best;
-    const pct = Math.round(x.score / n * 100);
-    const stayShort = ds.slice(x.s + 1, x.s + 4).map(d => {
-      const dt = pd(d);
-      return `${dt.getDate()}/${dt.getMonth() + 1}`;
-    }).join(' · ');
-    const chips = ms.map(m => {
-      const st = windowMemberStatus(m.id, x.s);
-      return `<span class="m-chip ${st}"><i class="m-dot"></i>${esc(m.name)}</span>`;
-    }).join('');
-    return `<div class="win-card${isLocked ? ' locked' : isBest ? ' best' : ''}">
-      <div class="win-head">
-        <span class="win-tag ${isLocked ? 'locked' : isBest ? 'best' : ''}">${isLocked ? 'Đã chốt' : isBest ? 'Tốt nhất' : 'Khung ' + (idx + 1)}</span>
-        <span class="win-pct">${x.full}/${n} rảnh chắc</span>
-      </div>
-      <div class="win-dates">Tối ${esc(dlabel(x.start))} → Tối ${esc(dlabel(x.end))}</div>
-      <div class="win-stay-days">Ở Đà Lạt: ${esc(stayShort)} (tối về)</div>
-      <div class="bar"><i style="width:${pct}%"></i></div>
-      <div class="win-chips">${chips}</div>
-      <button type="button" class="sm win-btn ${isLocked ? 'pri' : ''}" data-start="${esc(x.start)}">${isLocked ? 'Đã chốt khung này' : 'Chốt khung này'}</button>
-    </div>`;
-  }).join('');
-}
-
 function renderPlaces() {
   const list = allPlaces();
-  const exactCnt = list.filter(p => !p.approx).length;
 
   const sortEl = $('place-sort');
   if (sortEl && sortEl.value !== placeSort) sortEl.value = placeSort;
@@ -1804,9 +1644,7 @@ function renderPlaces() {
 
   const subEl = $('places-sub');
   if (subEl) {
-    subEl.textContent = qn
-      ? `Đang hiện ${shown.length}/${list.length} địa điểm khớp "${searchQ.trim()}".`
-      : `${list.length} địa điểm đã lọc seeding (${exactCnt} toạ độ chuẩn) · bấm +Ngày để thêm hoặc bấm thẻ Ngày để xem trên lộ trình.`;
+    subEl.textContent = qn ? `${shown.length}/${list.length} kết quả` : `${list.length} địa điểm`;
   }
 
   if (placeSort === 'price-asc') shown.sort((a, b) => avgP(a.p) - avgP(b.p) || b.p.trust - a.p.trust);
@@ -1884,14 +1722,84 @@ function renderBudget() {
   }
 }
 
-// Định dạng tiền kiểu Việt Nam (đơn vị k, chỉ tính số tiền dương, không âm dương): 300 -> "300", 3000 -> "3.000"
-function parseK(str) {
-  let s = String(str ?? '').trim().toLowerCase().replace(/k/g, '').replace(/\s+/g, '');
+// Định dạng & tính toán tiền tệ kiểu Việt Nam (đơn vị k, không âm dương)
+// Hỗ trợ phép tính trong ô số: 200x2 -> 400, 500+300 -> 800, (150+50)x3 -> 600
+// Chuỗi chứa chữ (vd: "Xe Sài Gòn", "Xăng xe", "200xe") trả null -> KHÔNG tính chữ x là phép nhân
+const hasMathOp = raw => /[xX×*+\-\/()]/.test(String(raw ?? ''));
+
+function evalMoneyExpr(raw) {
+  let s = String(raw ?? '').trim();
   if (!s) return 0;
-  s = s.replace(/[+-]/g, '').replace(/\./g, '').replace(',', '.');
+  // Chỉ bỏ đơn vị "k" đứng sau số (vd "200k x 2" -> "200 x 2")
+  s = s.replace(/(\d)\s*[kK](?![a-zA-ZÀ-ỹ])/g, '$1');
+  // Chỉ đổi x / X / × sang * khi nằm giữa 2 toán hạng số hoặc ngoặc (vd "200x2", "(1+2)x3", "2x3x4")
+  s = s.replace(/([\d)])\s*[xX×]\s*(?=[\d(])/g, '$1*');
+  // Nếu còn bất kỳ chữ cái nào -> là text (không phải phép tính)
+  if (/[a-zA-ZÀ-ỹ]/.test(s)) return null;
+  // Chuẩn hoá dấu phân cách hàng nghìn VN (vd 3.000 -> 3000) và dấu phẩy thập phân (2,5 -> 2.5)
+  s = s.replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.').replace(/\s+/g, '');
+  if (!s || /[^0-9.+\-*/()]/.test(s)) return null;
+
+  let i = 0;
+  const peek = () => s[i];
+  const parseNumber = () => {
+    const start = i;
+    let dots = 0;
+    while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) {
+      if (s[i] === '.') dots++;
+      if (dots > 1) return NaN;
+      i++;
+    }
+    if (i === start) return NaN;
+    return Number(s.slice(start, i));
+  };
+  const parseFactor = () => {
+    if (peek() === '+') { i++; return parseFactor(); }
+    if (peek() === '-') { i++; return -parseFactor(); }
+    if (peek() === '(') {
+      i++;
+      const v = parseExpr();
+      if (peek() !== ')') return NaN;
+      i++;
+      return v;
+    }
+    return parseNumber();
+  };
+  const parseTerm = () => {
+    let left = parseFactor();
+    while (peek() === '*' || peek() === '/') {
+      const op = s[i++];
+      const right = parseFactor();
+      if (!Number.isFinite(right)) return NaN;
+      left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
+    }
+    return left;
+  };
+  const parseExpr = () => {
+    let left = parseTerm();
+    while (peek() === '+' || peek() === '-') {
+      const op = s[i++];
+      const right = parseTerm();
+      if (!Number.isFinite(right)) return NaN;
+      left = op === '+' ? left + right : left - right;
+    }
+    return left;
+  };
+  const res = parseExpr();
+  if (i !== s.length || !Number.isFinite(res)) return null;
+  return res <= 0 ? 0 : Math.round(res * 10) / 10;
+}
+
+function parseK(str) {
+  const expr = evalMoneyExpr(str);
+  if (expr !== null) return expr;
+  let s = String(str ?? '').trim().toLowerCase().replace(/(\d)\s*k\b/g, '$1').replace(/\s+/g, '');
+  if (!s) return 0;
+  s = s.replace(/^[+-]+/, '').replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.');
+  if (/[^0-9.]/.test(s)) return 0;
   const v = Number(s);
   if (!Number.isFinite(v) || v <= 0) return 0;
-  return v;
+  return Math.round(v * 10) / 10;
 }
 function fmtKInput(n) {
   const v = Number(n);
@@ -1902,7 +1810,11 @@ function fmtKInput(n) {
   return withDots + (decPart ? ',' + decPart : '');
 }
 function formatLiveKInput(raw) {
-  let s = String(raw ?? '').replace(/[^0-9,]/g, '');
+  const str = String(raw ?? '');
+  if (hasMathOp(str)) {
+    return str.replace(/^-+/, '').replace(/[^0-9.,xX×*+\-\/() ]/g, '');
+  }
+  let s = str.replace(/[^0-9,]/g, '');
   const commaIdx = s.indexOf(',');
   let intPart = commaIdx >= 0 ? s.slice(0, commaIdx) : s;
   const decPart = commaIdx >= 0 ? s.slice(commaIdx + 1).replace(/,/g, '').slice(0, 1) : null;
@@ -1915,104 +1827,156 @@ function fmtMoneyK(n) {
   if (v < 0.05) return '0';
   return Math.round(v).toLocaleString('vi-VN') + 'k';
 }
+function fmtSurplusCell(sur) {
+  if (sur === null || sur === undefined) return {html: '—', cls: 'num sur-none'};
+  if (sur > 0.4) return {html: `<span class="sur-pill ok">Dư ${esc(k(sur))}</span>`, cls: 'num sur-ok'};
+  if (sur < -0.4) return {html: `<span class="sur-pill warn">Thiếu ${esc(k(Math.abs(sur)))}</span>`, cls: 'num sur-warn'};
+  return {html: '<span class="sur-pill even">Đủ</span>', cls: 'num sur-even'};
+}
 function sheetRowsSorted() {
   return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
 }
 function computeSheetTotals(ms, rows) {
-  const bal = {}, colSums = {};
+  const bal = {}, colSums = {}, colActuals = {}, colSurplus = {}, colPaidCnt = {};
   ms.forEach(m => bal[m.id] = 0);
-  let grand = 0;
+  let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
   for (const [id, r] of rows) {
     const vals = r.vals || {};
-    let cs = 0;
+    const paid = r.paid || {};
+    let cs = 0, pc = 0;
     for (const m of ms) {
       const v = Math.max(0, Number(vals[m.id]) || 0);
       bal[m.id] += v;
       cs += v;
       grand += v;
+      if (paid[m.id]) pc++;
     }
+    const act = Math.max(0, Number(r.actual) || 0);
     colSums[id] = cs;
+    colActuals[id] = act;
+    colPaidCnt[id] = pc;
+    if (act > 0) {
+      const sur = Math.round((cs - act) * 10) / 10;
+      colSurplus[id] = sur;
+      grandActual += act;
+      grandSurplus += sur;
+      hasAnyActual = true;
+    } else {
+      colSurplus[id] = null;
+    }
   }
-  return {bal, colSums, grand};
+  grandSurplus = Math.round(grandSurplus * 10) / 10;
+  return {bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual};
 }
-function renderCostKpis(ms, bal, colsCount, grand) {
+function renderCostKpis(ms, totals, colsCount, rows) {
   const kpiEl = $('cost-kpis');
   if (!kpiEl) return;
-  const b = budget();
+  const {bal, grand, grandActual, grandSurplus, hasAnyActual} = totals;
   const perAvg = ms.length ? grand / ms.length : 0;
   const hasMe = me && Object.prototype.hasOwnProperty.call(bal, me);
   const myVal = hasMe ? (bal[me] || 0) : 0;
-  const topSpender = Object.entries(bal).filter(([, v]) => v > 0.4).sort((a, b) => b[1] - a[1])[0];
-  const thirdCard = hasMe
+  const paidColsMe = hasMe ? (rows || []).filter(([, r]) => r.paid?.[me]).length : 0;
+  const surCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'kpi-surplus-ok' : grandSurplus < -0.4 ? 'kpi-surplus-warn' : '';
+  const surTxt = !hasAnyActual ? '0k' : grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k';
+  const surValCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'ok' : grandSurplus < -0.4 ? 'warn-txt' : '';
+  const fourthCard = hasMe
     ? `<div class="kpi-card is-me" data-kpi-me="1">
-        <span class="kpi-lbl">Chi phí của bạn (${esc(mname(me))})</span>
+        <span class="kpi-lbl">Của bạn (${esc(mname(me))})</span>
         <strong class="kpi-val">${myVal > 0.4 ? k(myVal) : '0k'}</strong>
-        <span class="kpi-sub">${grand > 0.4 ? `chiếm ${Math.round(myVal / grand * 100)}% tổng nhóm` : 'Chưa phát sinh chi'}</span>
+        <span class="kpi-sub">${paidColsMe}/${colsCount} mục ✓</span>
       </div>`
     : `<div class="kpi-card">
-        <span class="kpi-lbl">Chi nhiều nhất</span>
-        <strong class="kpi-val">${topSpender ? esc(mname(topSpender[0])) : '—'}</strong>
-        <span class="kpi-sub">${topSpender ? k(topSpender[1]) : 'Chưa phát sinh chi'}</span>
+        <span class="kpi-lbl">Mục chi</span>
+        <strong class="kpi-val">${colsCount}</strong>
+        <span class="kpi-sub">cột trong bảng</span>
       </div>`;
   kpiEl.innerHTML = `
     <div class="kpi-card">
-      <span class="kpi-lbl">Mục chi đã ghi</span>
-      <strong class="kpi-val">${colsCount}</strong>
-      <span class="kpi-sub">cột trên bảng Excel</span>
-    </div>
-    <div class="kpi-card">
-      <span class="kpi-lbl">Tổng đã ghi</span>
+      <span class="kpi-lbl">Tổng đóng</span>
       <strong class="kpi-val">${grand > 0.4 ? k(grand) : '0k'}</strong>
-      <span class="kpi-sub">${grand > 0.4 ? `≈ ${k(perAvg)} / người bình quân` : 'Chưa nhập khoản chi'}</span>
+      <span class="kpi-sub">${grand > 0.4 ? `≈ ${k(perAvg)}/người` : `${colsCount} mục`}</span>
     </div>
-    ${thirdCard}
     <div class="kpi-card">
-      <span class="kpi-lbl">Dự trù / người</span>
-      <strong class="kpi-val">${tr(b.total)}</strong>
-      <span class="kpi-sub">≈ ${tr(b.total * ms.length)} / ${ms.length} người</span>
-    </div>`;
+      <span class="kpi-lbl">Thực chi</span>
+      <strong class="kpi-val">${hasAnyActual ? k(grandActual) : '—'}</strong>
+      <span class="kpi-sub">${hasAnyActual ? 'đã chốt thực chi' : 'nhập ở hàng Thực chi'}</span>
+    </div>
+    <div class="kpi-card ${surCls}" data-kpi-surplus="1">
+      <span class="kpi-lbl">Quỹ dư</span>
+      <strong class="kpi-val ${surValCls}">${surTxt}</strong>
+      <span class="kpi-sub">${hasAnyActual ? 'Tổng đóng − Thực chi' : 'tự động cộng phần dư'}</span>
+    </div>
+    ${fourthCard}`;
 }
-function renderSheetSummary(ms, bal, cols, colSums, grand) {
+function renderSheetSummary(ms, totals, cols) {
+  const {bal, colSums, colActuals, colSurplus, grand, grandSurplus, hasAnyActual} = totals;
+  const rows = cols || [];
   const mx = Math.max(1, ...Object.values(bal));
   $('balances').innerHTML = ms.map(m => {
     const v = Math.max(0, bal[m.id] || 0);
     const isMe = m.id === me;
-    const pct = grand > 0.4 ? Math.round(v / grand * 100) : 0;
-    return `<div class="bal${isMe ? ' is-me' : ''}"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span>${isMe ? '<span class="me-pill">Bạn</span>' : ''}</span><div class="bar"><i style="width:${(v / mx * 100).toFixed(0)}%;background:var(--pine)"></i></div><span class="bal-num"><b>${v > 0.4 ? k(v) : '0k'}</b><small class="bal-tag">${v > 0.4 ? pct + '% tổng' : 'Chưa ghi'}</small></span></div>`;
+    const paidCnt = rows.filter(([, r]) => r.paid?.[m.id]).length;
+    return `<div class="bal${isMe ? ' is-me' : ''}"><span class="bal-who"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span>${isMe ? '<span class="me-pill">Bạn</span>' : ''}</span><div class="bar"><i style="width:${(v / mx * 100).toFixed(0)}%;background:var(--pine)"></i></div><span class="bal-num"><b>${v > 0.4 ? k(v) : '0k'}</b><small class="bal-tag">${rows.length ? `${paidCnt}/${rows.length} ✓` : '0 mục'}</small></span></div>`;
   }).join('');
 
-  const itemList = (cols || []).map(([id, r]) => ({
+  const itemList = rows.map(([id, r]) => ({
     id,
     item: r.item || 'Chưa đặt tên',
     date: r.date || '',
-    sum: Math.max(0, colSums?.[id] || 0)
-  })).filter(x => x.sum > 0.4).sort((a, b) => b.sum - a.sum);
+    sum: Math.max(0, colSums?.[id] || 0),
+    act: Math.max(0, colActuals?.[id] || 0),
+    sur: colSurplus?.[id] ?? null
+  })).filter(x => x.sum > 0.4 || x.act > 0.4).sort((a, b) => b.sum - a.sum || b.act - a.act);
 
   const scEl = $('settle-count');
-  if (scEl) scEl.textContent = itemList.length ? `${itemList.length} mục · ${k(grand)}` : '0 mục';
-  const maxItem = Math.max(1, ...itemList.map(x => x.sum));
-  $('settle').innerHTML = itemList.map(x => `
-    <div class="settle-row">
+  if (scEl) scEl.textContent = hasAnyActual
+    ? (grandSurplus > 0.4 ? `Quỹ dư ${k(grandSurplus)}` : grandSurplus < -0.4 ? `Thiếu ${k(Math.abs(grandSurplus))}` : 'Đủ')
+    : (itemList.length ? `${itemList.length} mục` : '0 mục');
+
+  const surBanner = (hasAnyActual && Math.abs(grandSurplus) > 0.4)
+    ? `<div class="surplus-banner ${grandSurplus > 0 ? 'ok' : 'warn'}">
+        <span>Quỹ dư cả nhóm</span>
+        <strong>${grandSurplus > 0 ? 'Dư ' + k(grandSurplus) : 'Thiếu ' + k(Math.abs(grandSurplus))}</strong>
+      </div>`
+    : '';
+  const maxItem = Math.max(1, ...itemList.map(x => Math.max(x.sum, x.act)));
+  $('settle').innerHTML = surBanner + (itemList.map(x => {
+    const surMeta = fmtSurplusCell(x.sur);
+    const metaSub = x.act > 0 ? `Thực chi ${k(x.act)}` : (x.date || '');
+    return `<div class="settle-row">
       <div class="settle-flow">
         <b>${esc(x.item)}</b>
-        ${x.date ? `<span class="pill-mute">${esc(x.date)}</span>` : ''}
+        ${metaSub ? `<span class="pill-mute">${esc(metaSub)}</span>` : ''}
       </div>
       <div class="settle-right">
-        <div class="item-mini-bar" aria-hidden="true"><i style="width:${(x.sum / maxItem * 100).toFixed(0)}%"></i></div>
+        ${x.sur !== null ? surMeta.html : `<div class="item-mini-bar" aria-hidden="true"><i style="width:${(x.sum / maxItem * 100).toFixed(0)}%"></i></div>`}
         <strong class="settle-amt">${k(x.sum)}</strong>
       </div>
-    </div>`).join('') || '<div class="empty-inline">Chưa có khoản chi nào có số tiền. Nhập vào bảng hoặc bấm Chia đều nhanh.</div>';
-  renderCostKpis(ms, bal, (cols || []).length, grand);
+    </div>`;
+  }).join('') || '<div class="empty-inline">Chưa có khoản chi.</div>');
+  renderCostKpis(ms, totals, rows.length, rows);
 }
 function updateSplitPreview() {
   const amt = parseK($('xs-amt')?.value || '');
+  const act = parseK($('xs-actual')?.value || '');
   const vndEl = $('xs-vnd');
-  if (vndEl) vndEl.textContent = amt > 0 ? `= ${(Math.round(amt * 1000)).toLocaleString('vi-VN')} đ` : '';
+  if (vndEl) vndEl.textContent = amt > 0 ? `= ${k(amt)}` : '';
+  const surHintEl = $('xs-sur-hint');
+  if (surHintEl) {
+    if (act > 0 && amt > 0) {
+      const diff = Math.round((amt - act) * 10) / 10;
+      surHintEl.textContent = diff > 0.4 ? `→ Dư ${k(diff)}` : diff < -0.4 ? `→ Thiếu ${k(Math.abs(diff))}` : '→ Đủ';
+      surHintEl.className = 'vnd-hint' + (diff < -0.4 ? ' warn-txt' : '');
+    } else {
+      surHintEl.textContent = act > 0 ? `= ${k(act)}` : '';
+      surHintEl.className = 'vnd-hint';
+    }
+  }
   const prevEl = $('xs-preview');
   if (!prevEl) return;
   const forIds = [...document.querySelectorAll('#xs-for input:checked')].map(x => x.value);
   if (!(amt > 0)) {
-    prevEl.textContent = 'Nhập tổng tiền để xem mức chia mỗi người.';
+    prevEl.textContent = 'Nhập tổng đóng để xem mức chia mỗi người.';
     prevEl.classList.remove('ready');
     return;
   }
@@ -2022,8 +1986,83 @@ function updateSplitPreview() {
     return;
   }
   const share = amt / forIds.length;
-  prevEl.innerHTML = `Tổng <b>${k(amt)}</b> · Chia đều <b>${forIds.length} người</b> = <b>${k(share)}/người</b>`;
+  const surTxt = act > 0
+    ? (() => {
+        const diff = Math.round((amt - act) * 10) / 10;
+        return diff > 0.4 ? ` · Vào quỹ dư: <b>+${k(diff)}</b>` : diff < -0.4 ? ` · Thiếu: <b>${k(Math.abs(diff))}</b>` : ' · Vừa đủ';
+      })()
+    : '';
+  prevEl.innerHTML = `Tổng đóng <b>${k(amt)}</b> · Chia <b>${forIds.length} người</b> = <b>${k(share)}/người</b>${surTxt}`;
   prevEl.classList.add('ready');
+}
+function recalcExcelLive() {
+  const table = $('xls-table');
+  if (!table) return;
+  const ms = members();
+  const cols = sheetRowsSorted();
+  const liveBal = {}, liveColSums = {}, liveColActuals = {}, liveColSurplus = {}, liveColPaidCnt = {};
+  ms.forEach(m => liveBal[m.id] = 0);
+  let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
+
+  table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
+    const val = parseK(inp.value);
+    const mid = inp.dataset.xcol.slice(2);
+    const cid = inp.dataset.xid;
+    inp.classList.toggle('has-val', val > 0);
+    grand += val;
+    if (mid in liveBal) liveBal[mid] += val;
+    liveColSums[cid] = (liveColSums[cid] || 0) + val;
+  });
+  for (const [cid, r] of cols) {
+    const cs = liveColSums[cid] || 0;
+    const actInp = table.querySelector(`input[data-xid="${CSS.escape(cid)}"][data-xcol="actual"]`);
+    const act = actInp ? parseK(actInp.value) : Math.max(0, Number(r.actual) || 0);
+    liveColActuals[cid] = act;
+    liveColPaidCnt[cid] = ms.filter(m => r.paid?.[m.id]).length;
+    if (act > 0) {
+      const sur = Math.round((cs - act) * 10) / 10;
+      liveColSurplus[cid] = sur;
+      grandActual += act;
+      grandSurplus += sur;
+      hasAnyActual = true;
+    } else {
+      liveColSurplus[cid] = null;
+    }
+    const csEl = table.querySelector(`[data-csum="${CSS.escape(cid)}"]`);
+    if (csEl) {
+      csEl.textContent = fmtMoneyK(cs);
+      csEl.className = 'num' + (cs > 0.4 ? ' total-val' : '');
+    }
+    const surEl = table.querySelector(`[data-csur="${CSS.escape(cid)}"]`);
+    if (surEl) {
+      const sm = fmtSurplusCell(liveColSurplus[cid]);
+      surEl.className = sm.cls;
+      surEl.innerHTML = sm.html;
+    }
+  }
+  grandSurplus = Math.round(grandSurplus * 10) / 10;
+  for (const m of ms) {
+    const msEl = table.querySelector(`[data-msum="${CSS.escape(m.id)}"]`);
+    if (msEl) msEl.textContent = fmtMoneyK(liveBal[m.id]);
+  }
+  const gEl = table.querySelector('[data-grand="1"]');
+  if (gEl) {
+    gEl.textContent = fmtMoneyK(grand);
+    gEl.className = 'num' + (grand > 0.4 ? ' total-val' : '');
+  }
+  const gaEl = table.querySelector('[data-grand-actual="1"]');
+  if (gaEl) gaEl.textContent = hasAnyActual ? fmtMoneyK(grandActual) : '—';
+  const gsEl = table.querySelector('[data-grand-surplus="1"]');
+  if (gsEl) {
+    const gsm = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
+    gsEl.className = gsm.cls;
+    gsEl.innerHTML = gsm.html;
+  }
+  renderSheetSummary(ms, {
+    bal: liveBal, colSums: liveColSums, colActuals: liveColActuals,
+    colSurplus: liveColSurplus, colPaidCnt: liveColPaidCnt,
+    grand, grandActual, grandSurplus, hasAnyActual
+  }, cols);
 }
 function renderExcel() {
   const table = $('xls-table');
@@ -2035,20 +2074,29 @@ function renderExcel() {
   }
 
   const cols = sheetRowsSorted();
-  const {bal, colSums, grand} = computeSheetTotals(ms, cols);
+  const totals = computeSheetTotals(ms, cols);
+  const {bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual} = totals;
 
   const thead = `<thead><tr>
     <th class="c-name">Thành viên</th>
     ${cols.length
-      ? cols.map(([id, r]) => `<th class="xls-col-head">
+      ? cols.map(([id, r]) => {
+          const pc = colPaidCnt[id] || 0;
+          const allPaid = ms.length > 0 && pc === ms.length;
+          return `<th class="xls-col-head">
           <div class="xls-col-top">
+            <input type="checkbox" class="xls-chk xls-chk-all" data-xchkcol="${esc(id)}"${allPaid ? ' checked' : ''} title="Tick / bỏ tick cả cột" aria-label="Tick cả cột ${esc(r.item || '')}">
             <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
             <button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá mục chi">×</button>
           </div>
-          <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày / ghi chú" aria-label="Ngày">
-        </th>`).join('')
-      : `<th class="xls-col-head" style="color:var(--mute);font-weight:600;padding:10px 12px">Chưa có cột chi phí</th>`}
-    <th class="c-sum">Tổng người</th>
+          <div class="xls-col-meta">
+            <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày" aria-label="Ngày">
+            <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng">${pc}/${ms.length} ✓</span>
+          </div>
+        </th>`;
+        }).join('')
+      : `<th class="xls-col-head" style="color:var(--mute);font-weight:600;padding:10px 12px;text-align:center">Chưa có cột chi phí</th>`}
+    <th class="c-sum">Tổng</th>
   </tr></thead>`;
 
   const tbody = `<tbody>${ms.map((m, mi) => {
@@ -2057,9 +2105,10 @@ function renderExcel() {
     const cells = cols.length
       ? cols.map(([id, r]) => {
           const v = Math.max(0, Number(r.vals?.[m.id]) || 0);
-          return `<td class="c-mem"><input type="text" inputmode="numeric" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></td>`;
+          const isPaid = !!r.paid?.[m.id];
+          return `<td class="c-mem"><div class="xls-mem-cell${isPaid ? ' is-paid' : ''}"><input type="checkbox" class="xls-chk" data-xchk="${esc(id)}|${esc(m.id)}"${isPaid ? ' checked' : ''} aria-label="Đã đóng ${esc(m.name)}"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></div></td>`;
         }).join('')
-      : (mi === 0 ? `<td rowspan="${ms.length}" class="xls-empty-td">Bấm <b>+ Thêm cột chi</b>, <b>Chia đều nhanh</b> hoặc <b>4 mục cố định</b> để bắt đầu theo dõi chi phí.</td>` : '');
+      : (mi === 0 ? `<td rowspan="${ms.length}" class="xls-empty-td">Bấm <b>+ Thêm cột</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td>` : '');
     return `<tr${isMe ? ' class="is-me" data-me-row="1"' : ''}>
       <td class="c-name"><span class="mem-cell"><span class="av-ava sm">${esc(initials(m.name))}</span><span class="mem-nm">${esc(m.name)}</span>${isMe ? '<span class="me-pill">Bạn</span>' : ''}</span></td>
       ${cells}
@@ -2067,19 +2116,42 @@ function renderExcel() {
     </tr>`;
   }).join('')}</tbody>`;
 
-  const tfoot = `<tfoot><tr>
-    <td class="c-name">TỔNG</td>
-    ${cols.length
-      ? cols.map(([id]) => {
-          const s = colSums[id] || 0;
-          return `<td class="num${s > 0.4 ? ' total-val' : ''}" data-csum="${esc(id)}">${fmtMoneyK(s)}</td>`;
-        }).join('')
-      : '<td></td>'}
-    <td class="num${grand > 0.4 ? ' total-val' : ''}" data-grand="1">${fmtMoneyK(grand)}</td>
-  </tr></tfoot>`;
+  const grandSurMeta = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
+  const tfoot = `<tfoot>
+    <tr class="tfoot-collected">
+      <td class="c-name">Tổng đóng</td>
+      ${cols.length
+        ? cols.map(([id]) => {
+            const s = colSums[id] || 0;
+            return `<td class="num${s > 0.4 ? ' total-val' : ''}" data-csum="${esc(id)}">${fmtMoneyK(s)}</td>`;
+          }).join('')
+        : '<td></td>'}
+      <td class="num${grand > 0.4 ? ' total-val' : ''}" data-grand="1">${fmtMoneyK(grand)}</td>
+    </tr>
+    <tr class="tfoot-actual">
+      <td class="c-name">Thực chi</td>
+      ${cols.length
+        ? cols.map(([id]) => {
+            const a = colActuals[id] || 0;
+            return `<td class="tfoot-inp-td"><input type="text" inputmode="text" class="xls-cell xls-actual fmt-k" data-xid="${esc(id)}" data-xcol="actual" value="${esc(fmtSheetNum(a))}" placeholder="Nhập thực chi" aria-label="Thực chi"></td>`;
+          }).join('')
+        : '<td></td>'}
+      <td class="num" data-grand-actual="1">${hasAnyActual ? fmtMoneyK(grandActual) : '—'}</td>
+    </tr>
+    <tr class="tfoot-surplus">
+      <td class="c-name">Phần dư</td>
+      ${cols.length
+        ? cols.map(([id]) => {
+            const sm = fmtSurplusCell(colSurplus[id]);
+            return `<td class="${sm.cls}" data-csur="${esc(id)}">${sm.html}</td>`;
+          }).join('')
+        : '<td></td>'}
+      <td class="${grandSurMeta.cls}" data-grand-surplus="1">${grandSurMeta.html}</td>
+    </tr>
+  </tfoot>`;
 
   table.innerHTML = thead + tbody + tfoot;
-  renderSheetSummary(ms, bal, cols, colSums, grand);
+  renderSheetSummary(ms, totals, cols);
   updateSplitPreview();
   syncExcelScrollEdge();
 }
@@ -2097,20 +2169,30 @@ document.querySelector('#sub-excel .xls-wrap')?.addEventListener('scroll', syncE
 window.addEventListener('resize', syncExcelScrollEdge, {passive: true});
 function copySettlementSummary() {
   const ms = members(), cols = sheetRowsSorted();
-  const {bal, colSums, grand} = computeSheetTotals(ms, cols);
+  const {bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual} = computeSheetTotals(ms, cols);
   const lines = ['TỔNG HỢP CHI PHÍ ĐÀ LẠT 2027'];
-  lines.push(`Tổng cả nhóm: ${k(grand)}${ms.length ? ` (bình quân ~${k(grand / ms.length)}/người)` : ''}`);
+  lines.push(`Tổng đóng: ${k(grand)}${ms.length ? ` (≈ ${k(grand / ms.length)}/người)` : ''}`);
+  if (hasAnyActual) {
+    lines.push(`Thực chi: ${k(grandActual)}`);
+    lines.push(`Quỹ dư: ${grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k'}`);
+  }
   lines.push('');
   lines.push('Tổng từng người:');
   ms.forEach(m => {
-    lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'}`);
+    const pc = cols.filter(([, r]) => r.paid?.[m.id]).length;
+    lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'} (${pc}/${cols.length} ✓)`);
   });
-  const nonZeroCols = cols.filter(([id]) => (colSums[id] || 0) > 0.4);
+  const nonZeroCols = cols.filter(([id]) => (colSums[id] || 0) > 0.4 || (colActuals[id] || 0) > 0.4);
   if (nonZeroCols.length) {
     lines.push('');
     lines.push('Chi tiết theo mục:');
     nonZeroCols.forEach(([id, r]) => {
-      lines.push(`- ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}`);
+      const act = colActuals[id] || 0;
+      const sur = colSurplus[id];
+      const extra = act > 0
+        ? ` | thực chi ${k(act)} (${sur > 0.4 ? 'dư ' + k(sur) : sur < -0.4 ? 'thiếu ' + k(Math.abs(sur)) : 'đủ'})`
+        : '';
+      lines.push(`- ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}${extra}`);
     });
   }
   const text = lines.join('\n');
@@ -2125,7 +2207,7 @@ function copySettlementSummary() {
 }
 function buildCsvText() {
   const ms = members(), cols = sheetRowsSorted();
-  const {bal, colSums, grand} = computeSheetTotals(ms, cols);
+  const {bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual} = computeSheetTotals(ms, cols);
   const safeText = v => {
     const s = String(v ?? '');
     return /^[=+\-@]/.test(s) ? "'" + s : s;
@@ -2135,8 +2217,9 @@ function buildCsvText() {
   for (const m of ms) {
     lines.push([q(safeText(m.name)), ...cols.map(([, r]) => q(Math.round(Math.max(0, Number(r.vals?.[m.id]) || 0) * 10) / 10)), q(Math.round(bal[m.id] * 10) / 10)].join(','));
   }
-  const sums = cols.map(([id]) => Math.round((colSums[id] || 0) * 10) / 10);
-  lines.push([q('TỔNG'), ...sums.map(q), q(Math.round(grand * 10) / 10)].join(','));
+  lines.push([q('Tổng đóng'), ...cols.map(([id]) => q(Math.round((colSums[id] || 0) * 10) / 10)), q(Math.round(grand * 10) / 10)].join(','));
+  lines.push([q('Thực chi'), ...cols.map(([id]) => q(colActuals[id] ? Math.round(colActuals[id] * 10) / 10 : '')), q(hasAnyActual ? Math.round(grandActual * 10) / 10 : '')].join(','));
+  lines.push([q('Phần dư'), ...cols.map(([id]) => q(colSurplus[id] === null ? '' : Math.round(colSurplus[id] * 10) / 10)), q(hasAnyActual ? Math.round(grandSurplus * 10) / 10 : '')].join(','));
   return '\uFEFF' + lines.join('\r\n');
 }
 function exportExcelCsv() {
@@ -2150,11 +2233,9 @@ function exportExcelCsv() {
 }
 function buildTripSummaryText() {
   const P = pmap(), H = homePoint(), b = budget(), nMem = members().length;
-  const w = windows(), activeStart = cfgStart() || chosenStart();
-  const win = w.find(x => x.start === activeStart) || w[0];
   const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
   const lines = [
-    `LỊCH TRÌNH ĐÀ LẠT 2027 (${win ? `Tối ${dlabel(win.start)} → Tối ${dlabel(win.end)}` : '3 ngày 2 đêm'})`,
+    `LỊCH TRÌNH ĐÀ LẠT 2027 (Tối 11/1 đi · ở 12–14/1 · Tối 14/1 về)`,
     `Chỗ ở: ${H.temp ? 'Chưa chốt (tạm trung tâm)' : H.name}`,
     `Dự trù: ~${tr(b.total)}/người (~${tr(b.total * nMem)}/${nMem} người)`
   ];
@@ -2221,12 +2302,11 @@ function setCostSub(sub) {
 function renderCommon() {
   const ae = document.activeElement;
   const typingFix = ae && ae.id && ae.id.startsWith('fix-');
-  const typingSheet = ae && ae.matches && ae.matches('#xls-table input, #xls-table textarea, #xls-table select');
+  const typingSheet = ae && ae.matches && ae.matches('#xls-table input:not([type="checkbox"]), #xls-table textarea, #xls-table select');
   const keepId = ae?.id || '';
   const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
   renderHead();
   renderGate();
-  renderAvail();
   if (!typingFix) renderPlaces();
   renderBudget();
   if (!typingSheet) renderExcel();
@@ -2301,8 +2381,8 @@ async function startStore(authRes) {
   }, setSyncStatus);
 }
 
-// ---------- điều hướng (4 tab + sub-tab Chi phí) ----------
-const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi', 'lich-ranh'];
+// ---------- điều hướng (3 tab + sub-tab Chi phí) ----------
+const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi'];
 function route() {
   let h = location.hash.slice(1);
   if (h === 'budget' || h === 'chia-tien') {
@@ -2418,47 +2498,9 @@ document.addEventListener('input', e => {
   if (fmtEl) {
     const formatted = formatLiveKInput(fmtEl.value);
     if (fmtEl.value !== formatted) fmtEl.value = formatted;
-    if (fmtEl.dataset.xcol?.startsWith('m:')) {
-      const v = parseK(fmtEl.value);
-      fmtEl.classList.toggle('has-val', v > 0);
-      const table = $('xls-table');
-      if (table) {
-        const colId = fmtEl.dataset.xid;
-        const mId = fmtEl.dataset.xcol.slice(2);
-        let colSum = 0;
-        table.querySelectorAll(`input[data-xid="${CSS.escape(colId)}"][data-xcol^="m:"]`).forEach(inp => { colSum += parseK(inp.value); });
-        const csEl = table.querySelector(`[data-csum="${CSS.escape(colId)}"]`);
-        if (csEl) {
-          csEl.textContent = fmtMoneyK(colSum);
-          csEl.className = 'num' + (colSum > 0.4 ? ' total-val' : '');
-        }
-        let mSum = 0;
-        table.querySelectorAll(`input[data-xcol="m:${CSS.escape(mId)}"]`).forEach(inp => { mSum += parseK(inp.value); });
-        const msEl = table.querySelector(`[data-msum="${CSS.escape(mId)}"]`);
-        if (msEl) {
-          msEl.textContent = fmtMoneyK(mSum);
-          msEl.className = 'c-sum';
-        }
-        let grand = 0;
-        const liveBal = {}, liveColSums = {};
-        const ms = members();
-        ms.forEach(m => liveBal[m.id] = 0);
-        table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
-          const val = parseK(inp.value);
-          grand += val;
-          const mid = inp.dataset.xcol.slice(2);
-          const cid = inp.dataset.xid;
-          if (mid in liveBal) liveBal[mid] += val;
-          liveColSums[cid] = (liveColSums[cid] || 0) + val;
-        });
-        const gEl = table.querySelector('[data-grand="1"]');
-        if (gEl) {
-          gEl.textContent = fmtMoneyK(grand);
-          gEl.className = 'num' + (grand > 0.4 ? ' total-val' : '');
-        }
-        renderSheetSummary(ms, liveBal, sheetRowsSorted(), liveColSums, grand);
-      }
-    } else if (fmtEl.id === 'xs-amt') {
+    if (fmtEl.dataset.xcol?.startsWith('m:') || fmtEl.dataset.xcol === 'actual') {
+      recalcExcelLive();
+    } else if (fmtEl.id === 'xs-amt' || fmtEl.id === 'xs-actual') {
       updateSplitPreview();
     }
     return;
@@ -2531,19 +2573,28 @@ document.addEventListener('keydown', e => {
     }
     return;
   }
-  if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num'))) {
+  if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num, #xls-table input.xls-actual'))) {
     if (e.target?.matches?.('#xls-table input[data-xid]')) {
       const table = $('xls-table');
       const colId = e.target.dataset.xid;
       const xcol = e.target.dataset.xcol || '';
       const dir = (e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey)) ? -1 : 1;
-      const colNums = [...table.querySelectorAll(`input.xls-num[data-xid="${CSS.escape(colId)}"]`)];
+      // Nếu ô đang gõ biểu thức (vd 200x2), tự tính & lưu trước khi nhảy ô
+      if ((xcol.startsWith('m:') || xcol === 'actual') && hasMathOp(e.target.value)) {
+        const res = evalMoneyExpr(e.target.value);
+        if (res !== null) {
+          e.target.title = `${e.target.value.trim()} = ${k(res)}`;
+          e.target.value = fmtKInput(res);
+          e.target.dispatchEvent(new Event('change', {bubbles: true}));
+        }
+      }
+      const colNums = [...table.querySelectorAll(`input.xls-num[data-xid="${CSS.escape(colId)}"], input.xls-actual[data-xid="${CSS.escape(colId)}"]`)];
       let next = null;
       if (xcol === 'item' && dir > 0) {
         next = table.querySelector(`input[data-xid="${CSS.escape(colId)}"][data-xcol="date"]`) || colNums[0];
       } else if (xcol === 'date') {
         next = dir > 0 ? colNums[0] : table.querySelector(`input[data-xid="${CSS.escape(colId)}"][data-xcol="item"]`);
-      } else if (xcol.startsWith('m:')) {
+      } else if (xcol.startsWith('m:') || xcol === 'actual') {
         const idx = colNums.indexOf(e.target);
         if (idx >= 0 && idx + dir >= 0 && idx + dir < colNums.length) {
           next = colNums[idx + dir];
@@ -2980,20 +3031,6 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.id === 'xls-copy') { copySettlementSummary(); return; }
-  if (t.id === 'av-all-yes') {
-    if (!needMe()) return;
-    const cur = {};
-    D.dates.forEach(d => { cur[d] = 'y'; });
-    const ok = await put('avail', me, {d: cur});
-    if (ok) toast('Đã đánh dấu rảnh cả 6 ngày', 'ok');
-    return;
-  }
-  if (t.id === 'av-all-clear') {
-    if (!needMe()) return;
-    const ok = await put('avail', me, {d: {}});
-    if (ok) toast('Đã xoá lịch rảnh dòng của bạn', 'ok');
-    return;
-  }
   if (t.id === 'xls-preset') {
     if (!needMe()) return;
     if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
@@ -3020,7 +3057,12 @@ document.addEventListener('click', async e => {
     if (!needMe()) return;
     if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
     const colId = t.dataset.xdel;
-    const backup = S.sheet[colId] ? {...S.sheet[colId], vals: {...(S.sheet[colId].vals || {})}} : null;
+    const backup = S.sheet[colId] ? {
+      ...S.sheet[colId],
+      vals: {...(S.sheet[colId].vals || {})},
+      paid: {...(S.sheet[colId].paid || {})},
+      actual: Number(S.sheet[colId].actual) || 0
+    } : null;
     const label = backup?.item?.trim() || 'cột chi phí';
     const ok = await del('sheet', colId);
     if (ok) {
@@ -3307,20 +3349,6 @@ document.addEventListener('click', async e => {
     }
     return;
   }
-  if (t.dataset.av) {
-    if (!needMe()) return; const [mid, d] = t.dataset.av.split('|'); if (mid !== '__pick__' && mid !== me) return;
-    const cur = Object.assign({}, S.avail[me]?.d || {}), nx = {'': 'y', y: 'm', m: 'n', n: ''}[cur[d] || ''];
-    if (nx) cur[d] = nx; else delete cur[d];
-    await put('avail', me, {d: cur});
-    return;
-  }
-  if (t.dataset.start) {
-    if (!needMe()) return;
-    const next = cfgStart() === t.dataset.start ? null : t.dataset.start;
-    const ok = await put('cfg', 'start', {v: next});
-    if (ok) toast(next ? 'Đã chốt ngày đi' : 'Đã bỏ chốt ngày đi', 'ok');
-    return;
-  }
   if (t.dataset.vote) {
     if (!needMe()) return; const [pid, v] = t.dataset.vote.split('|'), cur = Object.assign({}, S.votes[me]?.v || {});
     if (cur[pid] === Number(v)) delete cur[pid]; else cur[pid] = Number(v);
@@ -3381,17 +3409,45 @@ document.addEventListener('click', async e => {
 let np = null, searchRes = [];
 document.addEventListener('change', async e => {
   const t = e.target;
+  if (t.dataset.xchk) {
+    if (!needMe()) return;
+    const [id, mid] = t.dataset.xchk.split('|');
+    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
+    if (t.checked) cur.paid[mid] = true;
+    else delete cur.paid[mid];
+    t.closest('.xls-mem-cell')?.classList.toggle('is-paid', !!t.checked);
+    await put('sheet', id, cur);
+    return;
+  }
+  if (t.dataset.xchkcol) {
+    if (!needMe()) return;
+    const id = t.dataset.xchkcol;
+    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
+    if (t.checked) members().forEach(m => { cur.paid[m.id] = true; });
+    else cur.paid = {};
+    await put('sheet', id, cur);
+    return;
+  }
   if (t.dataset.xid && t.dataset.xcol) {
     if (!needMe()) return;
     const id = t.dataset.xid, col = t.dataset.xcol;
-    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}} : {date: '', item: '', vals: {}, note: '', at: Date.now()};
-    if (col.startsWith('m:')) {
+    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
+    if (col === 'actual') {
+      const raw = t.value.trim();
+      const val = parseK(raw);
+      cur.actual = val;
+      if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
+      t.value = fmtKInput(val);
+    } else if (col.startsWith('m:')) {
       const mid = col.slice(2);
-      const val = parseK(t.value);
+      const raw = t.value.trim();
+      const val = parseK(raw);
       if (val === 0) delete cur.vals[mid];
       else cur.vals[mid] = Math.round(val * 10) / 10;
+      if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
       t.value = fmtKInput(val);
     } else {
+      // Giữ nguyên 100% text (chữ x trong tên mục / ngày không bao giờ bị biến thành phép nhân)
       cur[col] = t.value.trim().slice(0, 120);
     }
     await put('sheet', id, cur);
@@ -3454,6 +3510,7 @@ $('addplace').addEventListener('submit', async e => {
 $('xls-split-form').addEventListener('submit', async e => {
   e.preventDefault(); if (!needMe()) return;
   const amt = parseK($('xs-amt').value); if (!(amt > 0)) return;
+  const act = parseK($('xs-actual')?.value || '');
   const forIds = [...$('xs-for').querySelectorAll('input:checked')].map(x => x.value);
   if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
   const share = Math.round((amt / forIds.length) * 10) / 10;
@@ -3463,13 +3520,15 @@ $('xls-split-form').addEventListener('submit', async e => {
     date: $('xs-date').value.trim().slice(0, 16),
     item: $('xs-item').value.trim().slice(0, 80),
     vals,
-    note: ($('xs-note').value.trim() || `Chia đều ${forIds.length} người (${k(share)}/người)`).slice(0, 120),
+    paid: {},
+    actual: act > 0 ? Math.round(act * 10) / 10 : 0,
+    note: ($('xs-note')?.value?.trim() || `Chia đều ${forIds.length} người (${k(share)}/người)`).slice(0, 120),
     at: Date.now()
   });
   if (ok) {
     e.target.reset();
     e.target.hidden = true;
-    toast('Đã thêm vào bảng Excel', 'ok');
+    toast('Đã thêm vào bảng tính', 'ok');
   }
 });
 
@@ -3499,5 +3558,5 @@ $('xls-split-form').addEventListener('submit', async e => {
   setSyncStatus('local', '');
   renderGate();
 })();
-window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText};
+window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr};
 }
