@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=44">
+  <link rel="stylesheet" href="styles.css?v=45">
 </head>
 
 <body>
@@ -335,7 +335,7 @@
           <div class="split-grid">
             <div class="fld">
               <label for="xs-date">Ngày</label>
-              <input type="text" id="xs-date" placeholder="13/1">
+              <input type="text" id="xs-date" placeholder="12/1">
             </div>
             <div class="fld fld-grow">
               <label for="xs-item">Tên mục chi</label>
@@ -346,15 +346,9 @@
               <input type="text" inputmode="numeric" id="xs-amt" class="fmt-k" placeholder="vd: 3.000" required>
             </div>
           </div>
-          <div class="split-grid">
-            <div class="fld">
-              <label for="xs-who">Người trả tiền</label>
-              <select id="xs-who" aria-label="Người trả"></select>
-            </div>
-            <div class="fld fld-grow">
-              <label for="xs-note">Ghi chú (tuỳ chọn)</label>
-              <input type="text" id="xs-note" placeholder="vd: Đã chuyển cọc 50%">
-            </div>
+          <div class="fld">
+            <label for="xs-note">Ghi chú (tuỳ chọn)</label>
+            <input type="text" id="xs-note" placeholder="vd: Đã chuyển cọc 50%">
           </div>
           <div class="fld">
             <div class="split-mem-head">
@@ -383,7 +377,7 @@
         </div>
         <div class="xls-legend">
           <span>Đơn vị nghìn đồng (<b>k</b>): gõ <b>300</b> = 300k · gõ <b>3000</b> tự tách <b>3.000</b> (= 3 triệu).</span>
-          <span><b class="ok">+ Số dương</b> = nhận lại · <b class="over">- Số âm</b> = cần đóng thêm.</span>
+          <span>Chỉ nhập số tiền (không âm dương) · hàng <b>TỔNG</b> tự cộng từng mục và cả nhóm.</span>
           <span class="xls-key-hint"><kbd>Enter</kbd> / <kbd>↑</kbd><kbd>↓</kbd> nhảy dọc ô cùng cột</span>
         </div>
 
@@ -397,7 +391,7 @@
           </div>
           <div class="card">
             <div class="card-top">
-              <h3 class="card-h">Cần chuyển khoản</h3>
+              <h3 class="card-h">Tổng theo mục chi</h3>
               <div class="row" style="gap:6px">
                 <span id="settle-count" class="pill-mute"></span>
                 <button type="button" id="xls-copy" class="sm">Sao chép</button>
@@ -447,8 +441,8 @@
     <section id="lich-ranh">
       <div class="sec-head">
         <div>
-          <h2>Lịch rảnh 12–17/1</h2>
-          <p class="lead" style="margin:0">Cả nhóm tick ngày rảnh để chốt khung 3 ngày 2 đêm đẹp nhất.</p>
+          <h2>Lịch rảnh 11–16/1</h2>
+          <p class="lead" style="margin:0">Cả nhóm tick ngày rảnh để chốt khung 3 ngày 2 đêm đẹp nhất (mặc định: tối 11/1 đi, ở 12–13–14/1 tối về).</p>
         </div>
       </div>
 
@@ -492,11 +486,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=44"></script>
-  <script src="data.js?v=44"></script>
-  <script src="route.js?v=44"></script>
-  <script src="store.js?v=44"></script>
-  <script src="app.js?v=44"></script>
+  <script src="config.js?v=45"></script>
+  <script src="data.js?v=45"></script>
+  <script src="route.js?v=45"></script>
+  <script src="store.js?v=45"></script>
+  <script src="app.js?v=45"></script>
 </body>
 
 </html>
