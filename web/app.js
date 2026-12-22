@@ -11,7 +11,7 @@ const fromHHMM = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); 
 const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
-const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn uống', nhau: 'Nhậu / Lẩu', checkin: 'Check-in', o: 'Chỗ ở'};
+const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn uống', nhau: 'Nhậu / Lẩu', checkin: 'Check-in'};
 const TRUST = {3: 'Uy tín cao', 2: 'Tin cậy vừa', 1: 'Cần kiểm chứng'};
 const DAYS = ['d1', 'd2', 'd3'];
 const initials = name => {
@@ -65,7 +65,7 @@ let passcode = lsGet('dl27-passcode', '');
 let authed = false;
 let gatePick = me || '';
 let filt = lsGet('dl27-filter', 'all');
-if (filt === 'new') filt = 'all';
+if (filt === 'new' || filt === 'o') filt = 'all';
 let placeSort = lsGet('dl27-sort', 'rec');
 let searchQ = '';
 let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
@@ -239,9 +239,120 @@ function votesFor(pid) {
   for (const [mid, d] of Object.entries(S.votes)) { const v = d?.v?.[pid]; if (v === 1) up.push(mid); else if (v === -1) down.push(mid); }
   return {up, down, net: up.length - down.length};
 }
+function placeSearchBlob(p) {
+  if (!p) return '';
+  const menuTxt = Array.isArray(p.menu) ? p.menu.map(m => `${m.n} ${m.p}`).join(' ') : '';
+  const ticketTxt = Array.isArray(p.tickets) ? p.tickets.map(t => `${t.n} ${t.p}`).join(' ') : '';
+  return [
+    p.name, p.addr, p.gmaps, D.zones[p.zone], CATS[p.cat], p.note, p.view,
+    menuTxt, ticketTxt,
+    p.nightView ? 'view toi dem den vang' : '',
+    p.rain ? 'trong nha tranh mua' : ''
+  ].filter(Boolean).join(' ');
+}
+function closePlaceModal() {
+  const m = $('place-modal');
+  if (!m || m.hidden) return false;
+  m.hidden = true;
+  document.body.classList.remove('modal-open');
+  return true;
+}
+function openPlaceModal(pid) {
+  const p = pmap()[pid];
+  const modal = $('place-modal'), box = $('pm-content');
+  if (!p || !modal || !box) return;
+  const gal = Array.isArray(p.gallery) && p.gallery.length ? p.gallery.filter(okUrl) : [];
+  const hero = gal[0] || placeImg(p);
+  const inPlan = new Map();
+  DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, {dk: d, num: i + 1})));
+  const planHit = inPlan.get(p.id);
+  const priceLabel = p.p?.[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
+  const addrTxt = p.addr || p.gmaps || D.zones[p.zone] || 'Đà Lạt, Lâm Đồng';
+  const isFood = p.cat === 'an' || p.cat === 'nhau';
+  const isCafe = p.cat === 'cafe';
+  const isPlay = p.cat === 'may' || p.cat === 'checkin';
+
+  const galHtml = gal.length > 1
+    ? `<div class="pm-gallery">${gal.map((u, idx) => `<button type="button" class="pm-gbtn${idx === 0 ? ' on' : ''}" data-pmimg="${esc(u)}" aria-label="Xem ảnh ${idx + 1}"><img src="${esc(u)}" alt="${esc(p.name)} ${idx + 1}" loading="lazy"></button>`).join('')}</div>`
+    : '';
+
+  let detailHtml = '';
+  if (isFood) {
+    const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+    detailHtml = `<div class="pm-section" id="pm-menu">
+      <h4 class="pm-sec-h">Menu &amp; Giá tham khảo</h4>
+      <div class="pm-list">${items || '<span class="note">Chưa có danh sách món.</span>'}</div>
+    </div>`;
+  } else if (isCafe) {
+    const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+    detailHtml = `${p.view ? `<div class="pm-section pm-view-box" id="pm-view">
+      <h4 class="pm-sec-h">View &amp; Không gian</h4>
+      <p class="pm-note">${esc(p.view)}</p>
+    </div>` : ''}
+    <div class="pm-section" id="pm-menu">
+      <h4 class="pm-sec-h">Giá nước &amp; Menu tham khảo</h4>
+      <div class="pm-list">${items || '<span class="note">Đang cập nhật menu.</span>'}</div>
+    </div>`;
+  } else if (isPlay) {
+    const items = (p.tickets || []).map(t => `<div class="pm-item"><span class="pm-item-n">${esc(t.n)}</span><span class="pm-price">${esc(t.p)}</span></div>`).join('');
+    detailHtml = `<div class="pm-section" id="pm-tickets">
+      <h4 class="pm-sec-h">Giá vé &amp; Chi phí tham khảo</h4>
+      <div class="pm-list">${items || '<span class="note">Miễn phí hoặc xem tại quầy.</span>'}</div>
+    </div>`;
+  }
+
+  const footAction = planHit
+    ? `<div class="pm-qadd"><button type="button" class="pri sm" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}">Xem Ngày ${planHit.num} ↗</button></div>`
+    : `<div class="pm-qadd">${DAYS.map((d, i) => `<button type="button" class="sm" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>`;
+
+  box.innerHTML = `<div class="pm-hero">
+      <img class="pm-hero-img" id="pm-hero-img" src="${esc(hero)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=window.__dlImgFb">
+      <button type="button" class="pm-close" data-pmclose="1" aria-label="Đóng">×</button>
+    </div>
+    ${galHtml}
+    <div class="pm-body">
+      <div>
+        <div class="pm-tags">
+          <span class="tag cat-tag">${esc(CATS[p.cat] || 'Địa điểm')}</span>
+          ${p.nightView ? '<span class="tag night-tag">View tối</span>' : ''}
+          ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
+          ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
+          ${planHit ? `<span class="tag inplan">Ngày ${planHit.num}</span>` : ''}
+        </div>
+        <h3 class="pm-title" id="pm-title" style="margin-top:6px">${esc(p.name)}</h3>
+      </div>
+      <div class="pm-info-grid" id="pm-loc">
+        <div class="pm-info-cell">
+          <span class="pm-info-lbl">${isPlay ? 'Chi phí / vé' : 'Giá TB/người'}</span>
+          <span class="pm-info-val price">${esc(priceLabel)}</span>
+        </div>
+        <div class="pm-info-cell">
+          <span class="pm-info-lbl">Giờ mở cửa</span>
+          <span class="pm-info-val">${esc(p.open || 'Xem Maps')}</span>
+        </div>
+        <div class="pm-info-cell full">
+          <span class="pm-info-lbl">Vị trí / Địa chỉ</span>
+          <span class="pm-info-val">${esc(addrTxt)}</span>
+        </div>
+      </div>
+      ${detailHtml}
+      ${p.note ? `<div class="pm-section"><h4 class="pm-sec-h">Ghi chú &amp; Kinh nghiệm</h4><p class="pm-note">${esc(p.note)}</p></div>` : ''}
+      <div class="pm-foot">
+        <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">${ICO_PIN}<span>Mở Google Maps</span></a>
+        ${footAction}
+      </div>
+    </div>`;
+
+  modal.hidden = false;
+  document.body.classList.add('modal-open');
+}
+
 function homePoint() {
-  const st = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
-  return st ? {id: st.id, name: st.name, lat: st.lat, lng: st.lng, temp: false} : {id: 'home', name: 'Phòng / Homestay', lat: D.center.lat, lng: D.center.lng, temp: true};
+  const h = S.cfg?.home;
+  if (h && typeof h.lat === 'number' && typeof h.lng === 'number') {
+    return {id: 'home', name: String(h.name || 'Chỗ ở của nhóm'), lat: h.lat, lng: h.lng, temp: false};
+  }
+  return {id: 'home', name: 'Chỗ ở của nhóm (chờ vị trí)', lat: D.center.lat, lng: D.center.lng, temp: true};
 }
 
 // ---------- ngày đi (chốt cứng: tối 11/1 đi, sáng 12 tới, 14 tối về) ----------
@@ -353,13 +464,14 @@ const pin = (txt, cls, label) => L.divIcon({
 });
 function popupHtml(p, opts = {}) {
   if (opts.isHome) {
-    return `<div class="map-pop"><div class="map-pop-top">${imgTag(p, 'pop-thumb', 44)}<div><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Chỗ ở tạm (chưa chốt)' : 'Điểm xuất phát & về phòng'}</div></div></div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
+    return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Tạm tính từ trung tâm · chờ gửi vị trí home' : 'Điểm xuất phát & về phòng'}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
   }
   const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
   const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
   return `<div class="map-pop">
     <div class="map-pop-top">${imgTag(p, 'pop-thumb', 44)}<div><h5>${esc(p.name)}</h5><div class="mp-meta">${timeTxt}${priceTxt} · Mở: ${esc(p.open || 'Xem Maps')}${p.approx ? ' · gần đúng' : ''}</div></div></div>
     <div class="map-pop-acts">
+      <button type="button" data-detail="${esc(p.id)}">Chi tiết</button>
       <button type="button" class="pri" data-mapswap="${esc(opts.dk)}|${opts.pi}|${esc(p.id)}">Thay thế</button>
       <a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>
       <button type="button" class="del" data-maprm="${esc(opts.dk)}|${opts.pi}">Bỏ</button>
@@ -982,9 +1094,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'classic', cat: 'early', rhythm: '03:00 – 21:30', badge: 'Tiêu chuẩn',
     name: 'Mẫu 1 · Tiêu chuẩn Đà Lạt (Ăn + View tối)',
-    desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',
-    stay: 'o-tutuhouse',
-    days: {
+    desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',    days: {
       d1: {label: 'Ngày 1 · Cầu Đất – Lẩu gà – Woodstock', startT: 180, stops: [
         {id: 'may-caudat', alt: 'may-diengio', w: 'dawn'},
         {id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day'},
@@ -1013,9 +1123,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'chill', cat: 'cafe', rhythm: '03:00 – 22:00', badge: 'Chill & View',
     name: 'Mẫu 2 · Cà phê View Đồi & View Tối',
-    desc: 'Quán đẹp không seeding, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',
-    stay: 'o-lengkeng',
-    days: {
+    desc: 'Quán đẹp không seeding, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',    days: {
       d1: {label: 'Ngày 1 · Cầu Gỗ – Ba Toa – Ô Cửa Mùa Đông', startT: 180, stops: [
         {id: 'may-caugo', alt: 'may-binhminhoi', w: 'dawn'},
         {id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'day'},
@@ -1043,9 +1151,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'food', cat: 'rain', rhythm: '04:00 – 22:00', badge: 'Tránh mưa',
     name: 'Mẫu 3 · Food Tour & Cà phê Ấm (Trong nhà)',
-    desc: 'Quán ăn lâu năm & cà phê gỗ ấm cúng trung tâm, hợp ngày mưa lạnh.',
-    stay: 'o-dalatnote',
-    days: {
+    desc: 'Quán ăn lâu năm & cà phê gỗ ấm cúng trung tâm, hợp ngày mưa lạnh.',    days: {
       d1: {label: 'Ngày 1 · Săn mây gần – Lẩu bò Hạnh – Woodstock', startT: 240, stops: [
         {id: 'may-xuongrong', alt: 'may-honbo', w: 'dawn'},
         {id: 'an-xiumai', alt: 'an-bunrieucolan', w: 'breakfast'},
@@ -1073,9 +1179,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'cloud-hunt', cat: 'early', rhythm: '02:45 – 21:30', badge: 'Full săn mây',
     name: 'Mẫu 4 · Thợ Săn Mây (3 bình minh + view đèn)',
-    desc: 'Trọn 3 đồi săn mây sáng sớm (Cầu Đất, Hòn Bồ, Đa Phú) và tối ngắm thung lũng đèn.',
-    stay: 'o-tutuhouse',
-    days: {
+    desc: 'Trọn 3 đồi săn mây sáng sớm (Cầu Đất, Hòn Bồ, Đa Phú) và tối ngắm thung lũng đèn.',    days: {
       d1: {label: 'Ngày 1 · Cầu Đất – Điện gió – Lời Của Gió', startT: 165, stops: [
         {id: 'may-caugo', alt: 'may-diffhouse', w: 'dawn'},
         {id: 'may-diengio', alt: 'may-giocaudat', w: 'early'},
@@ -1104,9 +1208,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'late-riser', cat: 'chill', rhythm: '08:30 – 22:00', badge: 'Ngủ nướng',
     name: 'Mẫu 5 · Ngủ Nướng Thong Thả (Dậy 8h30)',
-    desc: 'Không dậy sớm săn mây, ưu tiên ăn ngon, cà phê chill & mỗi tối 1 bữa ăn + 1 quán view tối.',
-    stay: 'o-ocuamuathu',
-    days: {
+    desc: 'Không dậy sớm săn mây, ưu tiên ăn ngon, cà phê chill & mỗi tối 1 bữa ăn + 1 quán view tối.',    days: {
       d1: {label: 'Ngày 1 · Sáng muộn – Chợ đêm – Góc của Tùng', startT: 510, stops: [
         {id: 'an-banhcanh', alt: 'an-bunrieucolan', w: 'breakfast'},
         {id: 'cf-ancafe', alt: 'cf-tung', w: 'day'},
@@ -1133,9 +1235,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'sunset-chaser', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Hoàng hôn & Đèn',
     name: 'Mẫu 6 · Hoàng Hôn & Thung Lũng Đèn 3 Tối',
-    desc: 'Ngắm hoàng hôn ở Xóm Lèo, Góc của Tùng, Chạng Vạng rồi nối thẳng sang cà phê view đèn tối.',
-    stay: 'o-lengkeng',
-    days: {
+    desc: 'Ngắm hoàng hôn ở Xóm Lèo, Góc của Tùng, Chạng Vạng rồi nối thẳng sang cà phê view đèn tối.',    days: {
       d1: {label: 'Ngày 1 · Trại Mát – Thung Lũng Đèn', startT: 420, stops: [
         {id: 'an-xiumai', alt: 'an-banhcanle', w: 'breakfast'},
         {id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day'},
@@ -1163,9 +1263,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'east-deep', cat: 'early', rhythm: '03:15 – 21:30', badge: 'Trục Đông',
     name: 'Mẫu 7 · Khám Phá Sâu Cầu Đất – Xóm Lèo',
-    desc: 'Dành trọn Ngày 1 cho cung QL20: Diff House, Điện gió, Linh Phước, Nướng & Lời Của Gió.',
-    stay: 'o-bika',
-    days: {
+    desc: 'Dành trọn Ngày 1 cho cung QL20: Diff House, Điện gió, Linh Phước, Nướng & Lời Của Gió.',    days: {
       d1: {label: 'Ngày 1 · Diff House – Điện gió – Lời Của Gió', startT: 195, stops: [
         {id: 'may-diffhouse', alt: 'may-caugo', w: 'dawn'},
         {id: 'may-diengio', alt: 'may-caudat', w: 'early'},
@@ -1191,9 +1289,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'south-pine', cat: 'chill', rhythm: '07:30 – 21:30', badge: 'Rừng thông',
     name: 'Mẫu 8 · Rừng Thông Tuyền Lâm – Prenn',
-    desc: 'Nghỉ tại The Seen House ven hồ Tuyền Lâm, đi trọn trục Nam, tối ngồi đồi thông đèn vàng.',
-    stay: 'o-seenhouse',
-    days: {
+    desc: 'Nghỉ tại The Seen House ven hồ Tuyền Lâm, đi trọn trục Nam, tối ngồi đồi thông đèn vàng.',    days: {
       d1: {label: 'Ngày 1 · Thiền viện – Datanla – Thông Ơi', startT: 450, stops: [
         {id: 'an-banhuotthao', alt: 'an-banhcanh', w: 'breakfast'},
         {id: 'ci-truclamview', alt: 'ci-robin', w: 'day'},
@@ -1220,9 +1316,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'west-tanung', cat: 'cafe', rhythm: '06:30 – 22:00', badge: 'Đèo Tà Nung',
     name: 'Mẫu 9 · Cung Đèo Tà Nung & Thôn Quê',
-    desc: 'Đi trọn đèo Tà Nung: Mê Linh, Gạch 1988, Wilder-nest, Gà nướng cơm lam + view tối.',
-    stay: 'o-bell',
-    days: {
+    desc: 'Đi trọn đèo Tà Nung: Mê Linh, Gạch 1988, Wilder-nest, Gà nướng cơm lam + view tối.',    days: {
       d1: {label: 'Ngày 1 · Tà Nung – Lẩu Mực – Ô Cửa Mùa Đông', startT: 390, stops: [
         {id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast'},
         {id: 'cf-wildernest', alt: 'cf-gach', w: 'day'},
@@ -1250,9 +1344,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'north-mist', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Trục Bắc',
     name: 'Mẫu 10 · Suối Vàng & Thung Lũng Tình Yêu',
-    desc: 'Phía Bắc yên tĩnh: Đan Kia, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',
-    stay: 'o-sochomestay',
-    days: {
+    desc: 'Phía Bắc yên tĩnh: Đan Kia, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',    days: {
       d1: {label: 'Ngày 1 · Hồ Đan Kia – Thung lũng Tình Yêu', startT: 240, stops: [
         {id: 'may-dankia', alt: 'may-daphu', w: 'dawn'},
         {id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast'},
@@ -1279,9 +1371,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'coffee-hopper', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Mê cà phê',
     name: 'Mẫu 11 · Coffee Hopper (Ngày + View tối)',
-    desc: 'Đi trọn cà phê biểu tượng ban ngày lẫn các tiệm đèn vàng trên đồi buổi tối.',
-    stay: 'o-dalatnote',
-    days: {
+    desc: 'Đi trọn cà phê biểu tượng ban ngày lẫn các tiệm đèn vàng trên đồi buổi tối.',    days: {
       d1: {label: 'Ngày 1 · Bình Minh Ơi – Túi Mơ To – Lời Của Gió', startT: 300, stops: [
         {id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early'},
         {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
@@ -1308,9 +1398,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'night-owl', cat: 'food', rhythm: '10:00 – 23:00', badge: 'Đi khuya',
     name: 'Mẫu 12 · Cú Đêm Ăn Ngon & Cà Phê Mở Khuya',
-    desc: 'Dậy 10h, mỗi tối đúng 2 điểm: Ăn lẩu/nướng/chợ đêm xong ghé cà phê view tối mở tới 22h–22h30.',
-    stay: 'o-bika',
-    days: {
+    desc: 'Dậy 10h, mỗi tối đúng 2 điểm: Ăn lẩu/nướng/chợ đêm xong ghé cà phê view tối mở tới 22h–22h30.',    days: {
       d1: {label: 'Ngày 1 · Nướng ngói – Woodstock khuya', startT: 600, stops: [
         {id: 'an-banhuotlong', alt: 'an-nembahung', w: 'lunch'},
         {id: 'cf-ancafe', alt: 'cf-tung', w: 'day'},
@@ -1334,9 +1422,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'budget-saver', cat: 'food', rhythm: '04:30 – 21:30', badge: 'Tiết kiệm',
     name: 'Mẫu 13 · Siêu Tiết Kiệm (Dưới 2.5 tr)',
-    desc: 'Ưu tiên điểm miễn phí (Hòn Bồ, Chùa Linh Phước, Tuyền Lâm) & quán bình dân địa phương.',
-    stay: 'o-bika',
-    days: {
+    desc: 'Ưu tiên điểm miễn phí (Hòn Bồ, Chùa Linh Phước, Tuyền Lâm) & quán bình dân địa phương.',    days: {
       d1: {label: 'Ngày 1 · Hòn Bồ – Linh Phước – Dung Béo', startT: 270, stops: [
         {id: 'may-honbo', alt: 'may-daphu', w: 'early'},
         {id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day'},
@@ -1363,9 +1449,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'photo-couple', cat: 'cafe', rhythm: '05:00 – 21:30', badge: 'Chụp ảnh',
     name: 'Mẫu 14 · Sống Ảo & Kiến Trúc Pháp',
-    desc: 'Gom trọn góc chụp kinh điển: Ga Đà Lạt, Vườn hoa, Nhà thờ Con Gà, Túi Mơ To & view đèn.',
-    stay: 'o-ocuamuathu',
-    days: {
+    desc: 'Gom trọn góc chụp kinh điển: Ga Đà Lạt, Vườn hoa, Nhà thờ Con Gà, Túi Mơ To & view đèn.',    days: {
       d1: {label: 'Ngày 1 · Xương Rồng – Ga Đà Lạt – Lời Của Gió', startT: 300, stops: [
         {id: 'may-xuongrong', alt: 'may-binhminhoi', w: 'early'},
         {id: 'an-banhcanle', alt: 'an-xiumai', w: 'breakfast'},
@@ -1393,9 +1477,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'rainy-cozy', cat: 'rain', rhythm: '08:00 – 21:30', badge: 'Mưa lạnh',
     name: 'Mẫu 15 · Trú Mưa Ấm Cúng (100% trong nhà)',
-    desc: 'An toàn tuyệt đối khi Đà Lạt mưa cả ngày: lẩu nóng, nướng ngói & cà phê gỗ trong nhà.',
-    stay: 'o-dalatnote',
-    days: {
+    desc: 'An toàn tuyệt đối khi Đà Lạt mưa cả ngày: lẩu nóng, nướng ngói & cà phê gỗ trong nhà.',    days: {
       d1: {label: 'Ngày 1 · Cà phê Tùng – Lẩu gà – Woodstock', startT: 480, stops: [
         {id: 'an-banhcanh', alt: 'an-phobang', w: 'breakfast'},
         {id: 'cf-tung', alt: 'cf-ancafe', w: 'day'},
@@ -1422,9 +1504,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'local-eats', cat: 'food', rhythm: '06:30 – 22:00', badge: 'Bản địa',
     name: 'Mẫu 16 · Ăn Như Dân Bản Địa Lâu Năm',
-    desc: 'Toàn quán ruột 15–30 năm: Cây Bơ, Cô Lan, Phở Hiếu, Ba Toa, Quán Xưa, Dung Béo.',
-    stay: 'o-tutuhouse',
-    days: {
+    desc: 'Toàn quán ruột 15–30 năm: Cây Bơ, Cô Lan, Phở Hiếu, Ba Toa, Quán Xưa, Dung Béo.',    days: {
       d1: {label: 'Ngày 1 · Cây Bơ – Tùng – Lẩu dê – Cô Bông', startT: 390, stops: [
         {id: 'an-banhcancaybo', alt: 'an-banhcanle', w: 'breakfast'},
         {id: 'cf-tung', alt: 'cf-laviet', w: 'day'},
@@ -1451,9 +1531,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'fast-packed', cat: 'early', rhythm: '03:00 – 22:00', badge: 'Năng suất',
     name: 'Mẫu 17 · Đi Đầy Đủ Điểm Hot (Team khoẻ)',
-    desc: 'Lịch dày 6 điểm/ngày nhưng buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',
-    stay: 'o-sochomestay',
-    days: {
+    desc: 'Lịch dày 6 điểm/ngày nhưng buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',    days: {
       d1: {label: 'Ngày 1 · Cầu Đất – Linh Phước – Lời Của Gió', startT: 180, stops: [
         {id: 'may-caudat', alt: 'may-diengio', w: 'dawn'},
         {id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day'},
@@ -1483,9 +1561,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'slow-healing', cat: 'rain', rhythm: '09:00 – 21:00', badge: 'Chữa lành',
     name: 'Mẫu 18 · Chữa Lành Nhẹ Nhàng (Ít chạy xe)',
-    desc: 'Ngồi quán lâu đọc sách, dạo Thiền viện Trúc Lâm & tối uống cà phê view yên tĩnh.',
-    stay: 'o-seenhouse',
-    days: {
+    desc: 'Ngồi quán lâu đọc sách, dạo Thiền viện Trúc Lâm & tối uống cà phê view yên tĩnh.',    days: {
       d1: {label: 'Ngày 1 · Đợi Một Người – Thiền viện – Thông Ơi', startT: 540, stops: [
         {id: 'an-banhuotthao', alt: 'an-phobang', w: 'breakfast'},
         {id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day'},
@@ -1512,9 +1588,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'first-timer', cat: 'chill', rhythm: '07:00 – 22:00', badge: 'Lần đầu đi',
     name: 'Mẫu 19 · Người Mới Đi Đà Lạt Lần Đầu',
-    desc: 'Cân bằng đủ biểu tượng dễ đi nhất + buổi tối kinh điển Chợ đêm → Góc của Tùng.',
-    stay: 'o-bell',
-    days: {
+    desc: 'Cân bằng đủ biểu tượng dễ đi nhất + buổi tối kinh điển Chợ đêm → Góc của Tùng.',    days: {
       d1: {label: 'Ngày 1 · Trung tâm – Lẩu gà – Lời Của Gió', startT: 420, stops: [
         {id: 'an-xiumai', alt: 'an-banhcan', w: 'breakfast'},
         {id: 'ci-lamvien', alt: 'ci-hxh', w: 'day'},
@@ -1541,9 +1615,7 @@ const TRIP_TEMPLATES = [
   {
     id: 'group-party', cat: 'food', rhythm: '07:30 – 22:30', badge: 'Nhóm 6 bạn',
     name: 'Mẫu 20 · Nhóm Đông 6 Người (Bàn rộng – View tối)',
-    desc: 'Chọn quán bàn rộng, dễ đỗ xe máy cho 6 người: lẩu, nướng ngói & cà phê view thoáng tối.',
-    stay: 'o-bell',
-    days: {
+    desc: 'Chọn quán bàn rộng, dễ đỗ xe máy cho 6 người: lẩu, nướng ngói & cà phê view thoáng tối.',    days: {
       d1: {label: 'Ngày 1 · Bình Minh Ơi – Tao Ngộ – Mây Lang Thang', startT: 270, stops: [
         {id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early'},
         {id: 'an-banhcan', alt: 'an-banhuot', w: 'breakfast'},
@@ -1572,8 +1644,7 @@ const TRIP_TEMPLATES = [
 
 function templateCostPerPerson(tpl) {
   const P = pmap(), F = D.fixed;
-  const stayP = P[tpl.stay];
-  let sub = F.bus + (stayP ? avgP(stayP) : 150) * F.nights + F.bike + F.fuel;
+  let sub = F.bus + 150 * F.nights + F.bike + F.fuel;
   for (const dk of DAYS) {
     for (const s of (tpl.days[dk]?.stops || [])) {
       if (P[s.id]) sub += avgP(P[s.id]);
@@ -1590,7 +1661,7 @@ function renderTripTemplatesGrid() {
   const list = TRIP_TEMPLATES.filter(tpl => {
     if (tplCat !== 'all' && tpl.cat !== tplCat) return false;
     if (!qn) return true;
-    const stopNames = DAYS.flatMap(dk => (tpl.days[dk]?.stops || []).flatMap(s => [P[s.id]?.name || '', P[s.alt]?.name || ''])).join(' ');
+    const stopNames = DAYS.flatMap(dk => (tpl.days[dk]?.stops || []).flatMap(s => [placeSearchBlob(P[s.id]), placeSearchBlob(P[s.alt])])).join(' ');
     return norm(tpl.name + ' ' + tpl.desc + ' ' + tpl.badge + ' ' + tpl.rhythm + ' ' + stopNames).includes(qn);
   });
   const countEl = $('tpl-count');
@@ -1602,12 +1673,11 @@ function renderTripTemplatesGrid() {
   const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
   grid.innerHTML = list.map(tpl => {
     const per = templateCostPerPerson(tpl);
-    const stayP = P[tpl.stay];
     const daysHtml = DAYS.map(dk => {
       const dObj = tpl.days[dk];
       const rows = dObj.stops.map((s, idx) => {
         const a = P[s.id], x = P[s.alt];
-        return `<li>${imgTag(a, 'tpl-thumb', 22)}<span class="tpl-txt"><span class="tpl-idx">${idx + 1}.</span> <span class="tpl-main">${esc(cleanName(a?.name || s.id))}</span> <span class="tpl-alt">— (Phụ: ${esc(cleanName(x?.name || s.alt))})</span></span></li>`;
+        return `<li><img class="tpl-thumb" data-detail="${esc(s.id)}" src="${esc(placeImg(a))}" alt="${esc(a?.name || '')}" width="22" height="22" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb"><span class="tpl-txt"><span class="tpl-idx">${idx + 1}.</span> <span class="tpl-main" data-detail="${esc(s.id)}">${esc(cleanName(a?.name || s.id))}</span> <span class="tpl-alt">— (Phụ: ${esc(cleanName(x?.name || s.alt))})</span></span></li>`;
       }).join('');
       return `<div class="tpl-day"><div class="tpl-day-h"><span>${esc(dObj.label)}</span><span class="tpl-day-t">${toHHMM(dObj.startT)}</span></div><ul>${rows}</ul></div>`;
     }).join('');
@@ -1621,7 +1691,6 @@ function renderTripTemplatesGrid() {
       </div>
       <h4>${esc(tpl.name)}</h4>
       <p class="tpl-desc">${esc(tpl.desc)}</p>
-      <div class="tpl-stay">Chỗ ở: <b>${esc(stayP ? stayP.name : 'Tự chọn')}</b></div>
       <div class="tpl-days">${daysHtml}</div>
       <div class="tpl-card-acts">
         <button type="button" class="pri sm" data-applytpl="${esc(tpl.id)}">Áp dụng 3 ngày</button>
@@ -1803,7 +1872,7 @@ function renderAltListHtml(dk, pi, sid, filterText, showAll) {
   const sc = curRes?.best?.sched?.find(x => curRes.stops[x.i]?.key === sid);
   const allAlts = findAlternatives(st, sc?.arr, dk);
   const qn = norm(String(filterText || '').trim());
-  const matchPlace = p => norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (CATS[p.cat] || '') + ' ' + (p.note || '')).includes(qn);
+  const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
   const filtered = qn ? allAlts.filter(it => matchPlace(it.p)) : allAlts;
   const shown = (showAll || qn) ? filtered : filtered.slice(0, 5);
   const moreCount = filtered.length - shown.length;
@@ -1868,7 +1937,7 @@ function renderSessionListHtml(dk, sk, filterText) {
   const usedMap = new Map();
   DAYS.forEach((d, idx) => planOf(d).stops.forEach(s => usedMap.set(s.id, {d, num: idx + 1})));
   const qn = norm(String(filterText || '').trim());
-  const matchPlace = p => norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (CATS[p.cat] || '') + ' ' + (p.note || '')).includes(qn);
+  const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
 
   const allCands = allPlaces().filter(p => p.cat !== 'o' && !usedMap.has(p.id)).map(p => {
     const op = R.parseOpenWindow(p.open);
@@ -1977,8 +2046,7 @@ async function renderDay() {
     let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
     h += dayBriefHtml();
     h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-      <div class="sub">${di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
-      ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
+      <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
       const items = bySess[sk];
@@ -2010,7 +2078,7 @@ async function renderDay() {
           </div>
           <div class="stop${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ">
           <div class="stop-main">
-            ${imgTag(st, 'stop-thumb', 68)}
+            <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="68" height="68" loading="lazy" decoding="async" title="Xem chi tiết menu / view / giá vé" onerror="this.onerror=null;this.src=window.__dlImgFb">
             <div class="stop-body">
               <div class="stop-head"><h4><span class="n ${sk}">${idx + 1}</span><span class="stop-name">${esc(st.name)}</span></h4><span class="stop-price">${st.p[1] ? k(avgP(st)) : 'Miễn phí'}</span></div>
               <div class="stop-meta"><span>Mở: ${esc(st.open || 'Xem Maps')}</span>${D.zones[st.zone] ? `<span class="stop-zone">${esc(D.zones[st.zone])}</span>` : ''}${nightTag}${outdoorTag}${indoorTag}</div>
@@ -2018,6 +2086,7 @@ async function renderDay() {
             </div>
           </div>
           <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+            <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
             <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
             <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
             <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
@@ -2075,8 +2144,7 @@ async function renderDay() {
   }
 
   h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-    <div class="sub">${di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng'}</div>
-    ${H.temp ? '<div class="acts"><button type="button" class="sm swap-trigger" data-pickstay="1">Chọn chỗ ở</button></div>' : ''}</div></div>`;
+    <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
   for (const sk of ['morn', 'aft', 'eve']) {
     const items = bySess[sk];
@@ -2112,7 +2180,7 @@ async function renderDay() {
         </div>
         <div class="stop${hlIdx === idx ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này">
         <div class="stop-main">
-          ${imgTag(st, 'stop-thumb', 68)}
+          <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="68" height="68" loading="lazy" decoding="async" title="Xem chi tiết menu / view / giá vé" onerror="this.onerror=null;this.src=window.__dlImgFb">
           <div class="stop-body">
             <div class="stop-head"><h4><span class="n ${sk}">${idx + 1}</span><span class="stop-name">${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4><span class="stop-price">${st.p[1] ? k(avgP(st)) : 'Miễn phí'}</span></div>
             <div class="stop-meta"><span>Mở: ${esc(st.open || 'Xem Maps')}</span>${D.zones[st.zone] ? `<span class="stop-zone">${esc(D.zones[st.zone])}</span>` : ''}${nightTag}${outdoorTag}${indoorTag}</div>
@@ -2122,6 +2190,7 @@ async function renderDay() {
         ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) không khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
         ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
         <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
+          <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
           <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
           <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
           <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
@@ -2185,7 +2254,7 @@ function renderPlaces() {
 
   const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, {dk: d, num: i + 1})));
   const qn = norm(searchQ.trim());
-  const matchQ = p => !qn || norm(p.name + ' ' + (D.zones[p.zone] || '') + ' ' + (p.note || '') + ' ' + (CATS[p.cat] || '')).includes(qn);
+  const matchQ = p => !qn || norm(placeSearchBlob(p)).includes(qn);
   let fallbackAll = false;
   let shown = list.filter(p => {
     const matchFilt = filt === 'all' || (filt === 'nightview' ? !!p.nightView : filt === 'rain' ? !!p.rain : filt === 'approx' ? !!p.approx : p.cat === filt);
@@ -2214,35 +2283,42 @@ function renderPlaces() {
     ? `<div class="search-fallback-note">Không có trong mục đang lọc — đang hiện <b>${shown.length}</b> kết quả trong tất cả ${list.length} địa điểm. <button type="button" class="link-btn" data-f="all">Về Tất cả</button></div>`
     : '';
   $('places').innerHTML = fallbackNote + (shown.map(({p, v}) => {
-    const my = S.votes[me]?.v?.[p.id] || 0, stay = stayed === p.id, planHit = inPlan.get(p.id);
+    const my = S.votes[me]?.v?.[p.id] || 0, planHit = inPlan.get(p.id);
     const dayNum = planHit?.num || 0;
-    const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + (p.cat === 'o' ? '/đêm' : '/người') : 'Miễn phí';
-    return `<div class="card place${dayNum || stay ? ' in-plan' : ''}">
+    const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
+    const hintLine = (p.cat === 'an' || p.cat === 'nhau') && p.menu?.length
+      ? `Menu: ${p.menu[0].n} (${p.menu[0].p})`
+      : p.cat === 'cafe' && p.view
+        ? `View: ${p.view.slice(0, 72)}${p.view.length > 72 ? '…' : ''}`
+        : (p.cat === 'may' || p.cat === 'checkin') && p.tickets?.length
+          ? `Vé: ${p.tickets[0].n} — ${p.tickets[0].p}`
+          : '';
+    return `<div class="card place${dayNum ? ' in-plan' : ''}">
       <div class="place-media-row">
-        ${imgTag(p, 'place-thumb', 84)}
+        <img class="place-thumb" data-detail="${esc(p.id)}" src="${esc(placeImg(p))}" alt="${esc(p.name)}" width="84" height="84" loading="lazy" decoding="async" title="Bấm xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
         <div class="place-media-body">
           <div class="place-top">
-            <span class="tag cat-tag">${esc(CATS[p.cat])}</span>
+            <span class="tag cat-tag">${esc(CATS[p.cat] || 'Địa điểm')}</span>
             ${p.nightView ? '<span class="tag night-tag">View tối</span>' : ''}
             ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
             ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
             ${dayNum ? `<button type="button" class="tag inplan tag-jump" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}" title="Xem trên Lộ trình Ngày ${dayNum}">Ngày ${dayNum} ↗</button>` : ''}
-            ${stay ? '<span class="tag inplan">Đang ở</span>' : ''}
             ${p.approx ? '<span class="tag ap">Gần đúng</span>' : ''}
             ${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}
           </div>
-          <h3>${esc(p.name)}</h3>
+          <h3 class="clickable-detail" data-detail="${esc(p.id)}">${esc(p.name)}</h3>
           <div class="place-meta-row">
             <span class="p-price">${esc(priceLabel)}</span>
             <span class="meta">${esc(p.open)}</span>
           </div>
-          <div class="meta">${esc(D.zones[p.zone] || '')}</div>
+          <div class="meta">${esc(p.addr || D.zones[p.zone] || '')}</div>
         </div>
       </div>
+      ${hintLine ? `<div class="place-hint-line">${esc(hintLine)}</div>` : ''}
       <p>${esc(p.note)}</p>
-      <div class="row" style="font-size:13px"><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Mở Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm btn-del" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
+      <div class="row" style="font-size:13px"><button type="button" class="sm link-detail-btn" data-detail="${esc(p.id)}">${(p.cat === 'an' || p.cat === 'nhau') ? 'Xem menu & ảnh' : p.cat === 'cafe' ? 'Xem view & giá' : 'Xem giá vé & ảnh'}</button><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm btn-del" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
       ${p.approx ? `<div class="apfix"><input type="text" id="fix-${esc(p.id)}" placeholder="Dán link Maps để sửa vị trí" aria-label="Link Maps của ${esc(p.name)}"><button type="button" class="sm" data-fix="${esc(p.id)}">Lưu</button></div>` : ''}
-      ${p.cat === 'o' ? `<div style="margin-top:6px"><button type="button" class="sm ${stay ? 'pri' : 'swap-trigger'}" data-stay="${esc(p.id)}">${stay ? 'Đã chốt chỗ ở' : 'Chốt làm chỗ ở'}</button></div>` : !dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>` : ''}
+      ${!dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
       <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
   }).join('') || '<p class="note">Không tìm thấy địa điểm phù hợp bộ lọc.</p>');
@@ -2276,12 +2352,12 @@ function renderBudget() {
     return `<div class="r"><span class="bud-lbl">${esc(n)} <small class="bud-pct">${pct}%</small></span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${k(v)}<small>${k(v * nMem)}</small></b></div>`;
   }).join('');
   const H = homePoint();
-  $('stay-now').textContent = H.temp ? 'Chưa chốt chỗ ở' : H.name;
+  $('stay-now').textContent = H.temp ? 'Chờ cập nhật vị trí home' : H.name;
   const smEl = $('stay-meta');
   if (smEl) {
-    smEl.textContent = b.stay
-      ? `${k(avgP(b.stay))}/người/đêm · ${k(avgP(b.stay) * F.nights)} cho ${F.nights} đêm (~${tr(avgP(b.stay) * F.nights * nMem)} cả nhóm)`
-      : `Đang tính tạm 150k/người/đêm (300k cho ${F.nights} đêm).`;
+    smEl.textContent = H.temp
+      ? `Chưa chọn home cụ thể · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm) & xuất phát từ trung tâm.`
+      : `Vị trí đã chốt · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm).`;
   }
 }
 
@@ -2753,7 +2829,7 @@ function buildTripSummaryText() {
   const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
   const lines = [
     `LỊCH TRÌNH ĐÀ LẠT 2027 (Tối 11/1 đi · ở 12–14/1 · Tối 14/1 về)`,
-    `Chỗ ở: ${H.temp ? 'Chưa chốt (tạm trung tâm)' : H.name}`,
+    `Chỗ ở: ${H.temp ? 'Chờ cập nhật vị trí home (tạm tính trung tâm)' : H.name}`,
     `Dự trù: ~${tr(b.total)}/người (~${tr(b.total * nMem)}/${nMem} người)`
   ];
   DAYS.forEach((dk, di) => {
@@ -3076,6 +3152,7 @@ document.addEventListener('search', e => {
 
 function closeFloatingPanels() {
   let closed = 0;
+  if (closePlaceModal()) closed++;
   const pop = $('api-popover');
   let closedApi = false;
   if (pop && !pop.hidden) {
@@ -3233,6 +3310,23 @@ $('place-search-clear').addEventListener('click', () => {
 });
 
 document.addEventListener('click', async e => {
+  if (e.target.closest('[data-pmclose]')) {
+    closePlaceModal();
+    return;
+  }
+  const galBtn = e.target.closest('[data-pmimg]');
+  if (galBtn) {
+    const hero = $('pm-hero-img');
+    if (hero) hero.src = galBtn.dataset.pmimg;
+    document.querySelectorAll('.pm-gbtn').forEach(b => b.classList.toggle('on', b === galBtn));
+    return;
+  }
+  const detailEl = e.target.closest('[data-detail]');
+  if (detailEl && !e.target.closest('a')) {
+    e.stopPropagation();
+    openPlaceModal(detailEl.dataset.detail);
+    return;
+  }
   const t = e.target.closest('button');
   if (!e.target.closest('.api-anchor')) {
     const pop = $('api-popover');
@@ -3367,9 +3461,6 @@ document.addEventListener('click', async e => {
         .map(s => ({id: s.id, alt: P[s.alt] ? s.alt : undefined, w: s.w}));
       delete dayCache[dk];
       await put('plan', dk, {start: 'home', startT: dObj.startT, stops});
-    }
-    if (tpl.stay && P[tpl.stay]) {
-      await put('cfg', 'stay', {v: tpl.stay});
     }
     for (const dk of DAYS) routeBuilt[dk] = true;
     const det = $('trip-templates')?.querySelector('details');
@@ -3836,6 +3927,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (t.dataset.gotoday) {
+    closePlaceModal();
     const [dk, pid] = t.dataset.gotoday.split('|');
     if (DAYS.includes(dk)) {
       curDay = dk;
@@ -4109,5 +4201,5 @@ $('xls-split-form').addEventListener('submit', async e => {
   setSyncStatus('local', '');
   renderGate();
 })();
-window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES};
+window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, placeSearchBlob};
 }

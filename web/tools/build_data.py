@@ -157,7 +157,7 @@ add(id='nh-chodem', name='Chợ đêm Đà Lạt (ăn vặt)', cat='nhau', zone=
 add(id='may-honbo', name='Đỉnh Hòn Bồ (Phường 12)', cat='may', zone='caudat', open='Tự do (đẹp nhất 4:30 – 6:30)', p=[0, 0], new=None, trust=3,
     note='Đồi tự nhiên miễn phí phía sau làng hoa Thái Phiên: sáng sớm săn biển mây & nhìn thung lũng nhà kính lên đèn. Đường đất dốc nên đi xe số.',
     src='https://lamdongtours.com')
-add(id='may-caugo', name='Cầu Gỗ Săn Mây Cầu Đất', cat='may', zone='caudat', open='4:30 – 9:00', p=[80, 120], new=None, trust=3,
+add(id='may-caugo', name='Cầu Gỗ Săn Mây Cầu Đất', cat='may', zone='caudat', open='4:30 – 9:00', p=[30, 100], new=None, trust=3,
     note='Sàn gỗ săn mây chuyên dụng trên đồi chè Cầu Đất (Xuân Trường), lối đi an toàn, có cà phê nóng cho nhóm tới từ 4h30.',
     src='https://langthangdalat.com')
 add(id='may-dankia', name='Đồi Trọc – Hồ Đan Kia (Suối Vàng)', cat='may', zone='bac', open='Tự do', p=[0, 0], new=None, trust=3,
@@ -249,7 +249,7 @@ add(id='ci-linhphuoc', name='Chùa Linh Phước – Chùa Ve Chai (Trại Mát)
 add(id='ci-xomleo', name='Dốc Xóm Lèo (Trại Mát)', cat='checkin', zone='caudat', open='15:00 – 19:30', p=[0, 0], new=None, trust=3, w='sunset',
     note='Khu quy hoạch Huỳnh Tấn Phát (Trại Mát). Con dốc dân cư miễn phí ngắm hoàng hôn & thung lũng nhà kính Thái Phiên lên đèn.',
     src='https://mia.vn')
-add(id='ci-dinh3', name='Dinh Bảo Đại – Dinh III (1 Triệu Việt Vương)', cat='checkin', zone='tt', open='7:00 – 17:30', p=[40, 40], new=None, trust=3,
+add(id='ci-dinh3', name='Dinh Bảo Đại – Dinh III (1 Triệu Việt Vương)', cat='checkin', zone='tt', open='7:00 – 17:30', p=[40, 60], new=None, trust=3,
     note='Biệt điện mùa hè nguyên bản của vua Bảo Đại giữa đồi thông, giữ nguyên nội thất lịch sử, khuôn viên yên tĩnh.',
     src='https://hdvlocal.com')
 add(id='ci-nhathoconga', name='Nhà thờ Con Gà (15 Trần Phú)', cat='checkin', zone='tt', open='5:30 – 18:30', p=[0, 0], new=None, trust=3,
@@ -271,7 +271,7 @@ add(id='o-dalatnote', name='Dalat Note Hostel (3R/2 Thông Thiên Học)', cat='
     src='https://booking.com')
 
 # ---- Bổ sung v49: Cà phê view tối / thung lũng đèn ----
-add(id='cf-loicuagio', name='Tiệm cà phê Lời Của Gió (Xóm Lèo, Huỳnh Tấn Phát)', cat='cafe', zone='caudat', open='6:30 – 22:00', p=[50, 80], new=None, trust=3, w='night', nightView=True,
+add(id='cf-loicuagio', name='Tiệm cà phê Lời Của Gió (Xóm Lèo, Huỳnh Tấn Phát)', cat='cafe', zone='caudat', open='6:30 – 22:00', p=[70, 100], new=None, trust=3, w='night', nightView=True,
     gmaps='Tiệm Cà Phê Lời Của Gió, Đường Huỳnh Tấn Phát, Phường 11, Đà Lạt, Lâm Đồng',
     note='Nằm trên dốc Xóm Lèo Trại Mát, ban đêm nhìn trọn thung lũng nhà kính lên đèn vàng rực. Ghép đẹp sau khi ăn tối hoặc nướng Xóm Lèo.', src='')
 add(id='cf-kong', name='Kong Coffee (Đồi Dã Chiến, P.11)', cat='cafe', zone='caudat', open='7:30 – 21:30', p=[45, 70], new=None, trust=3, w='night', nightView=True,
@@ -347,7 +347,7 @@ add(id='ci-vuonhoa', name='Vườn hoa Thành phố Đà Lạt (2 Trần Nhân T
 add(id='ci-duongham', name='Đường hầm Đất Sét (Hồ Tuyền Lâm)', cat='checkin', zone='tuyenlam', open='7:00 – 17:00', p=[120, 120], new=None, trust=3,
     gmaps='Đường Hầm Điêu Khắc Đà Lạt, Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng',
     note='Khu điêu khắc đất đỏ bazan kèm hồ vô cực sát Hồ Tuyền Lâm, đi sâu theo trục Nam sau Datanla.', src='')
-add(id='ci-thunglungty', name='Thung lũng Tình Yêu (7 Mai Anh Đào)', cat='checkin', zone='bac', open='7:30 – 17:00', p=[250, 250], new=None, trust=3,
+add(id='ci-thunglungty', name='Thung lũng Tình Yêu (7 Mai Anh Đào)', cat='checkin', zone='bac', open='7:30 – 17:00', p=[250, 350], new=None, trust=3,
     gmaps='Thung Lũng Tình Yêu, 7 Mai Anh Đào, Phường 8, Đà Lạt, Lâm Đồng',
     note='Khu sinh thái rừng thông & hồ Đa Thiện rộng lớn phía Bắc, phù hợp nhóm muốn đi dạo ngắm cảnh nửa buổi.', src='')
 add(id='may-diengio', name='Cánh đồng Điện gió Cầu Đất (Xuân Trường)', cat='may', zone='caudat', open='4:30 – 18:00', p=[0, 0], new=None, trust=3, w='dawn',
@@ -366,8 +366,8 @@ add(id='o-seenhouse', name='The Seen House (Hồ Tuyền Lâm)', cat='o', zone='
 PATCH = {
     'an-banhcan': {'name': 'Bánh căn Nhà Chung', 'open': '6:30 – 11:00', 'trust': 3,
                    'note': 'Đường Nhà Chung gần trung tâm. Năm 2024 nhóm 6 người ăn hết 390k, nóng giòn dễ ăn sáng sớm.'},
-    'an-banhcanh': {'name': 'Bánh canh Xuân An (15A Nhà Chung)', 'open': '7:00 – 15:00', 'trust': 3,
-                    'note': 'Quán lâu năm dân bản địa cực chuộng (bánh canh chả cá, giò heo, mì Quảng), nước dùng đậm đà chuẩn vị.'},
+    'an-banhcanh': {'name': 'Bánh canh Xuân An (15A Nhà Chung)', 'open': '7:00 – 21:00', 'trust': 3,
+                    'note': 'Quán lâu năm dân bản địa cực chuộng: sáng bán bún bò/mì Quảng, từ trưa (11:30) bán bánh canh chả cá, giò heo.'},
     'an-banhtrang': {'name': 'Bánh tráng nướng Dì Đinh (26 Hoàng Diệu)', 'open': '13:30 – 20:30', 'trust': 3,
                      'note': 'Quán bánh tráng nướng uy tín nhất đường Hoàng Diệu, không gian rộng, topping đầy đặn, giá minh bạch.'},
     'an-taongo': {'name': 'Lẩu gà lá é Tao Ngộ (11 Kim Đồng / 3/4)', 'open': '9:00 – 22:00', 'trust': 3},
@@ -521,12 +521,456 @@ def _make_gmaps_query(p):
         return f'{nm}, Lâm Đồng'
     return f'{nm}, Đà Lạt, Lâm Đồng'
 
+MENU_EXACT = {
+    'nh-laubobatoa': [
+        {'n': 'Lẩu bò Quán Gỗ (nhỏ / vừa / lớn)', 'p': '140k – 300k/nồi'},
+        {'n': 'Bắp bò hấp gừng', 'p': '80k – 120k'},
+        {'n': 'Đuôi bò hầm / Lòng xào dưa', 'p': '70k – 150k'},
+        {'n': 'Bò tơ nướng tảng', 'p': '120k – 150k'},
+        {'n': 'Mì gói / rau xanh gọi thêm', 'p': '15k – 30k'},
+    ],
+    'an-taongo': [
+        {'n': 'Lẩu gà lá é (nhỏ / vừa / lớn)', 'p': '200k – 400k/nồi'},
+        {'n': 'Chân gà hấp hành', 'p': '50k – 80k'},
+        {'n': 'Lòng mề gà xào mướp / nấm', 'p': '60k – 100k'},
+        {'n': 'Bún tươi / mì / lá é thêm', 'p': '15k – 30k'},
+    ],
+    'an-lau668': [
+        {'n': 'Lẩu gà lá é (2 – 4 người)', 'p': '220k – 380k/nồi'},
+        {'n': 'Gà ta luộc / hấp lá chanh', 'p': '160k – 260k'},
+        {'n': 'Lòng gà xào mướp', 'p': '65k – 95k'},
+        {'n': 'Nấm / măng tươi / lá é thêm', 'p': '20k – 35k'},
+    ],
+    'nh-oc33': [
+        {'n': 'Ốc bươu nhồi thịt (best seller)', 'p': '120k – 160k/thố'},
+        {'n': 'Bò / heo nướng sả', 'p': '100k – 150k'},
+        {'n': 'Mực nướng muối ớt', 'p': '120k – 180k'},
+        {'n': 'Lẩu đuôi bò', 'p': '160k – 220k/nồi'},
+    ],
+    'nh-cuduc': [
+        {'n': 'Bò tơ / ba chỉ / vú heo nướng ngói', 'p': '100k – 220k/đĩa'},
+        {'n': 'Hải sản nướng ngói', 'p': '130k – 220k/đĩa'},
+        {'n': 'Lẩu dê / lẩu bò', 'p': '160k – 250k/nồi'},
+        {'n': 'Rau / bánh mì / chấm chao', 'p': '15k – 30k'},
+    ],
+    'nh-fungichingu': [
+        {'n': 'Ba chỉ bò Mỹ / dẻ sườn / ba chỉ heo', 'p': '90k – 200k/phần'},
+        {'n': 'Combo nướng nhóm (2 – 4 người)', 'p': '200k – 500k'},
+        {'n': 'Cơm trộn / canh kim chi / mì cay', 'p': '50k – 100k'},
+        {'n': 'Tokbokki phô mai / bánh xèo Hàn', 'p': '65k – 120k'},
+    ],
+    'nh-laubohanh': [
+        {'n': 'Lẩu bò thập cẩm (nhỏ / lớn)', 'p': '180k – 320k/nồi'},
+        {'n': 'Gân / nạm / bò tái gọi thêm', 'p': '70k – 110k'},
+        {'n': 'Mì / rau / đậu hũ thêm', 'p': '15k – 30k'},
+    ],
+    'nh-laumuc': [
+        {'n': 'Lẩu mực khổng lồ chua cay', 'p': '220k – 360k/nồi'},
+        {'n': 'Mực nướng sa tế / chiên giòn', 'p': '120k – 180k'},
+        {'n': 'Bún / rau / nấm thêm', 'p': '20k – 35k'},
+    ],
+    'nh-tiemnuongxomleo': [
+        {'n': 'Set nướng tổng hợp view đồi', 'p': '220k – 390k/set'},
+        {'n': 'Ba chỉ heo / bò cuộn nấm nướng', 'p': '95k – 150k'},
+        {'n': 'Lẩu nóng kèm rau Đà Lạt', 'p': '180k – 260k/nồi'},
+        {'n': 'Nước ngọt / bia lon', 'p': '20k – 35k'},
+    ],
+    'nh-quanxua': [
+        {'n': 'Bò nướng ngói / bắp bò ướp', 'p': '110k – 180k/đĩa'},
+        {'n': 'Heo rừng / ba chỉ nướng sa tế', 'p': '110k – 160k/đĩa'},
+        {'n': 'Lẩu bò / lẩu hải sản nóng', 'p': '180k – 260k/nồi'},
+        {'n': 'Khoai tây chiên / gỏi trộn', 'p': '50k – 85k'},
+    ],
+    'nh-laude': [
+        {'n': 'Lẩu dê tay cầm (2 – 4 người)', 'p': '200k – 350k/nồi'},
+        {'n': 'Dê hấp gừng / nướng sa tế', 'p': '140k – 200k'},
+        {'n': 'Sườn dê nướng / xào lăn', 'p': '130k – 190k'},
+        {'n': 'Đậu hũ / mì / rau thêm', 'p': '15k – 30k'},
+    ],
+    'nh-oc1c': [
+        {'n': 'Ốc bươu nhồi thịt thố nóng', 'p': '110k – 150k/thố'},
+        {'n': 'Ốc hương xào bơ tỏi / trứng muối', 'p': '90k – 140k'},
+        {'n': 'Sò điệp / hàu nướng mỡ hành', 'p': '60k – 110k'},
+        {'n': 'Lẩu hải sản / cháo nghêu', 'p': '120k – 220k'},
+    ],
+    'nh-369': [
+        {'n': 'Lẩu nóng / đồ nhậu lai rai đêm', 'p': '150k – 250k/nồi'},
+        {'n': 'Bò né / gân bò cháy tỏi', 'p': '90k – 140k'},
+        {'n': 'Cánh gà chiên mắm / sụn gà', 'p': '75k – 110k'},
+        {'n': 'Bia / nước ngọt', 'p': '20k – 30k'},
+    ],
+    'nh-chodem': [
+        {'n': 'Bánh tráng nướng (pizza Đà Lạt)', 'p': '20k – 35k'},
+        {'n': 'Sữa đậu nành nóng + bánh ngọt', 'p': '15k – 30k'},
+        {'n': 'Xiên nướng / khoai lang nướng', 'p': '15k – 35k'},
+        {'n': 'Dâu lắc / bắp xào bơ', 'p': '25k – 40k'},
+    ],
+    'an-banhcan': [
+        {'n': 'Bánh căn trứng cút / trứng gà (5 cặp)', 'p': '30k – 40k'},
+        {'n': 'Bánh căn nhân bò / hải sản', 'p': '45k – 65k'},
+        {'n': 'Chén xíu mại / chả gọi thêm', 'p': '10k – 20k'},
+        {'n': 'Sữa đậu nành nóng', 'p': '10k – 15k'},
+    ],
+    'an-banhcanle': [
+        {'n': 'Bánh căn trứng cút / trứng vịt', 'p': '30k – 40k'},
+        {'n': 'Bánh căn nhân bò / xíu mại', 'p': '40k – 55k'},
+        {'n': 'Chả cây / sữa đậu nành', 'p': '10k – 15k'},
+    ],
+    'an-banhcanthuy': [
+        {'n': 'Bánh căn trứng cút lòng đào', 'p': '30k – 40k'},
+        {'n': 'Bánh căn nhân bò băm', 'p': '40k – 55k'},
+        {'n': 'Xíu mại chén thêm', 'p': '10k – 15k'},
+    ],
+    'an-banhcancaybo': [
+        {'n': 'Bánh căn trứng vịt / trứng cút', 'p': '30k – 45k'},
+        {'n': 'Chén mắm hành xíu mại', 'p': '10k – 15k'},
+        {'n': 'Sữa đậu nành nóng', 'p': '10k – 12k'},
+    ],
+    'an-xiumaihd': [
+        {'n': 'Bánh mì xíu mại chén (2 viên + da heo)', 'p': '15k – 25k'},
+        {'n': 'Chả Huế / chả cây thêm', 'p': '6k/cây'},
+        {'n': 'Bánh mì giòn thêm', 'p': '2k/ổ'},
+        {'n': 'Sữa chua phô mai / sữa đậu nành', 'p': '10k – 15k'},
+    ],
+    'an-xiumai': [
+        {'n': 'Bánh mì xíu mại chén nóng', 'p': '20k – 30k'},
+        {'n': 'Chả lụa / da heo gọi thêm', 'p': '10k – 15k'},
+        {'n': 'Sữa đậu nành nóng', 'p': '10k – 15k'},
+    ],
+    'an-banhuotlong': [
+        {'n': 'Bánh ướt lòng gà truyền thống', 'p': '35k – 45k'},
+        {'n': 'Phần đặc biệt (nhiều gà + trứng non)', 'p': '50k – 65k'},
+        {'n': 'Gỏi gà / cháo lòng gà', 'p': '35k – 55k'},
+    ],
+    'an-banhuot': [
+        {'n': 'Bánh ướt lòng gà thường', 'p': '35k – 45k'},
+        {'n': 'Bánh ướt đùi gà / trứng non', 'p': '50k – 65k'},
+        {'n': 'Sữa đậu nành / trà đá', 'p': '5k – 15k'},
+    ],
+    'an-banhuotthao': [
+        {'n': 'Bánh ướt lòng gà xé', 'p': '35k – 45k'},
+        {'n': 'Phần đặc biệt thêm trứng non', 'p': '50k – 60k'},
+        {'n': 'Lòng gà thêm', 'p': '20k – 30k'},
+    ],
+    'an-nembahung': [
+        {'n': 'Phần nem nướng cuốn (kèm tương đậu)', 'p': '40k – 60k'},
+        {'n': 'Chả ram giòn / nem thêm', 'p': '20k – 35k'},
+        {'n': 'Trà atiso / nước ngọt', 'p': '15k – 25k'},
+    ],
+    'an-banhcanh': [
+        {'n': 'Bánh canh chả cá / giò heo (từ 11:30)', 'p': '30k – 45k'},
+        {'n': 'Bún bò Huế (buổi sáng)', 'p': '35k – 50k'},
+        {'n': 'Mì Quảng gà / heo (buổi sáng)', 'p': '35k – 45k'},
+    ],
+    'an-banhtrang': [
+        {'n': 'Bánh tráng trứng thập cẩm', 'p': '25k – 35k'},
+        {'n': 'Bánh tráng bò khô / phô mai / hải sản', 'p': '30k – 45k'},
+        {'n': 'Sữa đậu nành / nước ép', 'p': '15k – 25k'},
+    ],
+    'an-phobang': [
+        {'n': 'Phở tái / nạm / gân', 'p': '45k – 60k'},
+        {'n': 'Phở đặc biệt thập cẩm', 'p': '60k – 65k'},
+        {'n': 'Quẩy / trứng chần', 'p': '5k – 10k'},
+    ],
+    'an-phohieu': [
+        {'n': 'Phở tái / chín / gầu', 'p': '45k – 60k'},
+        {'n': 'Phở đặc biệt tô lớn', 'p': '60k – 65k'},
+        {'n': 'Trứng chần / bò viên thêm', 'p': '10k – 15k'},
+    ],
+    'an-bunbocong': [
+        {'n': 'Bún bò tái / nạm / chả Huế', 'p': '45k – 55k'},
+        {'n': 'Bún bò giò heo đầy đủ', 'p': '55k – 65k'},
+        {'n': 'Chả thêm / sữa đậu nành', 'p': '10k – 15k'},
+    ],
+    'an-bunrieucolan': [
+        {'n': 'Bún riêu cua thường', 'p': '35k – 40k'},
+        {'n': 'Bún riêu đầy đủ (giò + chả cây)', 'p': '45k – 50k'},
+        {'n': 'Chả thêm / trà đá', 'p': '5k – 10k'},
+    ],
+    'an-banhminga': [
+        {'n': 'Bánh mì thịt pate đặc biệt', 'p': '20k – 30k'},
+        {'n': 'Bánh mì xíu mại / chả', 'p': '25k – 35k'},
+        {'n': 'Sữa tươi / cà phê mang đi', 'p': '15k – 25k'},
+    ],
+    'an-ganuong': [
+        {'n': 'Gà ta nướng nguyên con', 'p': '280k – 360k/con'},
+        {'n': 'Cơm lam ống tre', 'p': '25k – 40k/ống'},
+        {'n': 'Rau rừng xào tỏi / khoai nướng', 'p': '40k – 70k'},
+    ],
+    'an-kembo': [
+        {'n': 'Kem bơ truyền thống (bơ sáp + kem dừa)', 'p': '25k – 30k'},
+        {'n': 'Kem bơ sầu riêng', 'p': '40k – 50k'},
+        {'n': 'Chè thái / rau câu trái dừa / flan', 'p': '15k – 40k'},
+    ],
+    'an-kemphung': [
+        {'n': 'Kem bơ sáp đặc biệt', 'p': '30k – 40k'},
+        {'n': 'Kem bơ sầu riêng', 'p': '40k – 50k'},
+        {'n': 'Yaourt phô mai / sinh tố trái cây', 'p': '15k – 35k'},
+    ],
+    'an-suadaunanh': [
+        {'n': 'Sữa đậu nành / đậu xanh / đậu phộng nóng', 'p': '12k – 20k'},
+        {'n': 'Sữa bò tươi nóng', 'p': '15k – 20k'},
+        {'n': 'Bánh su / bánh tiêu / bánh ngọt kèm', 'p': '8k – 15k'},
+    ],
+    'an-dungbeo': [
+        {'n': 'Sữa đậu nành / mè đen nóng', 'p': '12k – 20k'},
+        {'n': 'Sữa đậu xanh / đậu phộng', 'p': '15k – 20k'},
+        {'n': 'Bánh ngọt ăn kèm đêm', 'p': '8k – 15k'},
+    ],
+    'an-chehe': [
+        {'n': 'Chè trôi nước / chè bắp nóng', 'p': '15k – 25k'},
+        {'n': 'Chè đậu ván / đậu ngự', 'p': '15k – 25k'},
+        {'n': 'Chè thập cẩm lạnh', 'p': '20k – 30k'},
+    ],
+    'cf-gocctung': [
+        {'n': 'Cà phê phin / sữa đá', 'p': '40k – 50k'},
+        {'n': 'Trà đào / trà gừng mật ong nóng', 'p': '45k – 65k'},
+        {'n': 'Sô-cô-la nóng / Matcha latte', 'p': '50k – 65k'},
+        {'n': 'Bánh ngọt ăn kèm', 'p': '35k – 55k'},
+    ],
+    'cf-loicuagio': [
+        {'n': 'Cà phê kem muối / bạc xỉu', 'p': '70k – 85k'},
+        {'n': 'Trà trái cây / trà gừng ấm', 'p': '75k – 100k'},
+        {'n': 'Cacao nóng ngắm thung lũng đèn', 'p': '80k – 95k'},
+    ],
+    'cf-lululola': [
+        {'n': 'Cà phê / trà / đá xay (ngày không show)', 'p': '40k – 80k'},
+        {'n': 'Vé minishow acoustic (đã gồm 1 nước)', 'p': '350k – 1.600k/người'},
+        {'n': 'Bánh ngọt / đồ ăn nhẹ', 'p': '45k – 75k'},
+    ],
+    'cf-tuimoto': [
+        {'n': 'Cà phê pha máy / cold brew', 'p': '45k – 65k'},
+        {'n': 'Trà hoa cúc / trà atiso nóng', 'p': '50k – 70k'},
+        {'n': 'Bánh tiramisu / croissant', 'p': '45k – 65k'},
+    ],
+    'cf-maylangthang': [
+        {'n': 'Đồ uống quán ngày thường (không show)', 'p': '50k – 100k'},
+        {'n': 'Vé "Chiều nhạc trên mây" (gồm 1 nước)', 'p': '200k – 2.500k/người'},
+        {'n': 'Bánh ngọt nhẹ', 'p': '45k – 70k'},
+    ],
+    'cf-thongoi': [
+        {'n': 'Cà phê sữa / Americano nóng', 'p': '50k – 65k'},
+        {'n': 'Trà đào cam sả / trà gừng quế', 'p': '55k – 75k'},
+        {'n': 'Cacao nóng / sữa tươi trân châu', 'p': '55k – 75k'},
+    ],
+    'cf-laviet': [
+        {'n': 'Arabica Cầu Đất Pour-over / Drip', 'p': '55k – 80k'},
+        {'n': 'Espresso / Latte / Cappuccino', 'p': '45k – 65k'},
+        {'n': 'Cold brew / cà phê đóng chai', 'p': '50k – 75k'},
+        {'n': 'Cà phê hạt rang mang về', 'p': '160k – 320k/gói'},
+    ],
+    'cf-tung': [
+        {'n': 'Cà phê phin đen / sữa nóng', 'p': '35k – 45k'},
+        {'n': 'Sữa chua phô mai trứ danh', 'p': '20k – 30k'},
+        {'n': 'Trà chanh nóng / cacao nóng', 'p': '35k – 55k'},
+    ],
+    'cf-still': [
+        {'n': 'Cà phê kem muối / latte nóng', 'p': '45k – 65k'},
+        {'n': 'Matcha Nhật / trà yuzu', 'p': '55k – 75k'},
+        {'n': 'Bánh mì nướng / bánh ngọt kiểu Nhật', 'p': '35k – 65k'},
+    ],
+    'cf-ancafe': [
+        {'n': 'Cà phê sữa / cold brew cam', 'p': '45k – 65k'},
+        {'n': 'Trà thảo mộc / sinh tố bơ', 'p': '50k – 75k'},
+        {'n': 'Bữa sáng / bánh mì ốp la', 'p': '50k – 80k'},
+    ],
+    'cf-melinh': [
+        {'n': 'Cà phê phin nguyên chất / chồn', 'p': '55k – 95k'},
+        {'n': 'Trà nóng / sinh tố trái cây', 'p': '55k – 85k'},
+        {'n': 'Bánh ngọt / cơm lam ăn nhẹ', 'p': '40k – 80k'},
+    ],
+    'cf-woodstock': [
+        {'n': 'Cà phê sữa / bạc xỉu / cold brew', 'p': '45k – 65k'},
+        {'n': 'Trà trái cây / cacao nóng', 'p': '50k – 75k'},
+        {'n': 'Bánh ngọt ngồi chill tối', 'p': '40k – 60k'},
+    ],
+}
+
+VIEW_EXACT = {
+    'cf-gocctung': 'Hẻm dốc nhìn thẳng xuống rừng thông và ánh đèn thành phố đầu đèo Prenn, cực chill hoàng hôn & buổi tối.',
+    'cf-loicuagio': 'View 360° ôm trọn thung lũng nhà kính Xóm Lèo – Trại Mát, buổi tối rực sáng ánh đèn vàng.',
+    'cf-kong': 'Nhà gỗ mộc trên đồi Dã Chiến, không gian yên tĩnh, nhìn xa về ánh đèn phố về đêm.',
+    'cf-thongoi': 'Lọt thỏm giữa đồi thông đầu đường 3/4, buổi tối lên đèn vàng ấm áp nhìn ra rừng thông.',
+    'cf-ocuamuadong': 'Nhà gỗ vintage có ban công thoáng ngắm sườn đồi và đèn phố về đêm.',
+    'cf-maylangthang': 'Sân khấu gỗ ngoài trời giữa thung lũng Hoàng Hoa Thám, view rộng, tối có đèn & nhạc sống (theo lịch show).',
+    'cf-cobong': 'Không gian Đà Lạt xưa ấm cúng trong nhà, hợp ngồi trò chuyện & trú mưa tối.',
+    'cf-horizonview': 'Sân thượng trên cao đầu đèo Prenn, tầm nhìn thẳng rừng thông và thung lũng đèn.',
+    'cf-thunglungden': 'Nhìn trực diện thung lũng nhà kính Trại Mát lên đèn rực rỡ ban đêm.',
+    'cf-woodstock': 'Nhà gỗ phong cách acoustic ấm áp ngay trung tâm Bùi Thị Xuân, mở khuya tới 22:30.',
+    'cf-tuimoto': 'Nhà kính retro giữa vườn cúc họa mi nhìn xuống thung lũng nhà lồng Trại Mát.',
+    'cf-cheoveooo': 'Nhà gỗ mộc hẻm Dã Chiến nhìn thẳng xuống thung lũng đón hoàng hôn rực rỡ.',
+    'cf-changvang': 'Sân hiên gỗ cao thoáng ngắm hoàng hôn & đèn vàng khu Hoàng Hoa Thám.',
+    'cf-kimochi': 'Quán gỗ mộc giữa đồi thông P.10, hợp ngắm chiều tà và tối yên tĩnh.',
+    'cf-chiecla': 'Dốc số 9 Trại Mát chuyên ngắm hoàng hôn đổ bóng xuống đồi nhà kính.',
+    'cf-laviet': 'Xưởng rang specialty Arabica rộng rãi trong nhà (không phải quán view đồi), tập trung chất lượng hạt.',
+    'cf-tung': 'Quán di sản từ cuối thập niên 1950 ngay Khu Hòa Bình, không gian hoài cổ trong nhà, nhạc Trịnh.',
+    'cf-still': 'Tổ hợp nhà gỗ sân vườn phong cách Nhật yên tĩnh gần Ga Đà Lạt, có mái che trú mưa.',
+    'cf-ancafe': 'Sân vườn xanh mát thoáng rộng ngay trung tâm, dễ ngồi nhóm 6 người, có khu trong nhà.',
+    'cf-melinh': 'View 360° xuống hồ & đồi cà phê xanh mướt cung đèo Tà Nung, kèm khu rang xay tại chỗ.',
+    'cf-doimotnguoi': 'Nhà kính nhỏ nằm giữa mặt hồ trong rừng thông hướng Tuyền Lâm – đèo Prenn.',
+    'cf-intheforest': 'Nhà gỗ mộc nằm kín trong rừng thông đường Khe Sanh, tách biệt và yên bình.',
+    'cf-wildernest': 'Thôn quê giữa đồi thông và suối nhỏ đèo Tà Nung, thoáng rộng gần thiên nhiên.',
+    'cf-gach': 'Không gian mộc kiểu cũ trên đèo Tà Nung, view thung lũng cây xanh mát mắt.',
+    'cf-meli': 'Thư quán ấm cúng có sách & nhạc nhẹ ngay trung tâm Trần Hưng Đạo.',
+}
+
+TICKETS_EXACT = {
+    'ci-datanla': [
+        {'n': 'Vé vào cổng người lớn (trẻ <1m miễn phí)', 'p': '80k/người'},
+        {'n': 'Máng trượt xuyên rừng Alpine Coaster', 'p': '50k – 110k'},
+        {'n': 'Cáp treo (1 chiều / khứ hồi)', 'p': '70k – 120k'},
+        {'n': 'Zipline / High Rope Course', 'p': 'Tính riêng tại quầy'},
+    ],
+    'ci-gadalat': [
+        {'n': 'Vé tham quan nhà ga (gồm ảnh / móc khóa)', 'p': '50k/người'},
+        {'n': 'Vé tàu cổ Đà Lạt – Trại Mát (1 chiều)', 'p': '78k/người (miễn vé cổng)'},
+        {'n': 'Vé tàu cổ khứ hồi', 'p': '119k/người (miễn vé cổng)'},
+    ],
+    'ci-duongham': [
+        {'n': 'Vé vào cổng người lớn (gồm hồ vô cực)', 'p': '120k/người'},
+        {'n': 'Vé trẻ em (1m – 1.2m)', 'p': '30k – 50k'},
+    ],
+    'ci-vuonhoa': [
+        {'n': 'Vé vào cổng người lớn', 'p': '100k/người'},
+        {'n': 'Vé trẻ em (dưới 1.2m)', 'p': '50k/người'},
+    ],
+    'ci-thunglungty': [
+        {'n': 'Vé tham quan cơ bản + xe điện / pedalo', 'p': '250k – 350k/người'},
+        {'n': 'Vé trẻ em', 'p': '125k – 150k'},
+        {'n': 'Combo kèm Cầu kính Ngàn Thông', 'p': 'Từ 400k+/người'},
+    ],
+    'ci-dinh3': [
+        {'n': 'Vé tham quan người lớn', 'p': '40k – 60k/người'},
+        {'n': 'Vé trẻ em (trẻ <1m miễn phí)', 'p': '20k – 40k'},
+    ],
+    'may-caugo': [
+        {'n': 'Vé vào cổng khu vực cầu gỗ', 'p': '30k – 50k/người'},
+        {'n': 'Combo vé + cà phê sáng sớm', 'p': '80k – 120k/người'},
+        {'n': 'Gửi xe máy', 'p': '5k – 10k'},
+    ],
+    'may-caudat': [
+        {'n': 'Tham quan đồi chè Cầu Đất', 'p': 'Miễn phí'},
+        {'n': 'Khu săn mây / đồ uống tại đồi chè', 'p': '40k – 90k'},
+    ],
+    'may-binhminhoi': [
+        {'n': 'Đồ uống săn mây sáng sớm (đã gồm view)', 'p': '40k – 75k/món'},
+        {'n': 'Món đặc biệt / tối acoustic', 'p': 'Tối đa ~100k'},
+    ],
+    'may-xuongrong': [
+        {'n': 'Đồ uống vào ngắm cảnh / săn mây', 'p': '45k – 85k/người'},
+    ],
+    'may-giocaudat': [
+        {'n': 'Đồ uống săn mây QL20', 'p': '45k – 85k/người'},
+    ],
+    'may-diffhouse': [
+        {'n': 'Đồ uống ngắm thung lũng mây Cầu Đất', 'p': '50k – 90k/người'},
+    ],
+    'ci-robin': [
+        {'n': 'Lên đồi ngắm cảnh bằng xe máy', 'p': 'Miễn phí'},
+        {'n': 'Cáp treo Đồi Robin – Thiền viện Trúc Lâm', 'p': '100k – 120k (khứ hồi)'},
+    ],
+}
+
+def _extract_addr(p):
+    gm = str(p.get('gmaps') or '').strip()
+    if ',' in gm:
+        parts = [x.strip() for x in gm.split(',') if x.strip()]
+        if len(parts) >= 3:
+            # Bỏ tên quán ở đầu nếu có chứa địa chỉ cụ thể ở sau
+            return ', '.join(parts[1:]) if any(ch.isdigit() for ch in parts[1]) or 'phường' in parts[1].lower() or 'đường' in parts[1].lower() or 'đèo' in parts[1].lower() or 'hồ ' in parts[1].lower() else gm
+    return gm
+
+def _pick_gallery(p):
+    main = p['img']
+    cat = p.get('cat', '')
+    nm = p.get('name', '').lower()
+    extras = []
+    if cat == 'cafe':
+        extras = ['cf_night3', 'cf_sunset', 'pine2'] if p.get('nightView') else ['cf_spec', 'cf_wood', 'pine1']
+    elif cat == 'may':
+        extras = ['cloud1', 'cloud2', 'cloud3', 'tea1']
+    elif cat == 'checkin':
+        extras = ['lake1', 'pine1', 'flower1', 'cloud1']
+    elif 'lẩu' in nm:
+        extras = ['hotpot1', 'hotpot2', 'market1']
+    elif 'nướng' in nm:
+        extras = ['bbq1', 'bbq2', 'snack1']
+    elif cat == 'nhau':
+        extras = ['hotpot1', 'bbq1', 'seafood']
+    else:
+        extras = ['snack1', 'pho1', 'dessert']
+    out_g = [main]
+    for k in extras:
+        u = IMG_POOL[k]
+        if u not in out_g:
+            out_g.append(u)
+        if len(out_g) >= 3:
+            break
+    return out_g
+
+def _pick_menu(p):
+    pid = p['id']
+    if pid in MENU_EXACT:
+        return MENU_EXACT[pid]
+    lo, hi = p.get('p', [0, 0])
+    rng = f'{lo}k – {hi}k' if hi and hi != lo else (f'~{hi}k' if hi else 'Tuỳ món')
+    cat = p.get('cat', '')
+    if cat == 'cafe':
+        return [
+            {'n': 'Cà phê phin / sữa đá / bạc xỉu', 'p': f'{max(30, lo)}k – {max(45, lo+15)}k'},
+            {'n': 'Trà trái cây / trà gừng nóng', 'p': f'{max(40, lo+5)}k – {max(55, hi)}k'},
+            {'n': 'Cacao / matcha nóng / bánh ngọt', 'p': rng},
+        ]
+    if cat == 'nhau':
+        return [
+            {'n': 'Món chính / lẩu / nướng nhóm', 'p': f'{max(120, lo)}k – {max(220, hi*2)}k'},
+            {'n': 'Món nhậu ăn kèm / khai vị', 'p': '50k – 120k'},
+            {'n': 'Nước ngọt / bia / rau thêm', 'p': '15k – 35k'},
+        ]
+    if cat == 'an':
+        return [
+            {'n': 'Món đặc trưng của quán (phần thường)', 'p': f'{lo}k'},
+            {'n': 'Phần đặc biệt / đầy đủ topping', 'p': f'{hi}k'},
+            {'n': 'Món gọi thêm / sữa đậu nành', 'p': '10k – 20k'},
+        ]
+    return None
+
+def _pick_view(p):
+    if p.get('cat') != 'cafe':
+        return None
+    if p['id'] in VIEW_EXACT:
+        return VIEW_EXACT[p['id']]
+    if p.get('nightView'):
+        return 'View đồi thông & ánh đèn Đà Lạt buổi tối, thoáng rộng, hợp ngồi chill sau bữa ăn.'
+    if p.get('rain'):
+        return 'Không gian trong nhà ấm cúng, che mưa tốt, hợp ngồi trò chuyện nhóm.'
+    return f"Không gian cà phê đặc trưng khu vực {src['zones'].get(p.get('zone'), 'Đà Lạt')}, thoáng mát."
+
+def _pick_tickets(p):
+    if p.get('cat') not in ('may', 'checkin'):
+        return None
+    if p['id'] in TICKETS_EXACT:
+        return TICKETS_EXACT[p['id']]
+    lo, hi = p.get('p', [0, 0])
+    if hi <= 0:
+        return [
+            {'n': 'Vé vào cổng tham quan', 'p': 'Miễn phí'},
+            {'n': 'Gửi xe máy', 'p': '5k – 10k'},
+        ]
+    rng = f'{lo}k – {hi}k/người' if lo and lo != hi else f'{hi}k/người'
+    return [
+        {'n': 'Vé vào cổng / chi phí tham quan', 'p': rng},
+        {'n': 'Gửi xe máy', 'p': '5k – 10k'},
+    ]
+
 seen = set()
 out = []
 for p in places:
     if p['id'] in seen:
         continue
     seen.add(p['id'])
+    if p.get('cat') == 'o':
+        continue
     if p['id'] == 'cf-chiecla':
         p['name'] = 'Hoàng Hôn Chiều'
     if p['id'] in PATCH:
@@ -554,7 +998,18 @@ for p in places:
             p['w'] = 'night'
     p.pop('slots', None)
     p['gmaps'] = _make_gmaps_query(p)
+    p['addr'] = _extract_addr(p)
     p['img'] = _pick_img(p)
+    p['gallery'] = _pick_gallery(p)
+    menu = _pick_menu(p)
+    if menu:
+        p['menu'] = menu
+    view = _pick_view(p)
+    if view:
+        p['view'] = view
+    tickets = _pick_tickets(p)
+    if tickets:
+        p['tickets'] = tickets
     out.append(p)
 
 # Sắp xếp: theo nhóm hợp lý, chỗ ở cuối
@@ -569,7 +1024,7 @@ data = {
     'fixed': src['fixed'],
     'zones': src['zones'],
     'bus': bus,
-    'center': {'lat': 11.9434, 'lng': 108.4372, 'name': 'Chợ Đà Lạt (tạm, khi chưa chốt chỗ ở)'},
+    'center': {'lat': 11.9434, 'lng': 108.4372, 'name': 'Vị trí trung tâm tạm (chờ gửi vị trí home)'},
     'places': out,
     'rain': src['rain'],
     'plan': {
