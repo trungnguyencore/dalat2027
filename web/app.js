@@ -1,127 +1,127 @@
 {
-const D = window.DATA, R = window.Route;
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const okUrl = u => typeof u === 'string' && u.startsWith('https://');
-const k = n => Math.round(n).toLocaleString('vi-VN') + 'k';
-const tr = n => (n / 1000).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' tr';
-const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
-const toHHMM = m => { m = Math.max(0, Math.min(1439, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
-const fromHHMM = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
-const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
-const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
-const CATS = {may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn uống', nhau: 'Nhậu / Lẩu', checkin: 'Check-in'};
-const TRUST = {3: 'Uy tín cao', 2: 'Tin cậy vừa', 1: 'Cần kiểm chứng'};
-const DAYS = ['d1', 'd2', 'd3'];
-const initials = name => {
-  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return String(name || '?').slice(0, 2).toUpperCase();
-};
-const lsGet = (key, d) => { try { const v = localStorage.getItem(key); return v == null ? d : JSON.parse(v); } catch { return d; } };
-const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch {} };
-const gmQuery = p => {
-  if (!p) return 'Đà Lạt, Lâm Đồng';
-  if (p.temp || p.id === 'home') return 'Chợ Đà Lạt, Đà Lạt, Lâm Đồng';
-  if (p.gmaps) return p.gmaps;
-  const nm = String(p.name || '')
-    .replace(/\s*\((?:ăn vặt|phòng gia đình[^)]*|biệt thự Pháp|tạm[^)]*)\)\s*/gi, ' ')
-    .replace(/[()]/g, ', ')
-    .replace(/\s*,\s*,+/g, ',')
-    .replace(/\s+/g, ' ')
-    .replace(/,\s*$/, '')
-    .trim();
-  if (!nm) return `${p.lat},${p.lng}`;
-  return /đà lạt|da lat/i.test(nm) ? `${nm}, Lâm Đồng` : `${nm}, Đà Lạt, Lâm Đồng`;
-};
-const gmDir = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(a))}&destination=${encodeURIComponent(gmQuery(b))}&travelmode=two-wheeler`;
-const gmPlace = p => okUrl(p?.link) ? p.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gmQuery(p))}`;
-const ICO_PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
-const IMG_FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='16' fill='%23234636'/%3E%3Cpath d='M48 22L31 46h9L28 66h40L56 46h9z' fill='%23dcebe3' opacity='.9'/%3E%3Crect x='45' y='66' width='6' height='10' rx='2' fill='%23dcebe3' opacity='.9'/%3E%3C/svg%3E";
-window.__dlImgFb = IMG_FALLBACK;
-const placeImg = p => okUrl(p?.img) ? p.img : IMG_FALLBACK;
-const imgTag = (p, cls, size) => `<img class="${cls}" src="${esc(placeImg(p))}" alt="${esc(p?.name || '')}" width="${size}" height="${size}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb">`;
+  const D = window.DATA, R = window.Route;
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const okUrl = u => typeof u === 'string' && u.startsWith('https://');
+  const k = n => Math.round(n).toLocaleString('vi-VN') + 'k';
+  const tr = n => (n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tr';
+  const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  const toHHMM = m => { m = Math.max(0, Math.min(1439, Math.round(m))); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+  const fromHHMM = s => { const m = String(s || '').match(/^(\d{1,2}):(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+  const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const dlabel = s => { const d = pd(s); return WD[d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1); };
+  const CATS = { may: 'Săn mây', cafe: 'Cà phê', an: 'Ăn uống', nhau: 'Nhậu / Lẩu', checkin: 'Check-in' };
+  const TRUST = { 3: 'Uy tín cao', 2: 'Tin cậy vừa', 1: 'Cần kiểm chứng' };
+  const DAYS = ['d1', 'd2', 'd3'];
+  const initials = name => {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return String(name || '?').slice(0, 2).toUpperCase();
+  };
+  const lsGet = (key, d) => { try { const v = localStorage.getItem(key); return v == null ? d : JSON.parse(v); } catch { return d; } };
+  const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { } };
+  const gmQuery = p => {
+    if (!p) return 'Đà Lạt, Lâm Đồng';
+    if (p.temp || p.id === 'home') return 'Chợ Đà Lạt, Đà Lạt, Lâm Đồng';
+    if (p.gmaps) return p.gmaps;
+    const nm = String(p.name || '')
+      .replace(/\s*\((?:ăn vặt|phòng gia đình[^)]*|biệt thự Pháp|tạm[^)]*)\)\s*/gi, ' ')
+      .replace(/[()]/g, ', ')
+      .replace(/\s*,\s*,+/g, ',')
+      .replace(/\s+/g, ' ')
+      .replace(/,\s*$/, '')
+      .trim();
+    if (!nm) return `${p.lat},${p.lng}`;
+    return /đà lạt|da lat/i.test(nm) ? `${nm}, Lâm Đồng` : `${nm}, Đà Lạt, Lâm Đồng`;
+  };
+  const gmDir = (a, b) => `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(a))}&destination=${encodeURIComponent(gmQuery(b))}&travelmode=two-wheeler`;
+  const gmPlace = p => okUrl(p?.link) ? p.link : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(gmQuery(p))}`;
+  const ICO_PIN = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  const IMG_FALLBACK = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 96 96'%3E%3Crect width='96' height='96' rx='16' fill='%23234636'/%3E%3Cpath d='M48 22L31 46h9L28 66h40L56 46h9z' fill='%23dcebe3' opacity='.9'/%3E%3Crect x='45' y='66' width='6' height='10' rx='2' fill='%23dcebe3' opacity='.9'/%3E%3C/svg%3E";
+  window.__dlImgFb = IMG_FALLBACK;
+  const placeImg = p => okUrl(p?.img) ? p.img : IMG_FALLBACK;
+  const imgTag = (p, cls, size) => `<img class="${cls}" src="${esc(placeImg(p))}" alt="${esc(p?.name || '')}" width="${size}" height="${size}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb">`;
 
-const ICO_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>';
-const ICO_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
-const ICO_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
-const ICO_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
-const ICO_MORN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M5.2 6.2l2.8 2.8M18.8 6.2L16 9M2 16h20M6 16a6 6 0 0 1 12 0"/></svg>';
-const ICO_AFT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>';
-const ICO_EVE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const ICO_PLAY = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 4l15 8-15 8z"/></svg>';
+  const ICO_PAUSE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+  const ICO_SUN = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+  const ICO_MOON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  const ICO_MORN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v4M5.2 6.2l2.8 2.8M18.8 6.2L16 9M2 16h20M6 16a6 6 0 0 1 12 0"/></svg>';
+  const ICO_AFT = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>';
+  const ICO_EVE = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
 
-const SESSIONS = {
-  morn: {label: 'Buổi sáng', short: 'Sáng', range: 'Trước 11:30', icon: ICO_MORN},
-  aft:  {label: 'Buổi chiều', short: 'Chiều', range: '11:30 – 17:30', icon: ICO_AFT},
-  eve:  {label: 'Buổi tối', short: 'Tối', range: 'Từ 17:30 · Tối đa 2 điểm (Ăn + View tối)', icon: ICO_EVE}
-};
-const sessionOf = min => min < 690 ? 'morn' : min < 1050 ? 'aft' : 'eve';
+  const SESSIONS = {
+    morn: { label: 'Buổi sáng', short: 'Sáng', range: 'Trước 11:30', icon: ICO_MORN },
+    aft: { label: 'Buổi chiều', short: 'Chiều', range: '11:30 – 17:30', icon: ICO_AFT },
+    eve: { label: 'Buổi tối', short: 'Tối', range: 'Từ 17:30 · Tối đa 2 điểm (Ăn + View tối)', icon: ICO_EVE }
+  };
+  const sessionOf = min => min < 690 ? 'morn' : min < 1050 ? 'aft' : 'eve';
 
-// ---------- state ----------
-let S = {avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {}};
-let me = lsGet('dl27-me', '');
-let passcode = lsGet('dl27-passcode', '');
-let authed = false;
-let gatePick = me || '';
-let filt = lsGet('dl27-filter', 'all');
-if (filt === 'new' || filt === 'o') filt = 'all';
-let placeSort = lsGet('dl27-sort', 'rec');
-let searchQ = '';
-let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
-let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
-let wxData = null;
-let rainPlanMode = false;
-let ready = false;
-let toastTimer = 0;
+  // ---------- state ----------
+  let S = { avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {} };
+  let me = lsGet('dl27-me', '');
+  let passcode = lsGet('dl27-passcode', '');
+  let authed = false;
+  let gatePick = me || '';
+  let filt = lsGet('dl27-filter', 'all');
+  if (filt === 'new' || filt === 'o') filt = 'all';
+  let placeSort = lsGet('dl27-sort', 'rec');
+  let searchQ = '';
+  let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
+  let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
+  let wxData = null;
+  let rainPlanMode = false;
+  let ready = false;
+  let toastTimer = 0;
 
-// ---------- theo dõi tương tác & độ trễ API (ms) ----------
-const API_META = {
-  auth:     {label: 'Auth API', sub: '/api/auth'},
-  supabase: {label: 'Supabase DB', sub: 'public.kv · Realtime'},
-  osrm:     {label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách'},
-  weather:  {label: 'Weather API', sub: 'Open-Meteo Đà Lạt'},
-  resolve:  {label: 'Maps Resolver', sub: '/api/resolve'}
-};
-const apiStats = {};
+  // ---------- theo dõi tương tác & độ trễ API (ms) ----------
+  const API_META = {
+    auth: { label: 'Auth API', sub: '/api/auth' },
+    supabase: { label: 'Supabase DB', sub: 'public.kv · Realtime' },
+    osrm: { label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách' },
+    weather: { label: 'Weather API', sub: 'Open-Meteo Đà Lạt' },
+    resolve: { label: 'Maps Resolver', sub: '/api/resolve' }
+  };
+  const apiStats = {};
 
-function msClass(ms, ok) {
-  if (ok === false) return 'err';
-  if (ms == null) return '';
-  return ms <= 250 ? 'fast' : ms <= 700 ? 'mid' : 'slow';
-}
-function recordApi(service, op, ms, ok = true, cached = false) {
-  const val = Math.max(0, Math.round(Number(ms) || 0));
-  apiStats[service] = {op: String(op || ''), ms: val, ok: !!ok, cached: !!cached, at: Date.now()};
-  const pill = $('api-ms');
-  if (pill) {
-    pill.textContent = cached ? '0 ms' : `${val} ms`;
-    pill.className = 'api-ms ' + msClass(val, ok);
-    const label = API_META[service]?.label || service;
-    pill.title = `${label}: ${cached ? '0 ms (cache)' : val + ' ms'}${op ? ' · ' + op : ''}`;
-    pill.classList.remove('tick');
-    void pill.offsetWidth;
-    pill.classList.add('tick');
+  function msClass(ms, ok) {
+    if (ok === false) return 'err';
+    if (ms == null) return '';
+    return ms <= 250 ? 'fast' : ms <= 700 ? 'mid' : 'slow';
   }
-  renderApiPop();
-}
-function renderApiPop() {
-  const el = $('api-list');
-  if (!el) return;
-  const entries = Object.entries(API_META);
-  let measured = 0, sumMs = 0, lastAt = 0;
-  const rowsHtml = entries.map(([key, meta]) => {
-    const st = apiStats[key];
-    const cls = st ? msClass(st.ms, st.ok) : '';
-    const msTxt = !st ? 'Chưa gọi' : st.cached ? '0 ms · cache' : `${st.ms} ms`;
-    const opTxt = st?.op ? ` · ${esc(st.op)}` : '';
-    const pct = !st ? 0 : st.cached ? 6 : Math.min(100, Math.max(8, Math.round(st.ms / 8)));
-    if (st) {
-      measured++;
-      if (!st.cached) sumMs += st.ms;
-      if (st.at > lastAt) lastAt = st.at;
+  function recordApi(service, op, ms, ok = true, cached = false) {
+    const val = Math.max(0, Math.round(Number(ms) || 0));
+    apiStats[service] = { op: String(op || ''), ms: val, ok: !!ok, cached: !!cached, at: Date.now() };
+    const pill = $('api-ms');
+    if (pill) {
+      pill.textContent = cached ? '0 ms' : `${val} ms`;
+      pill.className = 'api-ms ' + msClass(val, ok);
+      const label = API_META[service]?.label || service;
+      pill.title = `${label}: ${cached ? '0 ms (cache)' : val + ' ms'}${op ? ' · ' + op : ''}`;
+      pill.classList.remove('tick');
+      void pill.offsetWidth;
+      pill.classList.add('tick');
     }
-    return `<div class="api-row">
+    renderApiPop();
+  }
+  function renderApiPop() {
+    const el = $('api-list');
+    if (!el) return;
+    const entries = Object.entries(API_META);
+    let measured = 0, sumMs = 0, lastAt = 0;
+    const rowsHtml = entries.map(([key, meta]) => {
+      const st = apiStats[key];
+      const cls = st ? msClass(st.ms, st.ok) : '';
+      const msTxt = !st ? 'Chưa gọi' : st.cached ? '0 ms · cache' : `${st.ms} ms`;
+      const opTxt = st?.op ? ` · ${esc(st.op)}` : '';
+      const pct = !st ? 0 : st.cached ? 6 : Math.min(100, Math.max(8, Math.round(st.ms / 8)));
+      if (st) {
+        measured++;
+        if (!st.cached) sumMs += st.ms;
+        if (st.at > lastAt) lastAt = st.at;
+      }
+      return `<div class="api-row">
       <div class="api-row-top">
         <div class="api-info">
           <span class="api-name"><i class="api-dot ${cls}"></i>${esc(meta.label)}</span>
@@ -131,161 +131,161 @@ function renderApiPop() {
       </div>
       <div class="api-bar" aria-hidden="true"><i class="${cls}" style="width:${pct}%"></i></div>
     </div>`;
-  }).join('');
-  const liveCount = entries.filter(([k]) => apiStats[k] && !apiStats[k].cached).length;
-  const avgTxt = liveCount ? `TB ${Math.round(sumMs / liveCount)} ms` : 'Chế độ cache/local';
-  const timeTxt = lastAt ? new Date(lastAt).toLocaleTimeString('vi-VN', {hour12: false}) : '—';
-  el.innerHTML = rowsHtml + `<div class="api-pop-foot">
+    }).join('');
+    const liveCount = entries.filter(([k]) => apiStats[k] && !apiStats[k].cached).length;
+    const avgTxt = liveCount ? `TB ${Math.round(sumMs / liveCount)} ms` : 'Chế độ cache/local';
+    const timeTxt = lastAt ? new Date(lastAt).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
+    el.innerHTML = rowsHtml + `<div class="api-pop-foot">
     <span>Đã đo <b>${measured}/${entries.length}</b> · ${avgTxt} · ${timeTxt}</span>
     <span class="kbd-hint"><kbd>Esc</kbd> đóng</span>
   </div>`;
-}
-async function pingAllApis() {
-  const btn = $('api-ping-all');
-  const ref = $('sync-refresh');
-  if (btn) { btn.disabled = true; btn.textContent = 'Đang ping…'; }
-  if (ref) ref.classList.add('spinning');
-  const tAll = performance.now();
-  await Promise.all([
-    (async () => {
-      const t0 = performance.now();
-      try {
-        const r = await fetch('/api/auth');
-        const dt = performance.now() - t0;
-        const j = await r.json().catch(() => ({}));
-        recordApi('auth', j.ms ? `GET (srv ${j.ms}ms)` : 'GET', dt, r.ok);
-      } catch { recordApi('auth', 'local', 0, true, true); }
-    })(),
-    (async () => {
-      if (Store.mode === 'cloud') await Store.refresh();
-      else recordApi('supabase', 'offline local', 0, true, true);
-    })(),
-    (async () => {
-      const t0 = performance.now();
-      try {
-        const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
-        recordApi('weather', 'ping', performance.now() - t0, r.ok);
-      } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
-    })()
-  ]);
-  if (ref) ref.classList.remove('spinning');
-  if (btn) { btn.disabled = false; btn.textContent = 'Ping tất cả'; }
-  toast(`Đã đo độ trễ API (${Math.round(performance.now() - tAll)} ms)`, 'ok');
-}
-window.addEventListener('dl:api', ev => {
-  const d = ev.detail || {};
-  if (d.service) recordApi(d.service, d.op, d.ms, d.ok, d.cached);
-});
-
-const ICO_CLOUD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>';
-const ICO_RAIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>';
-
-const cfgMain = () => S.cfg.main || {};
-const cfgStart = () => S.cfg.start?.v !== undefined ? S.cfg.start.v : cfgMain().start;
-const cfgStay = () => S.cfg.stay?.v !== undefined ? S.cfg.stay.v : cfgMain().stay;
-const members = () => (Array.isArray(cfgMain().members) && cfgMain().members.length ? cfgMain().members : D.members);
-const mname = id => members().find(m => m.id === id)?.name || id;
-
-function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.hidden = !msg; }
-let toastUndoFn = null;
-function toast(msg, type, opts) {
-  const el = $('toast'); if (!el) return;
-  const hasUndo = typeof opts?.undo === 'function';
-  toastUndoFn = hasUndo ? opts.undo : null;
-  if (hasUndo) {
-    el.innerHTML = `<span class="toast-msg">${esc(msg)}</span><button type="button" class="toast-undo" id="toast-undo-btn">${esc(opts.undoLabel || 'Hoàn tác')}</button>`;
-  } else {
-    el.textContent = msg;
   }
-  el.className = 'toast' + (type ? ' ' + type : '') + (hasUndo ? ' has-undo' : '');
-  el.hidden = false;
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; toastUndoFn = null; }, hasUndo ? (opts.ms || 5200) : 2600);
-}
-const put = (col, id, data) => Store.put(col + ':' + id, data);
-const del = (col, id) => Store.del(col + ':' + id);
-
-// ---------- theme ----------
-function applyTheme(t) {
-  const root = document.documentElement;
-  if (t === 'light' || t === 'dark') root.dataset.theme = t;
-  else delete root.dataset.theme;
-  const isDark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
-  const btn = $('theme-toggle');
-  if (btn) {
-    $('theme-icon').innerHTML = isDark ? ICO_SUN : ICO_MOON;
-    $('theme-label').textContent = isDark ? 'Sáng' : 'Tối';
-    btn.setAttribute('aria-label', isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối');
+  async function pingAllApis() {
+    const btn = $('api-ping-all');
+    const ref = $('sync-refresh');
+    if (btn) { btn.disabled = true; btn.textContent = 'Đang ping…'; }
+    if (ref) ref.classList.add('spinning');
+    const tAll = performance.now();
+    await Promise.all([
+      (async () => {
+        const t0 = performance.now();
+        try {
+          const r = await fetch('/api/auth');
+          const dt = performance.now() - t0;
+          const j = await r.json().catch(() => ({}));
+          recordApi('auth', j.ms ? `GET (srv ${j.ms}ms)` : 'GET', dt, r.ok);
+        } catch { recordApi('auth', 'local', 0, true, true); }
+      })(),
+      (async () => {
+        if (Store.mode === 'cloud') await Store.refresh();
+        else recordApi('supabase', 'offline local', 0, true, true);
+      })(),
+      (async () => {
+        const t0 = performance.now();
+        try {
+          const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
+          recordApi('weather', 'ping', performance.now() - t0, r.ok);
+        } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
+      })()
+    ]);
+    if (ref) ref.classList.remove('spinning');
+    if (btn) { btn.disabled = false; btn.textContent = 'Ping tất cả'; }
+    toast(`Đã đo độ trễ API (${Math.round(performance.now() - tAll)} ms)`, 'ok');
   }
-}
-let theme = lsGet('dl27-theme', '');
-applyTheme(theme);
-
-// ---------- places ----------
-function allPlaces() {
-  const custom = Object.entries(S.places).filter(([, p]) => p && typeof p.lat === 'number').map(([id, p]) => ({
-    id: 'u-' + id, name: String(p.name || ''), cat: CATS[p.cat] ? p.cat : 'cafe', zone: 'tt', lat: p.lat, lng: p.lng, approx: false,
-    open: 'Kiểm tra Maps', p: [Number(p.price) || 0, Number(p.price) || 0], new: null, trust: 1, note: String(p.note || ''), link: p.link,
-    by: p.by, custom: true, w: p.cat === 'may' ? 'dawn' : {an: 'lunch', nhau: 'night'}[p.cat] || 'day'
-  }));
-  return D.places.concat(custom).map(p => {
-    const o = S.pos[p.id]; return o && typeof o.lat === 'number' ? {...p, lat: o.lat, lng: o.lng, approx: false} : p;
+  window.addEventListener('dl:api', ev => {
+    const d = ev.detail || {};
+    if (d.service) recordApi(d.service, d.op, d.ms, d.ok, d.cached);
   });
-}
-const pmap = () => Object.fromEntries(allPlaces().map(p => [p.id, p]));
-const avgP = p => (p.p[0] + p.p[1]) / 2;
-function votesFor(pid) {
-  const up = [], down = [];
-  for (const [mid, d] of Object.entries(S.votes)) { const v = d?.v?.[pid]; if (v === 1) up.push(mid); else if (v === -1) down.push(mid); }
-  return {up, down, net: up.length - down.length};
-}
-function placeSearchBlob(p) {
-  if (!p) return '';
-  const menuTxt = Array.isArray(p.menu) ? p.menu.map(m => `${m.n} ${m.p}`).join(' ') : '';
-  const ticketTxt = Array.isArray(p.tickets) ? p.tickets.map(t => `${t.n} ${t.p}`).join(' ') : '';
-  return [
-    p.name, p.addr, p.gmaps, D.zones[p.zone], CATS[p.cat], p.note, p.view,
-    menuTxt, ticketTxt,
-    p.nightView ? 'view toi dem den vang' : '',
-    p.rain ? 'trong nha tranh mua' : ''
-  ].filter(Boolean).join(' ');
-}
-function closePlaceModal() {
-  const m = $('place-modal');
-  if (!m || m.hidden) return false;
-  m.hidden = true;
-  document.body.classList.remove('modal-open');
-  return true;
-}
-function openPlaceModal(pid) {
-  const p = pmap()[pid];
-  const modal = $('place-modal'), box = $('pm-content');
-  if (!p || !modal || !box) return;
-  const gal = Array.isArray(p.gallery) && p.gallery.length ? p.gallery.filter(okUrl) : [];
-  const hero = gal[0] || placeImg(p);
-  const inPlan = new Map();
-  DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, {dk: d, num: i + 1})));
-  const planHit = inPlan.get(p.id);
-  const priceLabel = p.p?.[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
-  const addrTxt = p.addr || p.gmaps || D.zones[p.zone] || 'Đà Lạt, Lâm Đồng';
-  const isFood = p.cat === 'an' || p.cat === 'nhau';
-  const isCafe = p.cat === 'cafe';
-  const isPlay = p.cat === 'may' || p.cat === 'checkin';
 
-  const galHtml = gal.length > 1
-    ? `<div class="pm-gallery">${gal.map((u, idx) => `<button type="button" class="pm-gbtn${idx === 0 ? ' on' : ''}" data-pmimg="${esc(u)}" aria-label="Xem ảnh ${idx + 1}"><img src="${esc(u)}" alt="${esc(p.name)} ${idx + 1}" loading="lazy"></button>`).join('')}</div>`
-    : '';
+  const ICO_CLOUD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>';
+  const ICO_RAIN = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 13v8M8 13v8M12 15v8M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"/></svg>';
 
-  let detailHtml = '';
-  if (isFood) {
-    const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
-    detailHtml = `<div class="pm-section" id="pm-menu">
+  const cfgMain = () => S.cfg.main || {};
+  const cfgStart = () => S.cfg.start?.v !== undefined ? S.cfg.start.v : cfgMain().start;
+  const cfgStay = () => S.cfg.stay?.v !== undefined ? S.cfg.stay.v : cfgMain().stay;
+  const members = () => (Array.isArray(cfgMain().members) && cfgMain().members.length ? cfgMain().members : D.members);
+  const mname = id => members().find(m => m.id === id)?.name || id;
+
+  function banner(msg) { const b = $('banner'); b.textContent = msg || ''; b.hidden = !msg; }
+  let toastUndoFn = null;
+  function toast(msg, type, opts) {
+    const el = $('toast'); if (!el) return;
+    const hasUndo = typeof opts?.undo === 'function';
+    toastUndoFn = hasUndo ? opts.undo : null;
+    if (hasUndo) {
+      el.innerHTML = `<span class="toast-msg">${esc(msg)}</span><button type="button" class="toast-undo" id="toast-undo-btn">${esc(opts.undoLabel || 'Hoàn tác')}</button>`;
+    } else {
+      el.textContent = msg;
+    }
+    el.className = 'toast' + (type ? ' ' + type : '') + (hasUndo ? ' has-undo' : '');
+    el.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.hidden = true; toastUndoFn = null; }, hasUndo ? (opts.ms || 5200) : 2600);
+  }
+  const put = (col, id, data) => Store.put(col + ':' + id, data);
+  const del = (col, id) => Store.del(col + ':' + id);
+
+  // ---------- theme ----------
+  function applyTheme(t) {
+    const root = document.documentElement;
+    if (t === 'light' || t === 'dark') root.dataset.theme = t;
+    else delete root.dataset.theme;
+    const isDark = t === 'dark' || (!t && matchMedia('(prefers-color-scheme: dark)').matches);
+    const btn = $('theme-toggle');
+    if (btn) {
+      $('theme-icon').innerHTML = isDark ? ICO_SUN : ICO_MOON;
+      $('theme-label').textContent = isDark ? 'Sáng' : 'Tối';
+      btn.setAttribute('aria-label', isDark ? 'Chuyển giao diện sáng' : 'Chuyển giao diện tối');
+    }
+  }
+  let theme = lsGet('dl27-theme', '');
+  applyTheme(theme);
+
+  // ---------- places ----------
+  function allPlaces() {
+    const custom = Object.entries(S.places).filter(([, p]) => p && typeof p.lat === 'number').map(([id, p]) => ({
+      id: 'u-' + id, name: String(p.name || ''), cat: CATS[p.cat] ? p.cat : 'cafe', zone: 'tt', lat: p.lat, lng: p.lng, approx: false,
+      open: 'Kiểm tra Maps', p: [Number(p.price) || 0, Number(p.price) || 0], new: null, trust: 1, note: String(p.note || ''), link: p.link,
+      by: p.by, custom: true, w: p.cat === 'may' ? 'dawn' : { an: 'lunch', nhau: 'night' }[p.cat] || 'day'
+    }));
+    return D.places.concat(custom).map(p => {
+      const o = S.pos[p.id]; return o && typeof o.lat === 'number' ? { ...p, lat: o.lat, lng: o.lng, approx: false } : p;
+    });
+  }
+  const pmap = () => Object.fromEntries(allPlaces().map(p => [p.id, p]));
+  const avgP = p => (p.p[0] + p.p[1]) / 2;
+  function votesFor(pid) {
+    const up = [], down = [];
+    for (const [mid, d] of Object.entries(S.votes)) { const v = d?.v?.[pid]; if (v === 1) up.push(mid); else if (v === -1) down.push(mid); }
+    return { up, down, net: up.length - down.length };
+  }
+  function placeSearchBlob(p) {
+    if (!p) return '';
+    const menuTxt = Array.isArray(p.menu) ? p.menu.map(m => `${m.n} ${m.p}`).join(' ') : '';
+    const ticketTxt = Array.isArray(p.tickets) ? p.tickets.map(t => `${t.n} ${t.p}`).join(' ') : '';
+    return [
+      p.name, p.addr, p.gmaps, D.zones[p.zone], CATS[p.cat], p.note, p.view,
+      menuTxt, ticketTxt,
+      p.nightView ? 'view toi dem den vang' : '',
+      p.rain ? 'trong nha tranh mua' : ''
+    ].filter(Boolean).join(' ');
+  }
+  function closePlaceModal() {
+    const m = $('place-modal');
+    if (!m || m.hidden) return false;
+    m.hidden = true;
+    document.body.classList.remove('modal-open');
+    return true;
+  }
+  function openPlaceModal(pid) {
+    const p = pmap()[pid];
+    const modal = $('place-modal'), box = $('pm-content');
+    if (!p || !modal || !box) return;
+    const gal = Array.isArray(p.gallery) && p.gallery.length ? p.gallery.filter(okUrl) : [];
+    const hero = gal[0] || placeImg(p);
+    const inPlan = new Map();
+    DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, { dk: d, num: i + 1 })));
+    const planHit = inPlan.get(p.id);
+    const priceLabel = p.p?.[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
+    const addrTxt = p.addr || p.gmaps || D.zones[p.zone] || 'Đà Lạt, Lâm Đồng';
+    const isFood = p.cat === 'an' || p.cat === 'nhau';
+    const isCafe = p.cat === 'cafe';
+    const isPlay = p.cat === 'may' || p.cat === 'checkin';
+
+    const galHtml = gal.length > 1
+      ? `<div class="pm-gallery">${gal.map((u, idx) => `<button type="button" class="pm-gbtn${idx === 0 ? ' on' : ''}" data-pmimg="${esc(u)}" data-pmidx="${idx + 1}" data-pmtot="${gal.length}" aria-label="Xem ảnh ${idx + 1}"><img src="${esc(u)}" alt="${esc(p.name)} ${idx + 1}" loading="lazy"></button>`).join('')}</div>`
+      : '';
+
+    let detailHtml = '';
+    if (isFood) {
+      const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+      detailHtml = `<div class="pm-section" id="pm-menu">
       <h4 class="pm-sec-h">Menu &amp; Giá tham khảo</h4>
       <div class="pm-list">${items || '<span class="note">Chưa có danh sách món.</span>'}</div>
     </div>`;
-  } else if (isCafe) {
-    const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
-    detailHtml = `${p.view ? `<div class="pm-section pm-view-box" id="pm-view">
+    } else if (isCafe) {
+      const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+      detailHtml = `${p.view ? `<div class="pm-section pm-view-box" id="pm-view">
       <h4 class="pm-sec-h">View &amp; Không gian</h4>
       <p class="pm-note">${esc(p.view)}</p>
     </div>` : ''}
@@ -293,20 +293,21 @@ function openPlaceModal(pid) {
       <h4 class="pm-sec-h">Giá nước &amp; Menu tham khảo</h4>
       <div class="pm-list">${items || '<span class="note">Đang cập nhật menu.</span>'}</div>
     </div>`;
-  } else if (isPlay) {
-    const items = (p.tickets || []).map(t => `<div class="pm-item"><span class="pm-item-n">${esc(t.n)}</span><span class="pm-price">${esc(t.p)}</span></div>`).join('');
-    detailHtml = `<div class="pm-section" id="pm-tickets">
+    } else if (isPlay) {
+      const items = (p.tickets || []).map(t => `<div class="pm-item"><span class="pm-item-n">${esc(t.n)}</span><span class="pm-price">${esc(t.p)}</span></div>`).join('');
+      detailHtml = `<div class="pm-section" id="pm-tickets">
       <h4 class="pm-sec-h">Giá vé &amp; Chi phí tham khảo</h4>
       <div class="pm-list">${items || '<span class="note">Miễn phí hoặc xem tại quầy.</span>'}</div>
     </div>`;
-  }
+    }
 
-  const footAction = planHit
-    ? `<div class="pm-qadd"><button type="button" class="pri sm" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}">Xem Ngày ${planHit.num} ↗</button></div>`
-    : `<div class="pm-qadd">${DAYS.map((d, i) => `<button type="button" class="sm" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>`;
+    const footAction = planHit
+      ? `<div class="pm-qadd"><button type="button" class="pri sm" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}">Xem Ngày ${planHit.num} ↗</button></div>`
+      : `<div class="pm-qadd">${DAYS.map((d, i) => `<button type="button" class="sm" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>`;
 
-  box.innerHTML = `<div class="pm-hero">
+    box.innerHTML = `<div class="pm-hero">
       <img class="pm-hero-img" id="pm-hero-img" src="${esc(hero)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=window.__dlImgFb">
+      ${gal.length > 1 ? `<span class="pm-gcount" id="pm-gcount">1 / ${gal.length} ảnh</span>` : ''}
       <button type="button" class="pm-close" data-pmclose="1" aria-label="Đóng">×</button>
     </div>
     ${galHtml}
@@ -343,132 +344,132 @@ function openPlaceModal(pid) {
       </div>
     </div>`;
 
-  modal.hidden = false;
-  document.body.classList.add('modal-open');
-}
-
-function homePoint() {
-  const h = S.cfg?.home;
-  if (h && typeof h.lat === 'number' && typeof h.lng === 'number') {
-    return {id: 'home', name: String(h.name || 'Chỗ ở của nhóm'), lat: h.lat, lng: h.lng, temp: false};
+    modal.hidden = false;
+    document.body.classList.add('modal-open');
   }
-  return {id: 'home', name: 'Chỗ ở của nhóm (chờ vị trí)', lat: D.center.lat, lng: D.center.lng, temp: true};
-}
 
-// ---------- ngày đi (chốt cứng: tối 11/1 đi, sáng 12 tới, 14 tối về) ----------
-const TRIP_DATES = ['2027-01-12', '2027-01-13', '2027-01-14'];
-const dayDate = i => TRIP_DATES[i] || '';
-
-// ---------- kế hoạch từng ngày ----------
-const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) ? p : D.plan[dk]; };
-const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd1') ? 'day' : s.w;
-const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
-const dayCache = {};
-const routeBuilt = {};
-let dayToken = 0;
-
-async function computeDay(dk) {
-  const pl = planOf(dk), H = homePoint(), P = pmap();
-  const sig = sigOf(dk, H);
-  if (dayCache[dk]?.sig === sig) return dayCache[dk].res;
-  const stops = pl.stops.map(s => P[s.id] ? {...P[s.id], w: effW(s, dk), key: s.id, at: s.at, stay: s.stay} : null).filter(Boolean);
-  // Start và End đều là Phòng / Chỗ ở để tạo vòng khép kín
-  const startPt = H;
-  const pts = [startPt, ...stops, H];
-  const M = await R.matrix(pts);
-  const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1, pts);
-  const seq = [startPt, ...best.order.map(i => stops[i]), H];
-  const legs = await Promise.all(seq.slice(0, -1).map((a, i) => R.leg(a, seq[i + 1])));
-  const res = {pl, stops, M, best, seq, legs, startPt, H, est: M.est || legs.some(l => l.est)};
-  dayCache[dk] = {sig, res};
-  return res;
-}
-
-// ---------- bản đồ & Video Player đồng bộ Timeline ----------
-let map = null, layer = null, progressLine = null, runner = null, meMarker = null;
-let simRaf = 0, simPlaying = false, simSpeed = 1, simV = 0, simLastTs = 0, lastPlayKey = '';
-let playTrack = null;
-let hlIdx = -1, curRes = null, mapMarkers = [];
-
-let dalatBounds = null;
-function ensureMap() {
-  if (map || !window.L) return;
-  dalatBounds = L.latLngBounds([11.78, 108.25], [12.08, 108.66]);
-  map = L.map('map', {
-    zoomControl: false,
-    minZoom: 11,
-    maxZoom: 18,
-    maxBounds: dalatBounds,
-    maxBoundsViscosity: 1.0
-  }).setView([D.center.lat, D.center.lng], 13);
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    bounds: dalatBounds,
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(map);
-  layer = L.layerGroup().addTo(map);
-  L.control.zoom({position: 'topright'}).addTo(map);
-  const FitCtrl = L.Control.extend({
-    options: {position: 'topright'},
-    onAdd() {
-      const box = L.DomUtil.create('div', 'leaflet-bar leaflet-control map-fit-ctrl');
-      const btn = L.DomUtil.create('button', 'map-fit-btn', box);
-      btn.type = 'button';
-      btn.id = 'map-fit-btn';
-      btn.title = 'Xem toàn tuyến';
-      btn.setAttribute('aria-label', 'Xem toàn tuyến');
-      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
-      L.DomEvent.disableClickPropagation(box);
-      L.DomEvent.on(btn, 'click', ev => {
-        L.DomEvent.preventDefault(ev);
-        refitMapView(true);
-      });
-      return box;
+  function homePoint() {
+    const h = S.cfg?.home;
+    if (h && typeof h.lat === 'number' && typeof h.lng === 'number') {
+      return { id: 'home', name: String(h.name || 'Chỗ ở của nhóm'), lat: h.lat, lng: h.lng, temp: false };
     }
+    return { id: 'home', name: 'Chỗ ở của nhóm (chờ vị trí)', lat: D.center.lat, lng: D.center.lng, temp: true };
+  }
+
+  // ---------- ngày đi (chốt cứng: tối 11/1 đi, sáng 12 tới, 14 tối về) ----------
+  const TRIP_DATES = ['2027-01-12', '2027-01-13', '2027-01-14'];
+  const dayDate = i => TRIP_DATES[i] || '';
+
+  // ---------- kế hoạch từng ngày ----------
+  const planOf = dk => { const p = S.plan[dk]; return p && Array.isArray(p.stops) ? p : D.plan[dk]; };
+  const effW = (s, dk) => (s.w === 'dawn' && dk !== 'd1') ? 'day' : s.w;
+  const sigOf = (dk, H) => JSON.stringify([planOf(dk), H.lat, H.lng, allPlaces().filter(p => planOf(dk).stops.some(s => s.id === p.id)).map(p => [p.id, p.lat, p.lng])]);
+  const dayCache = {};
+  const routeBuilt = {};
+  let dayToken = 0;
+
+  async function computeDay(dk) {
+    const pl = planOf(dk), H = homePoint(), P = pmap();
+    const sig = sigOf(dk, H);
+    if (dayCache[dk]?.sig === sig) return dayCache[dk].res;
+    const stops = pl.stops.map(s => P[s.id] ? { ...P[s.id], w: effW(s, dk), key: s.id, at: s.at, stay: s.stay } : null).filter(Boolean);
+    // Start và End đều là Phòng / Chỗ ở để tạo vòng khép kín
+    const startPt = H;
+    const pts = [startPt, ...stops, H];
+    const M = await R.matrix(pts);
+    const best = R.solve(stops, M, pl.startT ?? 360, pl.startT == null, pts.length - 1, pts);
+    const seq = [startPt, ...best.order.map(i => stops[i]), H];
+    const legs = await Promise.all(seq.slice(0, -1).map((a, i) => R.leg(a, seq[i + 1])));
+    const res = { pl, stops, M, best, seq, legs, startPt, H, est: M.est || legs.some(l => l.est) };
+    dayCache[dk] = { sig, res };
+    return res;
+  }
+
+  // ---------- bản đồ & Video Player đồng bộ Timeline ----------
+  let map = null, layer = null, progressLine = null, runner = null, meMarker = null;
+  let simRaf = 0, simPlaying = false, simSpeed = 1, simV = 0, simLastTs = 0, lastPlayKey = '';
+  let playTrack = null;
+  let hlIdx = -1, curRes = null, mapMarkers = [];
+
+  let dalatBounds = null;
+  function ensureMap() {
+    if (map || !window.L) return;
+    dalatBounds = L.latLngBounds([11.78, 108.25], [12.08, 108.66]);
+    map = L.map('map', {
+      zoomControl: false,
+      minZoom: 11,
+      maxZoom: 18,
+      maxBounds: dalatBounds,
+      maxBoundsViscosity: 1.0
+    }).setView([D.center.lat, D.center.lng], 13);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19,
+      bounds: dalatBounds,
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+    layer = L.layerGroup().addTo(map);
+    L.control.zoom({ position: 'topright' }).addTo(map);
+    const FitCtrl = L.Control.extend({
+      options: { position: 'topright' },
+      onAdd() {
+        const box = L.DomUtil.create('div', 'leaflet-bar leaflet-control map-fit-ctrl');
+        const btn = L.DomUtil.create('button', 'map-fit-btn', box);
+        btn.type = 'button';
+        btn.id = 'map-fit-btn';
+        btn.title = 'Xem toàn tuyến';
+        btn.setAttribute('aria-label', 'Xem toàn tuyến');
+        btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+        L.DomEvent.disableClickPropagation(box);
+        L.DomEvent.on(btn, 'click', ev => {
+          L.DomEvent.preventDefault(ev);
+          refitMapView(true);
+        });
+        return box;
+      }
+    });
+    map.addControl(new FitCtrl());
+    map.on('zoomend moveend', syncMapLabelDensity);
+  }
+  function syncMapLabelDensity() {
+    if (!map || !mapMarkers.length) return;
+    const zoom = map.getZoom();
+    const mapEl = $('map');
+    if (mapEl) mapEl.classList.toggle('map-dense', zoom <= 13);
+    const items = mapMarkers.map((m, mi) => {
+      const el = m.getElement();
+      const wrap = el?.querySelector('.pinwrap');
+      if (!wrap) return null;
+      const isActive = !!wrap.querySelector('.pin-dot.active');
+      const isHome = mi === 0 || !!wrap.querySelector('.pin-dot.h');
+      const pt = map.latLngToContainerPoint(m.getLatLng());
+      const prio = isActive ? 3 : isHome ? 2 : 1;
+      return { mi, wrap, pt, prio, isActive, isHome };
+    }).filter(Boolean);
+    items.sort((a, b) => b.prio - a.prio || a.mi - b.mi);
+    const placed = [];
+    for (const it of items) {
+      const collide = !it.isActive && placed.some(p => Math.abs(p.x - it.pt.x) < 118 && Math.abs(p.y - it.pt.y) < 38);
+      it.wrap.classList.toggle('lbl-hidden', collide);
+      if (!collide) placed.push(it.pt);
+    }
+  }
+  const shortLabel = name => {
+    const s = String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
+    return s.length > 18 ? s.slice(0, 17) + '…' : s;
+  };
+  const pin = (txt, cls, label) => L.divIcon({
+    className: '',
+    html: `<div class="pinwrap"><div class="pin-dot ${cls || ''}">${txt}</div>${label ? `<span class="pin-lbl">${esc(shortLabel(label))}</span>` : ''}</div>`,
+    iconSize: [128, 56],
+    iconAnchor: [64, 17]
   });
-  map.addControl(new FitCtrl());
-  map.on('zoomend moveend', syncMapLabelDensity);
-}
-function syncMapLabelDensity() {
-  if (!map || !mapMarkers.length) return;
-  const zoom = map.getZoom();
-  const mapEl = $('map');
-  if (mapEl) mapEl.classList.toggle('map-dense', zoom <= 13);
-  const items = mapMarkers.map((m, mi) => {
-    const el = m.getElement();
-    const wrap = el?.querySelector('.pinwrap');
-    if (!wrap) return null;
-    const isActive = !!wrap.querySelector('.pin-dot.active');
-    const isHome = mi === 0 || !!wrap.querySelector('.pin-dot.h');
-    const pt = map.latLngToContainerPoint(m.getLatLng());
-    const prio = isActive ? 3 : isHome ? 2 : 1;
-    return {mi, wrap, pt, prio, isActive, isHome};
-  }).filter(Boolean);
-  items.sort((a, b) => b.prio - a.prio || a.mi - b.mi);
-  const placed = [];
-  for (const it of items) {
-    const collide = !it.isActive && placed.some(p => Math.abs(p.x - it.pt.x) < 118 && Math.abs(p.y - it.pt.y) < 38);
-    it.wrap.classList.toggle('lbl-hidden', collide);
-    if (!collide) placed.push(it.pt);
-  }
-}
-const shortLabel = name => {
-  const s = String(name || '').replace(/\s*\([^)]*\)/g, '').trim();
-  return s.length > 18 ? s.slice(0, 17) + '…' : s;
-};
-const pin = (txt, cls, label) => L.divIcon({
-  className: '',
-  html: `<div class="pinwrap"><div class="pin-dot ${cls || ''}">${txt}</div>${label ? `<span class="pin-lbl">${esc(shortLabel(label))}</span>` : ''}</div>`,
-  iconSize: [128, 56],
-  iconAnchor: [64, 17]
-});
-function popupHtml(p, opts = {}) {
-  if (opts.isHome) {
-    return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Tạm tính từ trung tâm · chờ gửi vị trí home' : 'Điểm xuất phát & về phòng'}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
-  }
-  const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
-  const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
-  return `<div class="map-pop">
+  function popupHtml(p, opts = {}) {
+    if (opts.isHome) {
+      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Tạm tính từ trung tâm · chờ gửi vị trí home' : 'Điểm xuất phát & về phòng'}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
+    }
+    const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
+    const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
+    return `<div class="map-pop">
     <div class="map-pop-top">${imgTag(p, 'pop-thumb', 44)}<div><h5>${esc(p.name)}</h5><div class="mp-meta">${timeTxt}${priceTxt} · Mở: ${esc(p.open || 'Xem Maps')}${p.approx ? ' · gần đúng' : ''}</div></div></div>
     <div class="map-pop-acts">
       <button type="button" data-detail="${esc(p.id)}">Chi tiết</button>
@@ -477,560 +478,590 @@ function popupHtml(p, opts = {}) {
       <button type="button" class="del" data-maprm="${esc(opts.dk)}|${opts.pi}">Bỏ</button>
     </div>
   </div>`;
-}
-function updateSimStep(idx) {
-  const el = $('sim-step');
-  if (!el) return;
-  const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
-  if (idx >= 0 && total > 0 && idx < total) {
-    el.textContent = `${idx + 1}/${total}`;
-    el.hidden = false;
-  } else {
-    el.textContent = '';
-    el.hidden = true;
   }
-}
-function onMarkerSelect(stopIdx) {
-  hlIdx = stopIdx;
-  updateSimStep(stopIdx);
-  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
-  mapMarkers.forEach((m, mi) => {
-    const isHomePin = mi === 0;
-    const pe = m.getElement()?.querySelector('.pin-dot');
-    if (pe) pe.classList.toggle('active', mi === stopIdx + 1);
-    m.setZIndexOffset(mi === stopIdx + 1 ? 950 : isHomePin ? 500 : 100);
-  });
-  syncMapLabelDensity();
-  const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
-  if (card) card.scrollIntoView({block: 'nearest', behavior: 'smooth'});
-  if (curRes && playTrack) {
-    const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === stopIdx);
-    if (seg) {
-      stopSim(false);
-      applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: false, panIfOutside: false});
-    }
-  }
-}
-
-// Tách thời lượng hiển thị video (giây ở 1x) khỏi phút đồng hồ để chạy chậm, mượt và dễ nhìn
-function buildPlayTrack(res) {
-  const segs = [];
-  const tStart = res.best.startT;
-  let vCursor = 0;
-  res.legs.forEach((l, i) => {
-    const sc = res.best.sched[i];
-    const fromPt = res.seq[i];
-    const toPt = res.seq[i + 1];
-    const arr = sc ? sc.arr : res.best.end;
-    const tm = sc ? sc.travel : res.best.back;
-    const prevDep = i === 0 ? tStart : res.best.sched[i - 1].dep;
-    const moveStart = Math.max(prevDep, arr - tm);
-
-    if (moveStart > prevDep) {
-      const vDur = 0.8;
-      segs.push({
-        t0: prevDep, t1: moveStart, v0: vCursor, v1: vCursor + vDur, kind: 'stay',
-        legIdx: -1, stopIdx: i - 1,
-        coords: [[fromPt.lat, fromPt.lng]],
-        label: i === 0 ? `Chuẩn bị tại ${fromPt.name}` : `Nghỉ tại ${fromPt.name}`
-      });
-      vCursor += vDur;
-    }
-    const coords = (l.coords && l.coords.length) ? l.coords : [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]];
-    const distKm = (l.dist || 0) / 1000;
-    const moveDur = Math.max(2.8, Math.min(5.5, 2.5 + distKm * 0.45));
-    segs.push({
-      t0: moveStart, t1: arr, v0: vCursor, v1: vCursor + moveDur, kind: 'move',
-      legIdx: i, stopIdx: -1,
-      coords,
-      label: `Đang chạy tới ${toPt.name}`
-    });
-    vCursor += moveDur;
-
-    if (sc && sc.dep > sc.arr) {
-      const stayDur = 1.4;
-      segs.push({
-        t0: sc.arr, t1: sc.dep, v0: vCursor, v1: vCursor + stayDur, kind: 'stay',
-        legIdx: -1, stopIdx: i,
-        coords: [[toPt.lat, toPt.lng]],
-        label: `Đang ở ${toPt.name}`
-      });
-      vCursor += stayDur;
-    }
-  });
-  const tEnd = segs.length ? segs[segs.length - 1].t1 : tStart;
-  return {tStart, tEnd, totalV: Math.max(0.1, vCursor), segs};
-}
-
-function setPlayBtn(playing) {
-  const b = $('b-sim');
-  if (!b) return;
-  b.innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
-  b.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát lộ trình');
-}
-
-function clearPlayLayers() {
-  if (progressLine) { progressLine.remove(); progressLine = null; }
-  if (runner) { runner.remove(); runner = null; }
-}
-
-function stopSim(resetUI) {
-  cancelAnimationFrame(simRaf);
-  simRaf = 0;
-  simPlaying = false;
-  simLastTs = 0;
-  setPlayBtn(false);
-  if (resetUI) {
-    clearPlayLayers();
-    lastPlayKey = '';
-    document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
-    if (playTrack) {
-      simV = 0;
-      if ($('sim-scrub')) $('sim-scrub').value = '0';
-      if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
-      if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
-    }
-  }
-}
-
-function applyPlayAtV(v, opts = {}) {
-  if (!playTrack || !map) return;
-  const {scrollTimeline = false, openTip = false, panIfOutside = false} = opts;
-  simV = Math.max(0, Math.min(playTrack.totalV, v));
-  const frac = simV / playTrack.totalV;
-  if ($('sim-scrub')) $('sim-scrub').value = String(Math.round(frac * 1000));
-
-  let activeSeg = playTrack.segs[0];
-  let lat = activeSeg.coords[0][0], lng = activeSeg.coords[0][1];
-  let clockMin = activeSeg.t0;
-  const trail = [];
-
-  for (const seg of playTrack.segs) {
-    if (simV >= seg.v1) {
-      seg.coords.forEach(c => trail.push(c));
-      activeSeg = seg;
-      lat = seg.coords[seg.coords.length - 1][0];
-      lng = seg.coords[seg.coords.length - 1][1];
-      clockMin = seg.t1;
-      continue;
-    }
-    activeSeg = seg;
-    const spanV = Math.max(0.001, seg.v1 - seg.v0);
-    const u = Math.max(0, Math.min(1, (simV - seg.v0) / spanV));
-    clockMin = seg.t0 + u * (seg.t1 - seg.t0);
-    if (seg.kind === 'move' && seg.coords.length > 1) {
-      const fIdx = u * (seg.coords.length - 1);
-      const idx = Math.floor(fIdx);
-      const sub = fIdx - idx;
-      for (let j = 0; j <= idx; j++) trail.push(seg.coords[j]);
-      const a = seg.coords[idx];
-      const b = seg.coords[Math.min(seg.coords.length - 1, idx + 1)];
-      lat = a[0] + (b[0] - a[0]) * sub;
-      lng = a[1] + (b[1] - a[1]) * sub;
-      trail.push([lat, lng]);
+  function updateSimStep(idx) {
+    const el = $('sim-step');
+    if (!el) return;
+    const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
+    if (idx >= 0 && total > 0 && idx < total) {
+      el.textContent = `${idx + 1}/${total}`;
+      el.hidden = false;
     } else {
-      lat = seg.coords[0][0];
-      lng = seg.coords[0][1];
-      trail.push([lat, lng]);
-    }
-    break;
-  }
-
-  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(clockMin);
-
-  if (!progressLine) {
-    progressLine = L.polyline(trail, {color: '#d95f18', weight: 5, opacity: 0.95, lineJoin: 'round'}).addTo(layer);
-  } else {
-    progressLine.setLatLngs(trail);
-  }
-  if (!runner) {
-    runner = L.marker([lat, lng], {
-      icon: L.divIcon({className: '', html: '<div class="runner"></div>', iconSize: [18, 18], iconAnchor: [9, 9]}),
-      zIndexOffset: 1100
-    }).addTo(layer);
-  } else {
-    runner.setLatLng([lat, lng]);
-  }
-
-  if ($('sim-now') && activeSeg) $('sim-now').textContent = activeSeg.label;
-
-  const playKey = activeSeg ? (activeSeg.kind === 'move' ? `leg:${activeSeg.legIdx}` : `stop:${activeSeg.stopIdx}`) : '';
-  if (playKey !== lastPlayKey) {
-    lastPlayKey = playKey;
-    document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
-
-    if (activeSeg?.kind === 'move') {
-      const el = document.querySelector(`.leg[data-leg="${activeSeg.legIdx}"]`);
-      if (el) {
-        el.classList.add('playing');
-        if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
-      }
-      mapMarkers.forEach((m, mi) => {
-        const isHomePin = mi === 0;
-        const pe = m.getElement()?.querySelector('.pin-dot');
-        if (pe) pe.classList.remove('active');
-        m.setZIndexOffset(isHomePin ? 500 : 100);
-      });
-      syncMapLabelDensity();
-    } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
-      updateSimStep(activeSeg.stopIdx);
-      const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
-      if (el) {
-        el.classList.add('playing');
-        if (scrollTimeline) el.scrollIntoView({block: 'nearest', behavior: 'smooth'});
-      }
-      mapMarkers.forEach((m, mi) => {
-        const isHomePin = mi === 0;
-        const isTarget = mi === activeSeg.stopIdx + 1;
-        const pe = m.getElement()?.querySelector('.pin-dot');
-        if (pe) pe.classList.toggle('active', isTarget);
-        m.setZIndexOffset(isTarget ? 950 : isHomePin ? 500 : 100);
-        if (isTarget && openTip) m.openPopup();
-      });
-      syncMapLabelDensity();
+      el.textContent = '';
+      el.hidden = true;
     }
   }
-
-  if (panIfOutside && !map.getBounds().pad(-0.18).contains([lat, lng])) {
-    map.panTo([lat, lng], {animate: true, duration: 0.4});
-  }
-}
-
-function playLoop(ts) {
-  if (!simPlaying || !playTrack) return;
-  if (!simLastTs) simLastTs = ts;
-  const dtSec = Math.min(0.1, (ts - simLastTs) / 1000);
-  simLastTs = ts;
-  const nextV = simV + dtSec * simSpeed;
-  if (nextV >= playTrack.totalV) {
-    applyPlayAtV(playTrack.totalV, {scrollTimeline: true, openTip: false, panIfOutside: true});
-    stopSim(false);
-    if ($('sim-now')) $('sim-now').textContent = 'Đã kết thúc lộ trình trong ngày';
-    return;
-  }
-  applyPlayAtV(nextV, {scrollTimeline: true, openTip: true, panIfOutside: true});
-  simRaf = requestAnimationFrame(playLoop);
-}
-
-function syncMapButtons() {
-  const pl = planOf(curDay);
-  const cnt = pl.stops.length;
-  const built = isRouteBuilt(curDay);
-  const open = !$('mapcol')?.classList.contains('collapsed');
-
-  const lbl = $('map-toggle-lbl');
-  if (lbl) lbl.textContent = open ? 'Ẩn bản đồ' : (cnt ? `Xem bản đồ (${cnt} điểm)` : 'Xem bản đồ');
-  const tgl = $('b-toggle-map');
-  if (tgl) {
-    tgl.classList.toggle('open', open);
-    tgl.setAttribute('aria-expanded', String(open));
-  }
-
-  const buildBtn = $('b-build-route');
-  const buildLbl = $('build-route-lbl');
-  if (buildBtn && !buildBtn.disabled) {
-    (buildLbl || buildBtn).textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
-    buildBtn.classList.toggle('pri', !built);
-    buildBtn.classList.toggle('swap-trigger', built);
-  }
-  const buildMob = $('b-build-route-mob');
-  const buildMobLbl = $('build-route-mob-lbl');
-  if (buildMob && !buildMob.disabled) {
-    (buildMobLbl || buildMob).textContent = built ? 'Tính lại đường' : 'Tạo đường đi';
-    buildMob.classList.toggle('pri', !built);
-    buildMob.classList.toggle('swap-trigger', built);
-  }
-}
-
-const MAP_FIT_OPTS = {paddingTopLeft: [34, 34], paddingBottomRight: [56, 30]};
-
-let mapResizeTimer = 0;
-window.addEventListener('resize', () => {
-  if (!map || !$('lo-trinh')?.classList.contains('on') || $('mapcol')?.classList.contains('collapsed')) return;
-  clearTimeout(mapResizeTimer);
-  mapResizeTimer = setTimeout(() => refitMapView(false), 120);
-}, {passive: true});
-
-function refitMapView(force = false) {
-  const mapEl = $('map');
-  if (!map || !mapEl || mapEl.offsetWidth < 40 || mapEl.offsetHeight < 40) return;
-  map.invalidateSize();
-  if (simPlaying && !force) return;
-  if (curRes && curRes.legs?.length) {
-    const pts = [];
-    curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
-    if (pts.length) map.fitBounds(pts, MAP_FIT_OPTS);
-  } else if (mapMarkers.length) {
-    const pts = mapMarkers.map(m => m.getLatLng());
-    if (pts.length) map.fitBounds(pts, {...MAP_FIT_OPTS, maxZoom: 15});
-  }
-  requestAnimationFrame(syncMapLabelDensity);
-}
-function stepStop(delta) {
-  const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
-  if (!total) { toast('Chưa có địa điểm trong ngày này.', ''); return; }
-  const next = hlIdx < 0 ? (delta > 0 ? 0 : total - 1) : (hlIdx + delta + total) % total;
-  seekToStop(next);
-}
-
-function setMapOpen(open, opts = {}) {
-  const col = $('mapcol');
-  if (!col) return;
-  col.classList.toggle('collapsed', !open);
-  syncMapButtons();
-  if (open) {
-    if (opts.scroll && window.innerWidth <= 960) {
-      col.scrollIntoView({behavior: 'smooth', block: 'start'});
-    }
-    setTimeout(refitMapView, 80);
-    setTimeout(() => { if (map) map.invalidateSize(); }, 300);
-  }
-}
-
-async function togglePlay() {
-  if (!playTrack || !map) {
-    if (!isRouteBuilt(curDay)) {
-      await buildRouteNow();
-      if (!playTrack || !map) return;
-    } else return;
-  }
-  if (simPlaying) {
-    stopSim(false);
-    return;
-  }
-  if ($('mapcol')?.classList.contains('collapsed')) {
-    setMapOpen(true);
-  }
-  if (simV >= playTrack.totalV - 0.05) {
-    simV = 0;
-    lastPlayKey = '';
-  }
-  simPlaying = true;
-  simLastTs = 0;
-  setPlayBtn(true);
-  applyPlayAtV(simV, {scrollTimeline: true, openTip: true, panIfOutside: true});
-  simRaf = requestAnimationFrame(playLoop);
-}
-
-const isRouteBuilt = dk => !!routeBuilt[dk];
-
-function sessionOfWindow(w, atMin) {
-  if (typeof atMin === 'number' && atMin >= 0) return sessionOf(atMin);
-  if (w === 'dawn' || w === 'early' || w === 'breakfast') return 'morn';
-  if (w === 'dinner' || w === 'night') return 'eve';
-  return 'aft';
-}
-
-function drawPinsOnly(dk) {
-  ensureMap(); if (!map) return;
-  layer.clearLayers();
-  progressLine = null;
-  runner = null;
-  playTrack = null;
-  stopSim(false);
-  mapMarkers = [];
-  const H = homePoint(), P = pmap(), pl = planOf(dk);
-  const raw = pl.stops.map((s, pi) => P[s.id] ? {s, p: P[s.id], pi} : null).filter(Boolean);
-  const bounds = [];
-
-  const hm = L.marker([H.lat, H.lng], {
-    icon: pin('H', 'h', H.temp ? 'Phòng' : H.name),
-    zIndexOffset: 500
-  });
-  hm.bindPopup(popupHtml(H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
-  hm.addTo(layer);
-  mapMarkers.push(hm);
-  bounds.push([H.lat, H.lng]);
-
-  raw.forEach(({s, p, pi}, idx) => {
-    const sk = sessionOfWindow(s.w, s.at);
-    const m = L.marker([p.lat, p.lng], {
-      icon: pin(String(idx + 1), `${sk} ${p.approx ? 'ap' : ''}`, p.name),
-      zIndexOffset: idx === hlIdx ? 900 : 100
-    });
-    m.bindPopup(popupHtml(p, {dk, pi}), {offset: [0, -14], maxWidth: 250});
-    m.on('click', () => onMarkerSelect(idx));
-    m.addTo(layer);
-    mapMarkers.push(m);
-    bounds.push([p.lat, p.lng]);
-  });
-
-  if (bounds.length) map.fitBounds(bounds, {...MAP_FIT_OPTS, maxZoom: 15});
-  requestAnimationFrame(syncMapLabelDensity);
-  updateSimStep(hlIdx);
-  if ($('sim-scrub')) $('sim-scrub').value = '0';
-  if ($('sim-clock')) $('sim-clock').textContent = `${raw.length} điểm`;
-  if ($('sim-now')) $('sim-now').textContent = raw.length
-    ? 'Bấm vào ghim để xem/sửa — hoặc bấm Tạo đường đi hợp lí'
-    : 'Chưa có địa điểm — bấm + để thêm';
-}
-
-async function buildRouteNow() {
-  const pairs = [
-    [$('b-build-route'), $('build-route-lbl')],
-    [$('b-build-route-mob'), $('build-route-mob-lbl')]
-  ].filter(([b]) => b);
-  pairs.forEach(([b, l]) => { b.disabled = true; (l || b).textContent = 'Đang tính…'; });
-  routeBuilt[curDay] = true;
-  delete dayCache[curDay];
-  if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true, {scroll: true});
-  else if (window.innerWidth <= 960) $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
-  await renderDay();
-  pairs.forEach(([b]) => { b.disabled = false; });
-  syncMapButtons();
-  toast('Đã tạo đường đi hợp lí', 'ok');
-}
-
-function drawMap(res) {
-  ensureMap(); if (!map) return;
-  layer.clearLayers();
-  progressLine = null;
-  runner = null;
-  stopSim(false);
-  mapMarkers = [];
-  const b = [];
-  res.legs.forEach(l => {
-    L.polyline(l.coords, {color: '#24543e', weight: 4, opacity: 0.42}).addTo(layer);
-    l.coords.forEach(c => b.push(c));
-  });
-  res.seq.forEach((p, i) => {
-    const last = i === res.seq.length - 1, first = i === 0;
-    // Điểm cuối trùng Phòng (H) với điểm đầu: bỏ vẽ marker đúp để tránh chồng 2 nhãn Home
-    if (last && res.seq.length > 1) return;
-    const isHl = (i - 1) === hlIdx && !first;
-    const sc = !first ? res.best.sched[i - 1] : null;
-    const sk = sc ? sessionOf(sc.arr) : '';
-    const pi = !first ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
-    const lbl = first ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
-    const cls = first ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
-    const m = L.marker([p.lat, p.lng], {
-      icon: pin(first ? 'H' : String(i), cls, lbl),
-      zIndexOffset: isHl ? 950 : first ? 500 : 100
-    });
-    if (first) {
-      m.bindPopup(popupHtml(res.H, {isHome: true}), {offset: [0, -14], maxWidth: 250});
-    } else {
-      m.bindPopup(popupHtml(p, {dk: curDay, pi, arr: sc?.arr}), {offset: [0, -14], maxWidth: 250});
-      m.on('click', () => onMarkerSelect(i - 1));
-    }
-    m.addTo(layer);
-    mapMarkers.push(m);
-  });
-  if (b.length) map.fitBounds(b, MAP_FIT_OPTS);
-  requestAnimationFrame(syncMapLabelDensity);
-  updateSimStep(hlIdx);
-  playTrack = buildPlayTrack(res);
-  simV = 0;
-  lastPlayKey = '';
-  if ($('sim-scrub')) $('sim-scrub').value = '0';
-  if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
-  if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
-}
-
-function focusStopOnMap(idx) {
-  hlIdx = idx;
-  updateSimStep(idx);
-  document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
-  if (!curRes || !playTrack) {
-    const m = mapMarkers[idx + 1];
-    mapMarkers.forEach((mk, mi) => {
-      const pe = mk.getElement()?.querySelector('.pin-dot');
-      if (pe) pe.classList.toggle('active', mi === idx + 1);
-      mk.setZIndexOffset(mi === idx + 1 ? 950 : mi === 0 ? 500 : 100);
+  function onMarkerSelect(stopIdx) {
+    hlIdx = stopIdx;
+    updateSimStep(stopIdx);
+    document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === stopIdx));
+    mapMarkers.forEach((m, mi) => {
+      const isHomePin = mi === 0;
+      const pe = m.getElement()?.querySelector('.pin-dot');
+      if (pe) pe.classList.toggle('active', mi === stopIdx + 1);
+      m.setZIndexOffset(mi === stopIdx + 1 ? 950 : isHomePin ? 500 : 100);
     });
     syncMapLabelDensity();
-    if (map && m) {
-      map.invalidateSize();
-      map.panTo(m.getLatLng(), {animate: true, duration: 0.4});
-      m.openPopup();
+    const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
+    if (card) card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    if (curRes && playTrack) {
+      const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === stopIdx);
+      if (seg) {
+        stopSim(false);
+        applyPlayAtV(seg.v0, { scrollTimeline: false, openTip: false, panIfOutside: false });
+      }
     }
-    return;
   }
-  const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === idx);
-  if (!seg) return;
-  stopSim(false);
-  applyPlayAtV(seg.v0, {scrollTimeline: false, openTip: true, panIfOutside: false});
-  const p = curRes.seq[idx + 1];
-  if (map && p) {
-    map.invalidateSize();
-    map.panTo([p.lat, p.lng], {animate: true, duration: 0.4});
-  }
-}
 
-function seekToStop(idx) {
-  const wasCollapsed = $('mapcol')?.classList.contains('collapsed');
-  if (wasCollapsed) {
-    setMapOpen(true, {scroll: true});
-    setTimeout(() => focusStopOnMap(idx), 180);
-    return;
-  }
-  if (window.innerWidth <= 960) {
-    $('mapcol')?.scrollIntoView({behavior: 'smooth', block: 'start'});
-  }
-  focusStopOnMap(idx);
-}
+  // Tách thời lượng hiển thị video (giây ở 1x) khỏi phút đồng hồ để chạy chậm, mượt và dễ nhìn
+  function buildPlayTrack(res) {
+    const segs = [];
+    const tStart = res.best.startT;
+    let vCursor = 0;
+    res.legs.forEach((l, i) => {
+      const sc = res.best.sched[i];
+      const fromPt = res.seq[i];
+      const toPt = res.seq[i + 1];
+      const arr = sc ? sc.arr : res.best.end;
+      const tm = sc ? sc.travel : res.best.back;
+      const prevDep = i === 0 ? tStart : res.best.sched[i - 1].dep;
+      const moveStart = Math.max(prevDep, arr - tm);
 
-function locateMe() {
-  if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị.', 'err'); return; }
-  navigator.geolocation.getCurrentPosition(pos => {
-    ensureMap(); const ll = [pos.coords.latitude, pos.coords.longitude];
-    if (dalatBounds && !dalatBounds.contains(ll)) {
-      toast('Bạn đang ở ngoài khu vực Đà Lạt – Lâm Đồng', '');
+      if (moveStart > prevDep) {
+        const vDur = 0.8;
+        segs.push({
+          t0: prevDep, t1: moveStart, v0: vCursor, v1: vCursor + vDur, kind: 'stay',
+          legIdx: -1, stopIdx: i - 1,
+          coords: [[fromPt.lat, fromPt.lng]],
+          label: i === 0 ? `Chuẩn bị tại ${fromPt.name}` : `Nghỉ tại ${fromPt.name}`
+        });
+        vCursor += vDur;
+      }
+      const coords = (l.coords && l.coords.length) ? l.coords : [[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]];
+      const distKm = (l.dist || 0) / 1000;
+      const moveDur = Math.max(2.8, Math.min(5.5, 2.5 + distKm * 0.45));
+      segs.push({
+        t0: moveStart, t1: arr, v0: vCursor, v1: vCursor + moveDur, kind: 'move',
+        legIdx: i, stopIdx: -1,
+        coords,
+        label: `Đang chạy tới ${toPt.name}`
+      });
+      vCursor += moveDur;
+
+      if (sc && sc.dep > sc.arr) {
+        const stayDur = 1.4;
+        segs.push({
+          t0: sc.arr, t1: sc.dep, v0: vCursor, v1: vCursor + stayDur, kind: 'stay',
+          legIdx: -1, stopIdx: i,
+          coords: [[toPt.lat, toPt.lng]],
+          label: `Đang ở ${toPt.name}`
+        });
+        vCursor += stayDur;
+      }
+    });
+    const tEnd = segs.length ? segs[segs.length - 1].t1 : tStart;
+    return { tStart, tEnd, totalV: Math.max(0.1, vCursor), segs };
+  }
+
+  function setPlayBtn(playing) {
+    const b = $('b-sim');
+    if (!b) return;
+    b.innerHTML = playing ? ICO_PAUSE : ICO_PLAY;
+    b.setAttribute('aria-label', playing ? 'Tạm dừng' : 'Phát lộ trình');
+  }
+
+  function clearPlayLayers() {
+    if (progressLine) { progressLine.remove(); progressLine = null; }
+    if (runner) { runner.remove(); runner = null; }
+  }
+
+  function stopSim(resetUI) {
+    cancelAnimationFrame(simRaf);
+    simRaf = 0;
+    simPlaying = false;
+    simLastTs = 0;
+    setPlayBtn(false);
+    if (resetUI) {
+      clearPlayLayers();
+      lastPlayKey = '';
+      document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
+      if (playTrack) {
+        simV = 0;
+        if ($('sim-scrub')) $('sim-scrub').value = '0';
+        if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
+        if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
+      }
+    }
+  }
+
+  function applyPlayAtV(v, opts = {}) {
+    if (!playTrack || !map) return;
+    const { scrollTimeline = false, openTip = false, panIfOutside = false } = opts;
+    simV = Math.max(0, Math.min(playTrack.totalV, v));
+    const frac = simV / playTrack.totalV;
+    if ($('sim-scrub')) $('sim-scrub').value = String(Math.round(frac * 1000));
+
+    let activeSeg = playTrack.segs[0];
+    let lat = activeSeg.coords[0][0], lng = activeSeg.coords[0][1];
+    let clockMin = activeSeg.t0;
+    const trail = [];
+
+    for (const seg of playTrack.segs) {
+      if (simV >= seg.v1) {
+        seg.coords.forEach(c => trail.push(c));
+        activeSeg = seg;
+        lat = seg.coords[seg.coords.length - 1][0];
+        lng = seg.coords[seg.coords.length - 1][1];
+        clockMin = seg.t1;
+        continue;
+      }
+      activeSeg = seg;
+      const spanV = Math.max(0.001, seg.v1 - seg.v0);
+      const u = Math.max(0, Math.min(1, (simV - seg.v0) / spanV));
+      clockMin = seg.t0 + u * (seg.t1 - seg.t0);
+      if (seg.kind === 'move' && seg.coords.length > 1) {
+        const fIdx = u * (seg.coords.length - 1);
+        const idx = Math.floor(fIdx);
+        const sub = fIdx - idx;
+        for (let j = 0; j <= idx; j++) trail.push(seg.coords[j]);
+        const a = seg.coords[idx];
+        const b = seg.coords[Math.min(seg.coords.length - 1, idx + 1)];
+        lat = a[0] + (b[0] - a[0]) * sub;
+        lng = a[1] + (b[1] - a[1]) * sub;
+        trail.push([lat, lng]);
+      } else {
+        lat = seg.coords[0][0];
+        lng = seg.coords[0][1];
+        trail.push([lat, lng]);
+      }
+      break;
+    }
+
+    if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(clockMin);
+
+    if (!progressLine) {
+      progressLine = L.polyline(trail, { color: '#d95f18', weight: 5, opacity: 0.95, lineJoin: 'round' }).addTo(layer);
+    } else {
+      progressLine.setLatLngs(trail);
+    }
+    if (!runner) {
+      runner = L.marker([lat, lng], {
+        icon: L.divIcon({ className: '', html: '<div class="runner"></div>', iconSize: [18, 18], iconAnchor: [9, 9] }),
+        zIndexOffset: 1100
+      }).addTo(layer);
+    } else {
+      runner.setLatLng([lat, lng]);
+    }
+
+    if ($('sim-now') && activeSeg) $('sim-now').textContent = activeSeg.label;
+
+    const playKey = activeSeg ? (activeSeg.kind === 'move' ? `leg:${activeSeg.legIdx}` : `stop:${activeSeg.stopIdx}`) : '';
+    if (playKey !== lastPlayKey) {
+      lastPlayKey = playKey;
+      document.querySelectorAll('.stop.playing, .leg.playing').forEach(el => el.classList.remove('playing'));
+
+      if (activeSeg?.kind === 'move') {
+        const el = document.querySelector(`.leg[data-leg="${activeSeg.legIdx}"]`);
+        if (el) {
+          el.classList.add('playing');
+          if (scrollTimeline) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        mapMarkers.forEach((m, mi) => {
+          const isHomePin = mi === 0;
+          const pe = m.getElement()?.querySelector('.pin-dot');
+          if (pe) pe.classList.remove('active');
+          m.setZIndexOffset(isHomePin ? 500 : 100);
+        });
+        syncMapLabelDensity();
+      } else if (activeSeg?.kind === 'stay' && activeSeg.stopIdx >= 0) {
+        updateSimStep(activeSeg.stopIdx);
+        const el = document.querySelector(`.stop[data-hl="${activeSeg.stopIdx}"]`);
+        if (el) {
+          el.classList.add('playing');
+          if (scrollTimeline) el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }
+        mapMarkers.forEach((m, mi) => {
+          const isHomePin = mi === 0;
+          const isTarget = mi === activeSeg.stopIdx + 1;
+          const pe = m.getElement()?.querySelector('.pin-dot');
+          if (pe) pe.classList.toggle('active', isTarget);
+          m.setZIndexOffset(isTarget ? 950 : isHomePin ? 500 : 100);
+          if (isTarget && openTip) m.openPopup();
+        });
+        syncMapLabelDensity();
+      }
+    }
+
+    if (panIfOutside && !map.getBounds().pad(-0.18).contains([lat, lng])) {
+      map.panTo([lat, lng], { animate: true, duration: 0.4 });
+    }
+  }
+
+  function playLoop(ts) {
+    if (!simPlaying || !playTrack) return;
+    if (!simLastTs) simLastTs = ts;
+    const dtSec = Math.min(0.1, (ts - simLastTs) / 1000);
+    simLastTs = ts;
+    const nextV = simV + dtSec * simSpeed;
+    if (nextV >= playTrack.totalV) {
+      applyPlayAtV(playTrack.totalV, { scrollTimeline: true, openTip: false, panIfOutside: true });
+      stopSim(false);
+      if ($('sim-now')) $('sim-now').textContent = 'Đã kết thúc lộ trình trong ngày';
       return;
     }
-    if (meMarker) meMarker.remove();
-    meMarker = L.marker(ll, {icon: L.divIcon({className: '', html: '<div class="meDot"></div>', iconSize: [14, 14], iconAnchor: [7, 7]})}).addTo(map);
-    map.setView(ll, 15); toast('Đã xác định vị trí của bạn', 'ok');
-  }, () => banner('Không lấy được vị trí. Cho phép trang này dùng định vị trong trình duyệt.'), {enableHighAccuracy: true, timeout: 10000});
-}
+    applyPlayAtV(nextV, { scrollTimeline: true, openTip: true, panIfOutside: true });
+    simRaf = requestAnimationFrame(playLoop);
+  }
 
-// ---------- thời tiết Đà Lạt (Open-Meteo) ----------
-function wmoText(code) {
-  if (code === 0) return 'Trời quang';
-  if (code <= 2) return 'Ít mây';
-  if (code === 3) return 'Nhiều mây';
-  if (code === 45 || code === 48) return 'Sương mù';
-  if (code >= 51 && code <= 57) return 'Mưa phùn';
-  if (code >= 61 && code <= 67) return 'Mưa';
-  if (code >= 80 && code <= 82) return 'Mưa rào';
-  if (code >= 95) return 'Dông';
-  return 'Có mây';
-}
-const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
-const isOutdoorPlace = p => !!p && !p.rain && (p.cat === 'may' || p.cat === 'checkin');
+  function syncMapButtons() {
+    const pl = planOf(curDay);
+    const cnt = pl.stops.length;
+    const built = isRouteBuilt(curDay);
+    const open = !$('mapcol')?.classList.contains('collapsed');
 
-async function loadWeather() {
-  const cached = lsGet('dl27-wx', null);
-  if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000 && cached.data) {
-    wxData = cached.data;
-    recordApi('weather', 'forecast', 0, true, true);
+    const lbl = $('map-toggle-lbl');
+    if (lbl) lbl.textContent = open ? 'Ẩn bản đồ' : (cnt ? `Xem bản đồ (${cnt} điểm)` : 'Xem bản đồ');
+    const tgl = $('b-toggle-map');
+    if (tgl) {
+      tgl.classList.toggle('open', open);
+      tgl.setAttribute('aria-expanded', String(open));
+    }
+
+    const buildBtn = $('b-build-route');
+    const buildLbl = $('build-route-lbl');
+    if (buildBtn && !buildBtn.disabled) {
+      (buildLbl || buildBtn).textContent = built ? 'Tính lại đường đi' : 'Tạo đường đi hợp lí';
+      buildBtn.classList.toggle('pri', !built);
+      buildBtn.classList.toggle('swap-trigger', built);
+    }
+    const buildMob = $('b-build-route-mob');
+    const buildMobLbl = $('build-route-mob-lbl');
+    if (buildMob && !buildMob.disabled) {
+      (buildMobLbl || buildMob).textContent = built ? 'Tính lại đường' : 'Tạo đường đi';
+      buildMob.classList.toggle('pri', !built);
+      buildMob.classList.toggle('swap-trigger', built);
+    }
+  }
+
+  const MAP_FIT_OPTS = { paddingTopLeft: [34, 34], paddingBottomRight: [56, 30] };
+
+  let mapResizeTimer = 0;
+  window.addEventListener('resize', () => {
+    if (!map || !$('lo-trinh')?.classList.contains('on') || $('mapcol')?.classList.contains('collapsed')) return;
+    clearTimeout(mapResizeTimer);
+    mapResizeTimer = setTimeout(() => refitMapView(false), 120);
+  }, { passive: true });
+
+  function refitMapView(force = false) {
+    const mapEl = $('map');
+    if (!map || !mapEl || mapEl.offsetWidth < 40 || mapEl.offsetHeight < 40) return;
+    map.invalidateSize();
+    if (simPlaying && !force) return;
+    if (curRes && curRes.legs?.length) {
+      const pts = [];
+      curRes.legs.forEach(l => l.coords.forEach(c => pts.push(c)));
+      if (pts.length) map.fitBounds(pts, MAP_FIT_OPTS);
+    } else if (mapMarkers.length) {
+      const pts = mapMarkers.map(m => m.getLatLng());
+      if (pts.length) map.fitBounds(pts, { ...MAP_FIT_OPTS, maxZoom: 15 });
+    }
+    requestAnimationFrame(syncMapLabelDensity);
+  }
+  function stepStop(delta) {
+    const total = curRes ? curRes.stops.length : planOf(curDay).stops.length;
+    if (!total) { toast('Chưa có địa điểm trong ngày này.', ''); return; }
+    const next = hlIdx < 0 ? (delta > 0 ? 0 : total - 1) : (hlIdx + delta + total) % total;
+    seekToStop(next);
+  }
+
+  function setMapOpen(open, opts = {}) {
+    const col = $('mapcol');
+    if (!col) return;
+    col.classList.toggle('collapsed', !open);
+    syncMapButtons();
+    if (open) {
+      if (opts.scroll && window.innerWidth <= 960) {
+        col.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+      setTimeout(refitMapView, 80);
+      setTimeout(() => { if (map) map.invalidateSize(); }, 300);
+    }
+  }
+
+  async function togglePlay() {
+    if (!playTrack || !map) {
+      if (!isRouteBuilt(curDay)) {
+        await buildRouteNow();
+        if (!playTrack || !map) return;
+      } else return;
+    }
+    if (simPlaying) {
+      stopSim(false);
+      return;
+    }
+    if ($('mapcol')?.classList.contains('collapsed')) {
+      setMapOpen(true);
+    }
+    if (simV >= playTrack.totalV - 0.05) {
+      simV = 0;
+      lastPlayKey = '';
+    }
+    simPlaying = true;
+    simLastTs = 0;
+    setPlayBtn(true);
+    applyPlayAtV(simV, { scrollTimeline: true, openTip: true, panIfOutside: true });
+    simRaf = requestAnimationFrame(playLoop);
+  }
+
+  const isRouteBuilt = dk => !!routeBuilt[dk];
+
+  function sessionOfWindow(w, atMin) {
+    if (typeof atMin === 'number' && atMin >= 0) return sessionOf(atMin);
+    if (w === 'dawn' || w === 'early' || w === 'breakfast') return 'morn';
+    if (w === 'dinner' || w === 'night') return 'eve';
+    return 'aft';
+  }
+
+  function orderedRawStops(dk) {
+    const H = homePoint(), P = pmap(), pl = planOf(dk);
+    const rawStops = pl.stops.map((s, pi) => P[s.id] ? { s, st: P[s.id], p: P[s.id], pi } : null).filter(Boolean);
+    const bySess = { morn: [], aft: [], eve: [] };
+    rawStops.forEach(item => bySess[sessionOfWindow(item.s.w, item.s.at)].push(item));
+    let chainAnchor = H, seqCounter = 0;
+    const flat = [];
+    for (const sk of ['morn', 'aft', 'eve']) {
+      let arr = bySess[sk];
+      if (sk === 'morn' && arr.length > 1) {
+        const dawnIdx = arr.findIndex(x => x.s.w === 'dawn' || x.s.w === 'early');
+        if (dawnIdx >= 0) {
+          const first = arr[dawnIdx];
+          const rest = arr.filter((_, i) => i !== dawnIdx);
+          arr = [first, ...R.chainByProximity(first.st, rest, x => x.st)];
+        } else {
+          arr = R.chainByProximity(chainAnchor, arr, x => x.st);
+        }
+      } else {
+        arr = R.chainByProximity(chainAnchor, arr, x => x.st);
+      }
+      bySess[sk] = arr.map(x => {
+        const item = { ...x, idx: seqCounter++, sk };
+        flat.push(item);
+        return item;
+      });
+      if (arr.length) chainAnchor = arr[arr.length - 1].st;
+    }
+    return { bySess, flat };
+  }
+
+  function drawPinsOnly(dk) {
+    ensureMap(); if (!map) return;
+    layer.clearLayers();
+    progressLine = null;
+    runner = null;
+    playTrack = null;
+    stopSim(false);
+    mapMarkers = [];
+    const H = homePoint();
+    const raw = orderedRawStops(dk).flat;
+    const bounds = [];
+
+    const hm = L.marker([H.lat, H.lng], {
+      icon: pin('H', 'h', H.temp ? 'Phòng' : H.name),
+      zIndexOffset: 500
+    });
+    hm.bindPopup(popupHtml(H, { isHome: true }), { offset: [0, -14], maxWidth: 250 });
+    hm.addTo(layer);
+    mapMarkers.push(hm);
+    bounds.push([H.lat, H.lng]);
+
+    raw.forEach(({ s, p, pi, sk }, idx) => {
+      const m = L.marker([p.lat, p.lng], {
+        icon: pin(String(idx + 1), `${sk} ${p.approx ? 'ap' : ''}`, p.name),
+        zIndexOffset: idx === hlIdx ? 900 : 100
+      });
+      m.bindPopup(popupHtml(p, { dk, pi }), { offset: [0, -14], maxWidth: 250 });
+      m.on('click', () => onMarkerSelect(idx));
+      m.addTo(layer);
+      mapMarkers.push(m);
+      bounds.push([p.lat, p.lng]);
+    });
+
+    if (bounds.length) map.fitBounds(bounds, { ...MAP_FIT_OPTS, maxZoom: 15 });
+    requestAnimationFrame(syncMapLabelDensity);
+    updateSimStep(hlIdx);
+    if ($('sim-scrub')) $('sim-scrub').value = '0';
+    if ($('sim-clock')) $('sim-clock').textContent = `${raw.length} điểm`;
+    if ($('sim-now')) $('sim-now').textContent = raw.length
+      ? 'Bấm vào ghim để xem/sửa — hoặc bấm Tạo đường đi hợp lí'
+      : 'Chưa có địa điểm — bấm + để thêm';
+  }
+
+  async function buildRouteNow() {
+    const pairs = [
+      [$('b-build-route'), $('build-route-lbl')],
+      [$('b-build-route-mob'), $('build-route-mob-lbl')]
+    ].filter(([b]) => b);
+    pairs.forEach(([b, l]) => { b.disabled = true; (l || b).textContent = 'Đang tính…'; });
+    routeBuilt[curDay] = true;
+    delete dayCache[curDay];
+    if ($('mapcol')?.classList.contains('collapsed')) setMapOpen(true, { scroll: true });
+    else if (window.innerWidth <= 960) $('mapcol')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    await renderDay();
+    pairs.forEach(([b]) => { b.disabled = false; });
+    syncMapButtons();
+    toast('Đã tạo đường đi hợp lí', 'ok');
+  }
+
+  function drawMap(res) {
+    ensureMap(); if (!map) return;
+    layer.clearLayers();
+    progressLine = null;
+    runner = null;
+    stopSim(false);
+    mapMarkers = [];
+    const b = [];
+    res.legs.forEach(l => {
+      L.polyline(l.coords, { color: '#24543e', weight: 4, opacity: 0.42 }).addTo(layer);
+      l.coords.forEach(c => b.push(c));
+    });
+    res.seq.forEach((p, i) => {
+      const last = i === res.seq.length - 1, first = i === 0;
+      // Điểm cuối trùng Phòng (H) với điểm đầu: bỏ vẽ marker đúp để tránh chồng 2 nhãn Home
+      if (last && res.seq.length > 1) return;
+      const isHl = (i - 1) === hlIdx && !first;
+      const sc = !first ? res.best.sched[i - 1] : null;
+      const sk = sc ? sessionOf(sc.arr) : '';
+      const pi = !first ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
+      const lbl = first ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
+      const cls = first ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
+      const m = L.marker([p.lat, p.lng], {
+        icon: pin(first ? 'H' : String(i), cls, lbl),
+        zIndexOffset: isHl ? 950 : first ? 500 : 100
+      });
+      if (first) {
+        m.bindPopup(popupHtml(res.H, { isHome: true }), { offset: [0, -14], maxWidth: 250 });
+      } else {
+        m.bindPopup(popupHtml(p, { dk: curDay, pi, arr: sc?.arr }), { offset: [0, -14], maxWidth: 250 });
+        m.on('click', () => onMarkerSelect(i - 1));
+      }
+      m.addTo(layer);
+      mapMarkers.push(m);
+    });
+    if (b.length) map.fitBounds(b, MAP_FIT_OPTS);
+    requestAnimationFrame(syncMapLabelDensity);
+    updateSimStep(hlIdx);
+    playTrack = buildPlayTrack(res);
+    simV = 0;
+    lastPlayKey = '';
+    if ($('sim-scrub')) $('sim-scrub').value = '0';
+    if ($('sim-clock')) $('sim-clock').textContent = R.fmtTime(playTrack.tStart);
+    if ($('sim-now')) $('sim-now').textContent = 'Bấm phát hoặc chọn điểm để xem đường đi';
+  }
+
+  function focusStopOnMap(idx) {
+    hlIdx = idx;
+    updateSimStep(idx);
+    document.querySelectorAll('.stop[data-hl]').forEach(el => el.classList.toggle('hl', +el.dataset.hl === idx));
+    if (!curRes || !playTrack) {
+      const m = mapMarkers[idx + 1];
+      mapMarkers.forEach((mk, mi) => {
+        const pe = mk.getElement()?.querySelector('.pin-dot');
+        if (pe) pe.classList.toggle('active', mi === idx + 1);
+        mk.setZIndexOffset(mi === idx + 1 ? 950 : mi === 0 ? 500 : 100);
+      });
+      syncMapLabelDensity();
+      if (map && m) {
+        map.invalidateSize();
+        map.panTo(m.getLatLng(), { animate: true, duration: 0.4 });
+        m.openPopup();
+      }
+      return;
+    }
+    const seg = playTrack.segs.find(sg => sg.kind === 'stay' && sg.stopIdx === idx);
+    if (!seg) return;
+    stopSim(false);
+    applyPlayAtV(seg.v0, { scrollTimeline: false, openTip: true, panIfOutside: false });
+    const p = curRes.seq[idx + 1];
+    if (map && p) {
+      map.invalidateSize();
+      map.panTo([p.lat, p.lng], { animate: true, duration: 0.4 });
+    }
+  }
+
+  function seekToStop(idx) {
+    const wasCollapsed = $('mapcol')?.classList.contains('collapsed');
+    if (wasCollapsed) {
+      setMapOpen(true, { scroll: true });
+      setTimeout(() => focusStopOnMap(idx), 180);
+      return;
+    }
+    if (window.innerWidth <= 960) {
+      $('mapcol')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    focusStopOnMap(idx);
+  }
+
+  function locateMe() {
+    if (!navigator.geolocation) { toast('Trình duyệt không hỗ trợ định vị.', 'err'); return; }
+    navigator.geolocation.getCurrentPosition(pos => {
+      ensureMap(); const ll = [pos.coords.latitude, pos.coords.longitude];
+      if (dalatBounds && !dalatBounds.contains(ll)) {
+        toast('Bạn đang ở ngoài khu vực Đà Lạt – Lâm Đồng', '');
+        return;
+      }
+      if (meMarker) meMarker.remove();
+      meMarker = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="meDot"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(map);
+      map.setView(ll, 15); toast('Đã xác định vị trí của bạn', 'ok');
+    }, () => banner('Không lấy được vị trí. Cho phép trang này dùng định vị trong trình duyệt.'), { enableHighAccuracy: true, timeout: 10000 });
+  }
+
+  // ---------- thời tiết Đà Lạt (Open-Meteo) ----------
+  function wmoText(code) {
+    if (code === 0) return 'Trời quang';
+    if (code <= 2) return 'Ít mây';
+    if (code === 3) return 'Nhiều mây';
+    if (code === 45 || code === 48) return 'Sương mù';
+    if (code >= 51 && code <= 57) return 'Mưa phùn';
+    if (code >= 61 && code <= 67) return 'Mưa';
+    if (code >= 80 && code <= 82) return 'Mưa rào';
+    if (code >= 95) return 'Dông';
+    return 'Có mây';
+  }
+  const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
+  const isOutdoorPlace = p => !!p && !p.rain && (p.cat === 'may' || p.cat === 'checkin');
+
+  async function loadWeather() {
+    const cached = lsGet('dl27-wx', null);
+    if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000 && cached.data) {
+      wxData = cached.data;
+      recordApi('weather', 'forecast', 0, true, true);
+      renderWeather();
+      return;
+    }
+    const t0 = performance.now();
+    try {
+      const url = 'https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4';
+      const r = await fetch(url);
+      if (!r.ok) throw new Error('wx');
+      const j = await r.json();
+      recordApi('weather', 'forecast', performance.now() - t0, true);
+      wxData = j;
+      lsSet('dl27-wx', { ts: Date.now(), data: j });
+    } catch {
+      recordApi('weather', 'offline', performance.now() - t0, false);
+      wxData = null;
+    }
     renderWeather();
-    return;
   }
-  const t0 = performance.now();
-  try {
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4';
-    const r = await fetch(url);
-    if (!r.ok) throw new Error('wx');
-    const j = await r.json();
-    recordApi('weather', 'forecast', performance.now() - t0, true);
-    wxData = j;
-    lsSet('dl27-wx', {ts: Date.now(), data: j});
-  } catch {
-    recordApi('weather', 'offline', performance.now() - t0, false);
-    wxData = null;
-  }
-  renderWeather();
-}
 
-function renderWeather() {
-  const el = $('weather-strip');
-  if (!el) return;
-  const P = pmap();
-  const dayIdx = DAYS.indexOf(curDay) + 1;
-  const outdoorCnt = planOf(curDay).stops.filter(s => isOutdoorPlace(P[s.id])).length;
-  const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span class="wx-rain-full">${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span><span class="wx-rain-short">${rainPlanMode ? 'Tắt mưa' : 'Mưa'}</span></button>`;
-  const rainBanner = (show) => show ? `<div class="wx-alert">
+  function renderWeather() {
+    const el = $('weather-strip');
+    if (!el) return;
+    const P = pmap();
+    const dayIdx = DAYS.indexOf(curDay) + 1;
+    const outdoorCnt = planOf(curDay).stops.filter(s => isOutdoorPlace(P[s.id])).length;
+    const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span class="wx-rain-full">${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span><span class="wx-rain-short">${rainPlanMode ? 'Tắt mưa' : 'Mưa'}</span></button>`;
+    const rainBanner = (show) => show ? `<div class="wx-alert">
       <span>${outdoorCnt ? `Ngày ${dayIdx} có <b>${outdoorCnt} điểm ngoài trời</b> — cân nhắc bấm <b>Đổi ⇄</b> hoặc <b>Thay thế</b> sang quán trong nhà.` : `Ngày ${dayIdx} không có điểm ngoài trời, đi mưa vẫn rất ổn.`}</span>
       <div class="wx-alert-acts">
         <button type="button" class="sm" data-gorain="1">Lọc quán tránh mưa</button>
@@ -1038,27 +1069,27 @@ function renderWeather() {
       </div>
     </div>` : '';
 
-  if (!wxData || !wxData.current || !wxData.daily) {
-    el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
-    el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
-    return;
-  }
-  const cur = wxData.current;
-  const daily = wxData.daily;
-  const popNow = Number(cur.precipitation_probability ?? daily.precipitation_probability_max?.[0] ?? 0);
-  const rainRisk = isRainCode(cur.weather_code) || popNow >= 50 || (daily.precipitation_probability_max?.[0] || 0) >= 60;
+    if (!wxData || !wxData.current || !wxData.daily) {
+      el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
+      el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
+      return;
+    }
+    const cur = wxData.current;
+    const daily = wxData.daily;
+    const popNow = Number(cur.precipitation_probability ?? daily.precipitation_probability_max?.[0] ?? 0);
+    const rainRisk = isRainCode(cur.weather_code) || popNow >= 50 || (daily.precipitation_probability_max?.[0] || 0) >= 60;
 
-  const chips = (daily.time || []).slice(1, 4).map((dt, i) => {
-    const idx = i + 1;
-    const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
-    const maxT = Math.round(daily.temperature_2m_max?.[idx] ?? 0);
-    const pop = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
-    const label = dlabel(dt).slice(3);
-    return `<span class="wx-chip">${esc(label)}: ${minT}–${maxT}°C · mưa ${pop}%</span>`;
-  }).join('');
+    const chips = (daily.time || []).slice(1, 4).map((dt, i) => {
+      const idx = i + 1;
+      const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
+      const maxT = Math.round(daily.temperature_2m_max?.[idx] ?? 0);
+      const pop = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
+      const label = dlabel(dt).slice(3);
+      return `<span class="wx-chip">${esc(label)}: ${minT}–${maxT}°C · mưa ${pop}%</span>`;
+    }).join('');
 
-  el.className = 'wx-strip' + ((rainRisk || rainPlanMode) ? ' warn' : '');
-  el.innerHTML = `
+    el.className = 'wx-strip' + ((rainRisk || rainPlanMode) ? ' warn' : '');
+    el.innerHTML = `
     <div class="wx-now">
       <span class="wx-ico">${(rainRisk || rainPlanMode) ? ICO_RAIN : ICO_CLOUD}</span>
       <span class="wx-temp">${Math.round(cur.temperature_2m)}°C</span>
@@ -1068,620 +1099,760 @@ function renderWeather() {
     <div class="wx-days">${chips}</div>
     ${rainBtn}
     ${rainBanner(rainRisk || rainPlanMode)}`;
-}
-
-// ---------- gợi ý Plan B / Plan C ----------
-const SIMILAR_CAT = {
-  may: ['cafe', 'checkin'],
-  cafe: ['checkin', 'an'],
-  an: ['nhau', 'cafe'],
-  nhau: ['an', 'cafe'],
-  checkin: ['cafe', 'an']
-};
-
-// 20 Mẫu lịch trình 3N2Đ đa dạng khung giờ & địa điểm (mỗi điểm chính kèm Plan phụ X dùng ID thật)
-const TPL_CATS = [
-  {id: 'all', label: 'Tất cả'},
-  {id: 'early', label: 'Săn mây sớm'},
-  {id: 'chill', label: 'Chill / Ngủ nướng'},
-  {id: 'cafe', label: 'Cà phê & View'},
-  {id: 'food', label: 'Food & Nhậu'},
-  {id: 'rain', label: 'Tránh mưa / Nhẹ'}
-];
-let tplCat = 'all', tplQ = '';
-
-const TRIP_TEMPLATES = [
-  {
-    id: 'classic', cat: 'early', rhythm: '03:00 – 21:30', badge: 'Tiêu chuẩn',
-    name: 'Mẫu 1 · Tiêu chuẩn Đà Lạt (Ăn + View tối)',
-    desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',    days: {
-      d1: {label: 'Ngày 1 · Cầu Đất – Lẩu gà – Woodstock', startT: 180, stops: [
-        {id: 'may-caudat', alt: 'may-diengio', w: 'dawn'},
-        {id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
-        {id: 'an-banhcanle', alt: 'an-banhcancaybo', w: 'breakfast'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'cf-ocuamuadong', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Tuyền Lâm – Chợ đêm – Góc của Tùng', startT: 480, stops: [
-        {id: 'an-banhcanh', alt: 'an-banhuotthao', w: 'breakfast'},
-        {id: 'ci-robin', alt: 'ci-dinh3', w: 'day'},
-        {id: 'ci-datanla', alt: 'ci-duongham', w: 'day'},
-        {id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Tà Nung – Lẩu bò – Thông Ơi', startT: 450, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'cf-melinh', alt: 'cf-wildernest', w: 'day'},
-        {id: 'an-ganuong', alt: 'cf-gach', w: 'lunch'},
-        {id: 'nh-laubobatoa', alt: 'nh-laumuc', w: 'dinner'},
-        {id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'chill', cat: 'cafe', rhythm: '03:00 – 22:00', badge: 'Chill & View',
-    name: 'Mẫu 2 · Cà phê View Đồi & View Tối',
-    desc: 'Quán đẹp không seeding, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',    days: {
-      d1: {label: 'Ngày 1 · Cầu Gỗ – Ba Toa – Ô Cửa Mùa Đông', startT: 180, stops: [
-        {id: 'may-caugo', alt: 'may-binhminhoi', w: 'dawn'},
-        {id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'day'},
-        {id: 'ci-gadalat', alt: 'ci-vuonhoa', w: 'day'},
-        {id: 'an-banhcan', alt: 'an-banhcanle', w: 'breakfast'},
-        {id: 'nh-laubobatoa', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'cf-loicuagio', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Thiên Phúc Đức – Lẩu bò – Mây Lang Thang', startT: 330, stops: [
-        {id: 'may-thienphucduc', alt: 'may-daphu', w: 'early'},
-        {id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-still', w: 'day'},
-        {id: 'nh-laubohanh', alt: 'nh-cuduc', w: 'dinner'},
-        {id: 'cf-maylangthang', alt: 'cf-changvang', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Đợi Một Người – Chợ đêm – Góc của Tùng', startT: 480, stops: [
-        {id: 'an-banhuot', alt: 'an-banhuotlong', w: 'breakfast'},
-        {id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day'},
-        {id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day'},
-        {id: 'nh-chodem', alt: 'an-dungbeo', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-thongoi', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'food', cat: 'rain', rhythm: '04:00 – 22:00', badge: 'Tránh mưa',
-    name: 'Mẫu 3 · Food Tour & Cà phê Ấm (Trong nhà)',
-    desc: 'Quán ăn lâu năm & cà phê gỗ ấm cúng trung tâm, hợp ngày mưa lạnh.',    days: {
-      d1: {label: 'Ngày 1 · Săn mây gần – Lẩu bò Hạnh – Woodstock', startT: 240, stops: [
-        {id: 'may-xuongrong', alt: 'may-honbo', w: 'dawn'},
-        {id: 'an-xiumai', alt: 'an-bunrieucolan', w: 'breakfast'},
-        {id: 'cf-still', alt: 'cf-ancafe', w: 'day'},
-        {id: 'ci-lamvien', alt: 'ci-hxh', w: 'day'},
-        {id: 'nh-laubohanh', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Food Tour – Ốc 33 – Kem Phụng', startT: 450, stops: [
-        {id: 'an-banhuotlong', alt: 'an-banhcanthuy', w: 'breakfast'},
-        {id: 'cf-tung', alt: 'cf-meli', w: 'day'},
-        {id: 'an-nembahung', alt: 'an-banhcanh', w: 'lunch'},
-        {id: 'nh-oc33', alt: 'nh-oc1c', w: 'dinner'},
-        {id: 'an-kemphung', alt: 'an-kembo', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Phở Hiếu – Quán Xưa – Woodstock', startT: 450, stops: [
-        {id: 'an-phohieu', alt: 'an-phobang', w: 'breakfast'},
-        {id: 'ci-nhathoconga', alt: 'ci-dinh3', w: 'day'},
-        {id: 'cf-ancafe', alt: 'cf-laviet', w: 'day'},
-        {id: 'nh-quanxua', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'cf-ocuamuadong', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'cloud-hunt', cat: 'early', rhythm: '02:45 – 21:30', badge: 'Full săn mây',
-    name: 'Mẫu 4 · Thợ Săn Mây (3 bình minh + view đèn)',
-    desc: 'Trọn 3 đồi săn mây sáng sớm (Cầu Đất, Hòn Bồ, Đa Phú) và tối ngắm thung lũng đèn.',    days: {
-      d1: {label: 'Ngày 1 · Cầu Đất – Điện gió – Lời Của Gió', startT: 165, stops: [
-        {id: 'may-caugo', alt: 'may-diffhouse', w: 'dawn'},
-        {id: 'may-diengio', alt: 'may-giocaudat', w: 'early'},
-        {id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day'},
-        {id: 'an-banhcan', alt: 'an-xiumai', w: 'breakfast'},
-        {id: 'nh-tiemnuongxomleo', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Hòn Bồ – Túi Mơ To – Kong Coffee', startT: 270, stops: [
-        {id: 'may-honbo', alt: 'may-binhminhoi', w: 'early'},
-        {id: 'an-banhuot', alt: 'an-banhcanh', w: 'breakfast'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
-        {id: 'ci-gadalat', alt: 'ci-chuatau', w: 'day'},
-        {id: 'nh-laude', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-kong', alt: 'cf-maylangthang', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Đồi Đa Phú – Suối Vàng – Góc của Tùng', startT: 270, stops: [
-        {id: 'may-daphu', alt: 'may-dankia', w: 'early'},
-        {id: 'an-bunbocong', alt: 'an-phobang', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-ancafe', w: 'day'},
-        {id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-thongoi', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'late-riser', cat: 'chill', rhythm: '08:30 – 22:00', badge: 'Ngủ nướng',
-    name: 'Mẫu 5 · Ngủ Nướng Thong Thả (Dậy 8h30)',
-    desc: 'Không dậy sớm săn mây, ưu tiên ăn ngon, cà phê chill & mỗi tối 1 bữa ăn + 1 quán view tối.',    days: {
-      d1: {label: 'Ngày 1 · Sáng muộn – Chợ đêm – Góc của Tùng', startT: 510, stops: [
-        {id: 'an-banhcanh', alt: 'an-bunrieucolan', w: 'breakfast'},
-        {id: 'cf-ancafe', alt: 'cf-tung', w: 'day'},
-        {id: 'ci-hxh', alt: 'ci-vuonhoa', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Tuyền Lâm – Nướng – Ô Cửa Mùa Đông', startT: 510, stops: [
-        {id: 'an-phobang', alt: 'an-banhuotthao', w: 'breakfast'},
-        {id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day'},
-        {id: 'cf-doimotnguoi', alt: 'cf-lululola', w: 'day'},
-        {id: 'nh-cuduc', alt: 'nh-laumuc', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Ga Đà Lạt – Lẩu bò Hạnh – Woodstock', startT: 540, stops: [
-        {id: 'an-banhcancaybo', alt: 'an-xiumaihd', w: 'breakfast'},
-        {id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day'},
-        {id: 'cf-still', alt: 'cf-meli', w: 'day'},
-        {id: 'nh-laubohanh', alt: 'nh-quanxua', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'an-dungbeo', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'sunset-chaser', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Hoàng hôn & Đèn',
-    name: 'Mẫu 6 · Hoàng Hôn & Thung Lũng Đèn 3 Tối',
-    desc: 'Ngắm hoàng hôn ở Xóm Lèo, Góc của Tùng, Chạng Vạng rồi nối thẳng sang cà phê view đèn tối.',    days: {
-      d1: {label: 'Ngày 1 · Trại Mát – Thung Lũng Đèn', startT: 420, stops: [
-        {id: 'an-xiumai', alt: 'an-banhcanle', w: 'breakfast'},
-        {id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day'},
-        {id: 'cf-chiecla', alt: 'ci-xomleo', w: 'sunset'},
-        {id: 'nh-tiemnuongxomleo', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-thunglungden', alt: 'cf-loicuagio', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Tuyền Lâm – Góc của Tùng – Lẩu bò', startT: 450, stops: [
-        {id: 'an-banhcanh', alt: 'an-banhcan', w: 'breakfast'},
-        {id: 'ci-robin', alt: 'ci-tuyenlam', w: 'day'},
-        {id: 'cf-intheforest', alt: 'cf-lululola', w: 'day'},
-        {id: 'cf-gocctung', alt: 'cf-horizonview', w: 'sunset'},
-        {id: 'nh-laubobatoa', alt: 'nh-laumuc', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Chạng Vạng – Chợ đêm – Thông Ơi', startT: 450, stops: [
-        {id: 'an-banhuot', alt: 'an-bunbocong', w: 'breakfast'},
-        {id: 'ci-dinh3', alt: 'ci-nhathoconga', w: 'day'},
-        {id: 'cf-changvang', alt: 'cf-cheoveooo', w: 'sunset'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-thongoi', alt: 'cf-lululola', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'east-deep', cat: 'early', rhythm: '03:15 – 21:30', badge: 'Trục Đông',
-    name: 'Mẫu 7 · Khám Phá Sâu Cầu Đất – Xóm Lèo',
-    desc: 'Dành trọn Ngày 1 cho cung QL20: Diff House, Điện gió, Linh Phước, Nướng & Lời Của Gió.',    days: {
-      d1: {label: 'Ngày 1 · Diff House – Điện gió – Lời Của Gió', startT: 195, stops: [
-        {id: 'may-diffhouse', alt: 'may-caugo', w: 'dawn'},
-        {id: 'may-diengio', alt: 'may-caudat', w: 'early'},
-        {id: 'ci-linhphuoc', alt: 'cf-tuimoto', w: 'day'},
-        {id: 'nh-tiemnuongxomleo', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Chùa Tàu – Trung tâm – Kong Coffee', startT: 450, stops: [
-        {id: 'an-banhcanle', alt: 'an-xiumai', w: 'breakfast'},
-        {id: 'ci-chuatau', alt: 'ci-gadalat', w: 'day'},
-        {id: 'cf-still', alt: 'cf-tung', w: 'day'},
-        {id: 'nh-oc33', alt: 'nh-oc1c', w: 'dinner'},
-        {id: 'cf-kong', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Nam nhẹ nhàng – Lululola tối', startT: 480, stops: [
-        {id: 'an-banhuotlong', alt: 'an-phohieu', w: 'breakfast'},
-        {id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day'},
-        {id: 'nh-laude', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-lululola', alt: 'cf-gocctung', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'south-pine', cat: 'chill', rhythm: '07:30 – 21:30', badge: 'Rừng thông',
-    name: 'Mẫu 8 · Rừng Thông Tuyền Lâm – Prenn',
-    desc: 'Nghỉ tại The Seen House ven hồ Tuyền Lâm, đi trọn trục Nam, tối ngồi đồi thông đèn vàng.',    days: {
-      d1: {label: 'Ngày 1 · Thiền viện – Datanla – Thông Ơi', startT: 450, stops: [
-        {id: 'an-banhuotthao', alt: 'an-banhcanh', w: 'breakfast'},
-        {id: 'ci-truclamview', alt: 'ci-robin', w: 'day'},
-        {id: 'ci-datanla', alt: 'ci-duongham', w: 'day'},
-        {id: 'nh-laude', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · In The Forest – Chợ đêm – Góc của Tùng', startT: 480, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'ci-tuyenlam', alt: 'cf-doimotnguoi', w: 'day'},
-        {id: 'cf-intheforest', alt: 'cf-tuimoto', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-cuduc', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Cà phê sáng – Nướng – Ô Cửa Mùa Đông', startT: 480, stops: [
-        {id: 'an-bunbocong', alt: 'an-banhuot', w: 'breakfast'},
-        {id: 'cf-ancafe', alt: 'cf-laviet', w: 'day'},
-        {id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch'},
-        {id: 'nh-quanxua', alt: 'nh-laubohanh', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'west-tanung', cat: 'cafe', rhythm: '06:30 – 22:00', badge: 'Đèo Tà Nung',
-    name: 'Mẫu 9 · Cung Đèo Tà Nung & Thôn Quê',
-    desc: 'Đi trọn đèo Tà Nung: Mê Linh, Gạch 1988, Wilder-nest, Gà nướng cơm lam + view tối.',    days: {
-      d1: {label: 'Ngày 1 · Tà Nung – Lẩu Mực – Ô Cửa Mùa Đông', startT: 390, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'cf-wildernest', alt: 'cf-gach', w: 'day'},
-        {id: 'cf-melinh', alt: 'cf-doimotnguoi', w: 'day'},
-        {id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch'},
-        {id: 'nh-laumuc', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'cf-thongoi', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Trại Mát – Cheo Veooo – Lời Của Gió', startT: 420, stops: [
-        {id: 'an-banhcanle', alt: 'an-banhcanthuy', w: 'breakfast'},
-        {id: 'ci-linhphuoc', alt: 'ci-gadalat', w: 'day'},
-        {id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'sunset'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-kong', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Trung tâm – Fungi Chingu – Góc của Tùng', startT: 480, stops: [
-        {id: 'an-phobang', alt: 'an-banhuotlong', w: 'breakfast'},
-        {id: 'ci-nhathoconga', alt: 'ci-hxh', w: 'day'},
-        {id: 'cf-laviet', alt: 'cf-tung', w: 'day'},
-        {id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-woodstock', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'north-mist', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Trục Bắc',
-    name: 'Mẫu 10 · Suối Vàng & Thung Lũng Tình Yêu',
-    desc: 'Phía Bắc yên tĩnh: Đan Kia, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',    days: {
-      d1: {label: 'Ngày 1 · Hồ Đan Kia – Thung lũng Tình Yêu', startT: 240, stops: [
-        {id: 'may-dankia', alt: 'may-daphu', w: 'dawn'},
-        {id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast'},
-        {id: 'ci-thunglungty', alt: 'ci-vuonhoa', w: 'day'},
-        {id: 'nh-laubohanh', alt: 'nh-oc33', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'nh-369', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Thiên Phúc Đức – Mây Lang Thang', startT: 270, stops: [
-        {id: 'may-thienphucduc', alt: 'may-honbo', w: 'early'},
-        {id: 'an-banhuot', alt: 'an-banhcan', w: 'breakfast'},
-        {id: 'cf-still', alt: 'cf-meli', w: 'day'},
-        {id: 'an-taongo', alt: 'nh-laude', w: 'dinner'},
-        {id: 'cf-maylangthang', alt: 'cf-changvang', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Ga Đà Lạt – Chợ đêm – Cô Bông', startT: 480, stops: [
-        {id: 'an-bunrieucolan', alt: 'an-banhcanle', w: 'breakfast'},
-        {id: 'ci-gadalat', alt: 'ci-lamvien', w: 'day'},
-        {id: 'cf-tung', alt: 'cf-ancafe', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-quanxua', w: 'dinner'},
-        {id: 'cf-cobong', alt: 'an-kemphung', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'coffee-hopper', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Mê cà phê',
-    name: 'Mẫu 11 · Coffee Hopper (Ngày + View tối)',
-    desc: 'Đi trọn cà phê biểu tượng ban ngày lẫn các tiệm đèn vàng trên đồi buổi tối.',    days: {
-      d1: {label: 'Ngày 1 · Bình Minh Ơi – Túi Mơ To – Lời Của Gió', startT: 300, stops: [
-        {id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
-        {id: 'an-xiumai', alt: 'an-banhcancaybo', w: 'breakfast'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-kong', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Là Việt – Tùng – Mây Lang Thang', startT: 450, stops: [
-        {id: 'an-bunbocong', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-ancafe', w: 'day'},
-        {id: 'cf-tung', alt: 'cf-meli', w: 'day'},
-        {id: 'nh-oc33', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-maylangthang', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Đợi Một Người – Lululola – Góc của Tùng', startT: 480, stops: [
-        {id: 'an-banhcanh', alt: 'an-banhuot', w: 'breakfast'},
-        {id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day'},
-        {id: 'cf-lululola', alt: 'ci-tuyenlam', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-horizonview', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'night-owl', cat: 'food', rhythm: '10:00 – 23:00', badge: 'Đi khuya',
-    name: 'Mẫu 12 · Cú Đêm Ăn Ngon & Cà Phê Mở Khuya',
-    desc: 'Dậy 10h, mỗi tối đúng 2 điểm: Ăn lẩu/nướng/chợ đêm xong ghé cà phê view tối mở tới 22h–22h30.',    days: {
-      d1: {label: 'Ngày 1 · Nướng ngói – Woodstock khuya', startT: 600, stops: [
-        {id: 'an-banhuotlong', alt: 'an-nembahung', w: 'lunch'},
-        {id: 'cf-ancafe', alt: 'cf-tung', w: 'day'},
-        {id: 'nh-cuduc', alt: 'nh-laubohanh', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'nh-369', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Chợ đêm – Góc của Tùng', startT: 600, stops: [
-        {id: 'an-phobang', alt: 'an-phohieu', w: 'lunch'},
-        {id: 'ci-tuyenlam', alt: 'ci-robin', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Lẩu Mực – Dung Béo', startT: 600, stops: [
-        {id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch'},
-        {id: 'cf-still', alt: 'cf-laviet', w: 'day'},
-        {id: 'nh-laumuc', alt: 'nh-oc1c', w: 'dinner'},
-        {id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'budget-saver', cat: 'food', rhythm: '04:30 – 21:30', badge: 'Tiết kiệm',
-    name: 'Mẫu 13 · Siêu Tiết Kiệm (Dưới 2.5 tr)',
-    desc: 'Ưu tiên điểm miễn phí (Hòn Bồ, Chùa Linh Phước, Tuyền Lâm) & quán bình dân địa phương.',    days: {
-      d1: {label: 'Ngày 1 · Hòn Bồ – Linh Phước – Dung Béo', startT: 270, stops: [
-        {id: 'may-honbo', alt: 'may-daphu', w: 'early'},
-        {id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day'},
-        {id: 'an-banhcanthuy', alt: 'an-banhcancaybo', w: 'breakfast'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Thiên Phúc Đức – Chợ đêm – Cô Bông', startT: 300, stops: [
-        {id: 'may-thienphucduc', alt: 'may-dankia', w: 'early'},
-        {id: 'an-banhminga', alt: 'an-xiumai', w: 'breakfast'},
-        {id: 'ci-cogiang', alt: 'ci-nhathoconga', w: 'day'},
-        {id: 'nh-chodem', alt: 'an-chehe', w: 'dinner'},
-        {id: 'cf-cobong', alt: 'an-suadaunanh', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Hồ Tuyền Lâm – Phở – Kem Phụng', startT: 480, stops: [
-        {id: 'an-phohieu', alt: 'an-bunbocong', w: 'breakfast'},
-        {id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day'},
-        {id: 'an-banhtrang', alt: 'an-kembo', w: 'lunch'},
-        {id: 'nh-369', alt: 'nh-laubohanh', w: 'dinner'},
-        {id: 'an-kemphung', alt: 'an-suadaunanh', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'photo-couple', cat: 'cafe', rhythm: '05:00 – 21:30', badge: 'Chụp ảnh',
-    name: 'Mẫu 14 · Sống Ảo & Kiến Trúc Pháp',
-    desc: 'Gom trọn góc chụp kinh điển: Ga Đà Lạt, Vườn hoa, Nhà thờ Con Gà, Túi Mơ To & view đèn.',    days: {
-      d1: {label: 'Ngày 1 · Xương Rồng – Ga Đà Lạt – Lời Của Gió', startT: 300, stops: [
-        {id: 'may-xuongrong', alt: 'may-binhminhoi', w: 'early'},
-        {id: 'an-banhcanle', alt: 'an-xiumai', w: 'breakfast'},
-        {id: 'ci-gadalat', alt: 'ci-cogiang', w: 'day'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'sunset'},
-        {id: 'an-taongo', alt: 'nh-tiemnuongxomleo', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Dinh III – Đường hầm – Horizon', startT: 450, stops: [
-        {id: 'an-banhuotthao', alt: 'an-banhuot', w: 'breakfast'},
-        {id: 'ci-dinh3', alt: 'ci-nhathoconga', w: 'day'},
-        {id: 'ci-duongham', alt: 'cf-doimotnguoi', w: 'day'},
-        {id: 'nh-laubobatoa', alt: 'nh-oc33', w: 'dinner'},
-        {id: 'cf-horizonview', alt: 'cf-gocctung', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Vườn hoa – Lâm Viên – Cô Bông', startT: 480, stops: [
-        {id: 'an-bunrieucolan', alt: 'an-phobang', w: 'breakfast'},
-        {id: 'ci-vuonhoa', alt: 'ci-lamvien', w: 'day'},
-        {id: 'cf-ancafe', alt: 'cf-laviet', w: 'day'},
-        {id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner'},
-        {id: 'cf-cobong', alt: 'an-kembo', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'rainy-cozy', cat: 'rain', rhythm: '08:00 – 21:30', badge: 'Mưa lạnh',
-    name: 'Mẫu 15 · Trú Mưa Ấm Cúng (100% trong nhà)',
-    desc: 'An toàn tuyệt đối khi Đà Lạt mưa cả ngày: lẩu nóng, nướng ngói & cà phê gỗ trong nhà.',    days: {
-      d1: {label: 'Ngày 1 · Cà phê Tùng – Lẩu gà – Woodstock', startT: 480, stops: [
-        {id: 'an-banhcanh', alt: 'an-phobang', w: 'breakfast'},
-        {id: 'cf-tung', alt: 'cf-ancafe', w: 'day'},
-        {id: 'cf-still', alt: 'cf-meli', w: 'day'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Là Việt – Ốc 33 – Kem Phụng', startT: 480, stops: [
-        {id: 'an-banhuotlong', alt: 'an-bunrieucolan', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-tung', w: 'day'},
-        {id: 'an-nembahung', alt: 'an-bunbocong', w: 'lunch'},
-        {id: 'nh-oc33', alt: 'nh-laude', w: 'dinner'},
-        {id: 'an-kemphung', alt: 'an-chehe', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · An Café – Lẩu bò Hạnh – Cô Bông', startT: 480, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhcancaybo', w: 'breakfast'},
-        {id: 'cf-ancafe', alt: 'cf-meli', w: 'day'},
-        {id: 'an-banhtrang', alt: 'an-phohieu', w: 'lunch'},
-        {id: 'nh-laubohanh', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-cobong', alt: 'cf-woodstock', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'local-eats', cat: 'food', rhythm: '06:30 – 22:00', badge: 'Bản địa',
-    name: 'Mẫu 16 · Ăn Như Dân Bản Địa Lâu Năm',
-    desc: 'Toàn quán ruột 15–30 năm: Cây Bơ, Cô Lan, Phở Hiếu, Ba Toa, Quán Xưa, Dung Béo.',    days: {
-      d1: {label: 'Ngày 1 · Cây Bơ – Tùng – Lẩu dê – Cô Bông', startT: 390, stops: [
-        {id: 'an-banhcancaybo', alt: 'an-banhcanle', w: 'breakfast'},
-        {id: 'cf-tung', alt: 'cf-laviet', w: 'day'},
-        {id: 'an-nembahung', alt: 'an-banhcanh', w: 'lunch'},
-        {id: 'nh-laude', alt: 'nh-cuduc', w: 'dinner'},
-        {id: 'cf-cobong', alt: 'an-kemphung', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Cô Lan – Phở Hiếu – Ba Toa', startT: 390, stops: [
-        {id: 'an-bunrieucolan', alt: 'an-xiumaihd', w: 'breakfast'},
-        {id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day'},
-        {id: 'an-phohieu', alt: 'an-bunbocong', w: 'lunch'},
-        {id: 'nh-laubobatoa', alt: 'nh-oc33', w: 'dinner'},
-        {id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Bánh ướt Trang – Quán Xưa – Kem Phụng', startT: 420, stops: [
-        {id: 'an-banhuot', alt: 'an-banhuotthao', w: 'breakfast'},
-        {id: 'cf-ancafe', alt: 'cf-still', w: 'day'},
-        {id: 'an-banhtrang', alt: 'an-banhminga', w: 'lunch'},
-        {id: 'nh-quanxua', alt: 'nh-laubohanh', w: 'dinner'},
-        {id: 'an-kemphung', alt: 'an-kembo', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'fast-packed', cat: 'early', rhythm: '03:00 – 22:00', badge: 'Năng suất',
-    name: 'Mẫu 17 · Đi Đầy Đủ Điểm Hot (Team khoẻ)',
-    desc: 'Lịch dày 6 điểm/ngày nhưng buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',    days: {
-      d1: {label: 'Ngày 1 · Cầu Đất – Linh Phước – Lời Của Gió', startT: 180, stops: [
-        {id: 'may-caudat', alt: 'may-diengio', w: 'dawn'},
-        {id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
-        {id: 'ci-gadalat', alt: 'ci-cogiang', w: 'day'},
-        {id: 'an-taongo', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Robin – Datanla – Tuyền Lâm – Góc Tùng', startT: 420, stops: [
-        {id: 'an-banhcanh', alt: 'an-banhuotthao', w: 'breakfast'},
-        {id: 'ci-robin', alt: 'ci-truclamview', w: 'day'},
-        {id: 'ci-datanla', alt: 'ci-duongham', w: 'day'},
-        {id: 'ci-tuyenlam', alt: 'cf-doimotnguoi', w: 'day'},
-        {id: 'nh-laude', alt: 'nh-cuduc', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Tà Nung – Mê Linh – Chợ đêm – Thông Ơi', startT: 420, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'cf-melinh', alt: 'cf-wildernest', w: 'day'},
-        {id: 'an-ganuong', alt: 'cf-gach', w: 'lunch'},
-        {id: 'an-banhtrang', alt: 'an-nembahung', w: 'lunch'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'slow-healing', cat: 'rain', rhythm: '09:00 – 21:00', badge: 'Chữa lành',
-    name: 'Mẫu 18 · Chữa Lành Nhẹ Nhàng (Ít chạy xe)',
-    desc: 'Ngồi quán lâu đọc sách, dạo Thiền viện Trúc Lâm & tối uống cà phê view yên tĩnh.',    days: {
-      d1: {label: 'Ngày 1 · Đợi Một Người – Thiền viện – Thông Ơi', startT: 540, stops: [
-        {id: 'an-banhuotthao', alt: 'an-phobang', w: 'breakfast'},
-        {id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day'},
-        {id: 'ci-truclamview', alt: 'ci-tuyenlam', w: 'day'},
-        {id: 'an-lau668', alt: 'an-taongo', w: 'dinner'},
-        {id: 'cf-thongoi', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Mêli Thư Quán – Still – Kong Coffee', startT: 540, stops: [
-        {id: 'an-banhuot', alt: 'an-banhcanle', w: 'breakfast'},
-        {id: 'cf-meli', alt: 'cf-tung', w: 'day'},
-        {id: 'cf-still', alt: 'cf-ancafe', w: 'day'},
-        {id: 'nh-oc33', alt: 'nh-laude', w: 'dinner'},
-        {id: 'cf-kong', alt: 'cf-cobong', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Là Việt – Hồ Xuân Hương – Ô Cửa', startT: 540, stops: [
-        {id: 'an-bunbocong', alt: 'an-banhminga', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-ancafe', w: 'day'},
-        {id: 'ci-hxh', alt: 'ci-vuonhoa', w: 'day'},
-        {id: 'nh-laubohanh', alt: 'nh-laumuc', w: 'dinner'},
-        {id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'first-timer', cat: 'chill', rhythm: '07:00 – 22:00', badge: 'Lần đầu đi',
-    name: 'Mẫu 19 · Người Mới Đi Đà Lạt Lần Đầu',
-    desc: 'Cân bằng đủ biểu tượng dễ đi nhất + buổi tối kinh điển Chợ đêm → Góc của Tùng.',    days: {
-      d1: {label: 'Ngày 1 · Trung tâm – Lẩu gà – Lời Của Gió', startT: 420, stops: [
-        {id: 'an-xiumai', alt: 'an-banhcan', w: 'breakfast'},
-        {id: 'ci-lamvien', alt: 'ci-hxh', w: 'day'},
-        {id: 'ci-gadalat', alt: 'ci-vuonhoa', w: 'day'},
-        {id: 'an-taongo', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-loicuagio', alt: 'cf-tuimoto', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Tuyền Lâm – Chợ đêm – Góc của Tùng', startT: 450, stops: [
-        {id: 'an-banhcanh', alt: 'an-banhuot', w: 'breakfast'},
-        {id: 'ci-robin', alt: 'ci-truclamview', w: 'day'},
-        {id: 'ci-datanla', alt: 'ci-tuyenlam', w: 'day'},
-        {id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner'},
-        {id: 'cf-gocctung', alt: 'cf-lululola', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Mua quà – Lẩu bò – Woodstock', startT: 480, stops: [
-        {id: 'an-banhcanle', alt: 'an-phohieu', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-still', w: 'day'},
-        {id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch'},
-        {id: 'nh-laubohanh', alt: 'nh-laubobatoa', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'an-kemphung', w: 'night'}
-      ]}
-    }
-  },
-  {
-    id: 'group-party', cat: 'food', rhythm: '07:30 – 22:30', badge: 'Nhóm 6 bạn',
-    name: 'Mẫu 20 · Nhóm Đông 6 Người (Bàn rộng – View tối)',
-    desc: 'Chọn quán bàn rộng, dễ đỗ xe máy cho 6 người: lẩu, nướng ngói & cà phê view thoáng tối.',    days: {
-      d1: {label: 'Ngày 1 · Bình Minh Ơi – Tao Ngộ – Mây Lang Thang', startT: 270, stops: [
-        {id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early'},
-        {id: 'an-banhcan', alt: 'an-banhuot', w: 'breakfast'},
-        {id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day'},
-        {id: 'ci-lamvien', alt: 'ci-hxh', w: 'day'},
-        {id: 'an-taongo', alt: 'an-lau668', w: 'dinner'},
-        {id: 'cf-maylangthang', alt: 'cf-loicuagio', w: 'night'}
-      ]},
-      d2: {label: 'Ngày 2 · Mê Linh – Nướng ngói – Lululola', startT: 450, stops: [
-        {id: 'an-xiumaihd', alt: 'an-banhcanh', w: 'breakfast'},
-        {id: 'cf-melinh', alt: 'cf-wildernest', w: 'day'},
-        {id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch'},
-        {id: 'nh-cuduc', alt: 'nh-quanxua', w: 'dinner'},
-        {id: 'cf-lululola', alt: 'cf-gocctung', w: 'night'}
-      ]},
-      d3: {label: 'Ngày 3 · Là Việt – Fungi Chingu – Woodstock', startT: 480, stops: [
-        {id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast'},
-        {id: 'cf-laviet', alt: 'cf-ancafe', w: 'day'},
-        {id: 'an-banhtrang', alt: 'an-kembo', w: 'lunch'},
-        {id: 'nh-fungichingu', alt: 'nh-laubohanh', w: 'dinner'},
-        {id: 'cf-woodstock', alt: 'an-dungbeo', w: 'night'}
-      ]}
-    }
   }
-];
 
-function templateCostPerPerson(tpl) {
-  const P = pmap(), F = D.fixed;
-  let sub = F.bus + 150 * F.nights + F.bike + F.fuel;
-  for (const dk of DAYS) {
-    for (const s of (tpl.days[dk]?.stops || [])) {
-      if (P[s.id]) sub += avgP(P[s.id]);
+  // ---------- gợi ý Plan B / Plan C ----------
+  const SIMILAR_CAT = {
+    may: ['cafe', 'checkin'],
+    cafe: ['checkin', 'an'],
+    an: ['nhau', 'cafe'],
+    nhau: ['an', 'cafe'],
+    checkin: ['cafe', 'an']
+  };
+
+  // 20 Mẫu lịch trình 3N2Đ đa dạng khung giờ & địa điểm (mỗi điểm chính kèm Plan phụ X dùng ID thật)
+  const TPL_CATS = [
+    { id: 'all', label: 'Tất cả' },
+    { id: 'early', label: 'Săn mây sớm' },
+    { id: 'chill', label: 'Chill / Ngủ nướng' },
+    { id: 'cafe', label: 'Cà phê & View' },
+    { id: 'food', label: 'Food & Nhậu' },
+    { id: 'rain', label: 'Tránh mưa / Nhẹ' }
+  ];
+  let tplCat = 'all', tplQ = '';
+
+  const TRIP_TEMPLATES = [
+    {
+      id: 'classic', cat: 'early', rhythm: '03:00 – 21:30', badge: 'Tiêu chuẩn',
+      name: 'Mẫu 1 · Tiêu chuẩn Đà Lạt (Ăn + View tối)',
+      desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cầu Đất – Lẩu gà – Woodstock', startT: 180, stops: [
+            { id: 'may-caudat', alt: 'may-diengio', w: 'dawn' },
+            { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'an-banhcanle', alt: 'an-banhcancaybo', w: 'breakfast' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'cf-ocuamuadong', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Tuyền Lâm – Chợ đêm – Góc của Tùng', startT: 480, stops: [
+            { id: 'an-banhcanh', alt: 'an-banhuotthao', w: 'breakfast' },
+            { id: 'ci-robin', alt: 'ci-dinh3', w: 'day' },
+            { id: 'ci-datanla', alt: 'ci-duongham', w: 'day' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Tà Nung – Lẩu bò – Thông Ơi', startT: 450, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
+            { id: 'an-ganuong', alt: 'cf-gach', w: 'lunch' },
+            { id: 'nh-laubobatoa', alt: 'nh-laumuc', w: 'dinner' },
+            { id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'chill', cat: 'cafe', rhythm: '03:00 – 22:00', badge: 'Chill & View',
+      name: 'Mẫu 2 · Cà phê View Đồi & View Tối',
+      desc: 'Quán đẹp không seeding, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cầu Gỗ – Ba Toa – Ô Cửa Mùa Đông', startT: 180, stops: [
+            { id: 'may-caugo', alt: 'may-binhminhoi', w: 'dawn' },
+            { id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'day' },
+            { id: 'ci-gadalat', alt: 'ci-vuonhoa', w: 'day' },
+            { id: 'an-banhcan', alt: 'an-banhcanle', w: 'breakfast' },
+            { id: 'nh-laubobatoa', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'cf-loicuagio', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Thiên Phúc Đức – Lẩu bò – Mây Lang Thang', startT: 330, stops: [
+            { id: 'may-thienphucduc', alt: 'may-daphu', w: 'early' },
+            { id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-still', w: 'day' },
+            { id: 'nh-laubohanh', alt: 'nh-cuduc', w: 'dinner' },
+            { id: 'cf-maylangthang', alt: 'cf-changvang', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Đợi Một Người – Chợ đêm – Góc của Tùng', startT: 480, stops: [
+            { id: 'an-banhuot', alt: 'an-banhuotlong', w: 'breakfast' },
+            { id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'nh-chodem', alt: 'an-dungbeo', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-thongoi', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'food', cat: 'rain', rhythm: '04:00 – 22:00', badge: 'Tránh mưa',
+      name: 'Mẫu 3 · Food Tour & Cà phê Ấm (Trong nhà)',
+      desc: 'Quán ăn lâu năm & cà phê gỗ ấm cúng trung tâm, hợp ngày mưa lạnh.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Săn mây gần – Lẩu bò Hạnh – Woodstock', startT: 240, stops: [
+            { id: 'may-xuongrong', alt: 'may-honbo', w: 'dawn' },
+            { id: 'an-xiumai', alt: 'an-bunrieucolan', w: 'breakfast' },
+            { id: 'cf-still', alt: 'cf-ancafe', w: 'day' },
+            { id: 'ci-lamvien', alt: 'ci-hxh', w: 'day' },
+            { id: 'nh-laubohanh', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Food Tour – Ốc 33 – Kem Phụng', startT: 450, stops: [
+            { id: 'an-banhuotlong', alt: 'an-banhcanthuy', w: 'breakfast' },
+            { id: 'cf-tung', alt: 'cf-meli', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhcanh', w: 'lunch' },
+            { id: 'nh-oc33', alt: 'nh-oc1c', w: 'dinner' },
+            { id: 'an-kemphung', alt: 'an-kembo', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Phở Hiếu – Quán Xưa – Woodstock', startT: 450, stops: [
+            { id: 'an-phohieu', alt: 'an-phobang', w: 'breakfast' },
+            { id: 'ci-nhathoconga', alt: 'ci-dinh3', w: 'day' },
+            { id: 'cf-ancafe', alt: 'cf-laviet', w: 'day' },
+            { id: 'nh-quanxua', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'cf-ocuamuadong', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'cloud-hunt', cat: 'early', rhythm: '02:45 – 21:30', badge: 'Full săn mây',
+      name: 'Mẫu 4 · Thợ Săn Mây (3 bình minh + view đèn)',
+      desc: 'Trọn 3 đồi săn mây sáng sớm (Cầu Đất, Hòn Bồ, Đa Phú) và tối ngắm thung lũng đèn.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cầu Đất – Điện gió – Lời Của Gió', startT: 165, stops: [
+            { id: 'may-caugo', alt: 'may-diffhouse', w: 'dawn' },
+            { id: 'may-diengio', alt: 'may-giocaudat', w: 'early' },
+            { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
+            { id: 'an-banhcan', alt: 'an-xiumai', w: 'breakfast' },
+            { id: 'nh-tiemnuongxomleo', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Hòn Bồ – Túi Mơ To – Kong Coffee', startT: 270, stops: [
+            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'early' },
+            { id: 'an-banhuot', alt: 'an-banhcanh', w: 'breakfast' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'ci-gadalat', alt: 'ci-chuatau', w: 'day' },
+            { id: 'nh-laude', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-kong', alt: 'cf-maylangthang', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Đồi Đa Phú – Suối Vàng – Góc của Tùng', startT: 270, stops: [
+            { id: 'may-daphu', alt: 'may-dankia', w: 'early' },
+            { id: 'an-bunbocong', alt: 'an-phobang', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-ancafe', w: 'day' },
+            { id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-thongoi', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'late-riser', cat: 'chill', rhythm: '08:30 – 22:00', badge: 'Ngủ nướng',
+      name: 'Mẫu 5 · Ngủ Nướng Thong Thả (Dậy 8h30)',
+      desc: 'Không dậy sớm săn mây, ưu tiên ăn ngon, cà phê chill & mỗi tối 1 bữa ăn + 1 quán view tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Sáng muộn – Chợ đêm – Góc của Tùng', startT: 510, stops: [
+            { id: 'an-banhcanh', alt: 'an-bunrieucolan', w: 'breakfast' },
+            { id: 'cf-ancafe', alt: 'cf-tung', w: 'day' },
+            { id: 'ci-hxh', alt: 'ci-vuonhoa', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Tuyền Lâm – Nướng – Ô Cửa Mùa Đông', startT: 510, stops: [
+            { id: 'an-phobang', alt: 'an-banhuotthao', w: 'breakfast' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'cf-doimotnguoi', alt: 'cf-lululola', w: 'day' },
+            { id: 'nh-cuduc', alt: 'nh-laumuc', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Ga Đà Lạt – Lẩu bò Hạnh – Woodstock', startT: 540, stops: [
+            { id: 'an-banhcancaybo', alt: 'an-xiumaihd', w: 'breakfast' },
+            { id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'cf-still', alt: 'cf-meli', w: 'day' },
+            { id: 'nh-laubohanh', alt: 'nh-quanxua', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'an-dungbeo', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'sunset-chaser', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Hoàng hôn & Đèn',
+      name: 'Mẫu 6 · Hoàng Hôn & Thung Lũng Đèn 3 Tối',
+      desc: 'Ngắm hoàng hôn ở Xóm Lèo, Góc của Tùng, Chạng Vạng rồi nối thẳng sang cà phê view đèn tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Trại Mát – Thung Lũng Đèn', startT: 420, stops: [
+            { id: 'an-xiumai', alt: 'an-banhcanle', w: 'breakfast' },
+            { id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day' },
+            { id: 'cf-chiecla', alt: 'ci-xomleo', w: 'sunset' },
+            { id: 'nh-tiemnuongxomleo', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-thunglungden', alt: 'cf-loicuagio', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Tuyền Lâm – Góc của Tùng – Lẩu bò', startT: 450, stops: [
+            { id: 'an-banhcanh', alt: 'an-banhcan', w: 'breakfast' },
+            { id: 'ci-robin', alt: 'ci-tuyenlam', w: 'day' },
+            { id: 'cf-intheforest', alt: 'cf-lululola', w: 'day' },
+            { id: 'cf-gocctung', alt: 'cf-horizonview', w: 'sunset' },
+            { id: 'nh-laubobatoa', alt: 'nh-laumuc', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Chạng Vạng – Chợ đêm – Thông Ơi', startT: 450, stops: [
+            { id: 'an-banhuot', alt: 'an-bunbocong', w: 'breakfast' },
+            { id: 'ci-dinh3', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'cf-changvang', alt: 'cf-cheoveooo', w: 'sunset' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-thongoi', alt: 'cf-lululola', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'east-deep', cat: 'early', rhythm: '03:15 – 21:30', badge: 'Trục Đông',
+      name: 'Mẫu 7 · Khám Phá Sâu Cầu Đất – Xóm Lèo',
+      desc: 'Dành trọn Ngày 1 cho cung QL20: Diff House, Điện gió, Linh Phước, Nướng & Lời Của Gió.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Diff House – Điện gió – Lời Của Gió', startT: 195, stops: [
+            { id: 'may-diffhouse', alt: 'may-caugo', w: 'dawn' },
+            { id: 'may-diengio', alt: 'may-caudat', w: 'early' },
+            { id: 'ci-linhphuoc', alt: 'cf-tuimoto', w: 'day' },
+            { id: 'nh-tiemnuongxomleo', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Chùa Tàu – Trung tâm – Kong Coffee', startT: 450, stops: [
+            { id: 'an-banhcanle', alt: 'an-xiumai', w: 'breakfast' },
+            { id: 'ci-chuatau', alt: 'ci-gadalat', w: 'day' },
+            { id: 'cf-still', alt: 'cf-tung', w: 'day' },
+            { id: 'nh-oc33', alt: 'nh-oc1c', w: 'dinner' },
+            { id: 'cf-kong', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Nam nhẹ nhàng – Lululola tối', startT: 480, stops: [
+            { id: 'an-banhuotlong', alt: 'an-phohieu', w: 'breakfast' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'nh-laude', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-lululola', alt: 'cf-gocctung', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'south-pine', cat: 'chill', rhythm: '07:30 – 21:30', badge: 'Rừng thông',
+      name: 'Mẫu 8 · Rừng Thông Tuyền Lâm – Prenn',
+      desc: 'Nghỉ tại The Seen House ven hồ Tuyền Lâm, đi trọn trục Nam, tối ngồi đồi thông đèn vàng.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Thiền viện – Datanla – Thông Ơi', startT: 450, stops: [
+            { id: 'an-banhuotthao', alt: 'an-banhcanh', w: 'breakfast' },
+            { id: 'ci-truclamview', alt: 'ci-robin', w: 'day' },
+            { id: 'ci-datanla', alt: 'ci-duongham', w: 'day' },
+            { id: 'nh-laude', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · In The Forest – Chợ đêm – Góc của Tùng', startT: 480, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'ci-tuyenlam', alt: 'cf-doimotnguoi', w: 'day' },
+            { id: 'cf-intheforest', alt: 'cf-tuimoto', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-cuduc', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Cà phê sáng – Nướng – Ô Cửa Mùa Đông', startT: 480, stops: [
+            { id: 'an-bunbocong', alt: 'an-banhuot', w: 'breakfast' },
+            { id: 'cf-ancafe', alt: 'cf-laviet', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
+            { id: 'nh-quanxua', alt: 'nh-laubohanh', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'west-tanung', cat: 'cafe', rhythm: '06:30 – 22:00', badge: 'Đèo Tà Nung',
+      name: 'Mẫu 9 · Cung Đèo Tà Nung & Thôn Quê',
+      desc: 'Đi trọn đèo Tà Nung: Mê Linh, Gạch 1988, Wilder-nest, Gà nướng cơm lam + view tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Tà Nung – Lẩu Mực – Ô Cửa Mùa Đông', startT: 390, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'cf-wildernest', alt: 'cf-gach', w: 'day' },
+            { id: 'cf-melinh', alt: 'cf-doimotnguoi', w: 'day' },
+            { id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'nh-laumuc', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'cf-thongoi', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Trại Mát – Cheo Veooo – Lời Của Gió', startT: 420, stops: [
+            { id: 'an-banhcanle', alt: 'an-banhcanthuy', w: 'breakfast' },
+            { id: 'ci-linhphuoc', alt: 'ci-gadalat', w: 'day' },
+            { id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'sunset' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-kong', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Trung tâm – Fungi Chingu – Góc của Tùng', startT: 480, stops: [
+            { id: 'an-phobang', alt: 'an-banhuotlong', w: 'breakfast' },
+            { id: 'ci-nhathoconga', alt: 'ci-hxh', w: 'day' },
+            { id: 'cf-laviet', alt: 'cf-tung', w: 'day' },
+            { id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-woodstock', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'north-mist', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Trục Bắc',
+      name: 'Mẫu 10 · Suối Vàng & Thung Lũng Tình Yêu',
+      desc: 'Phía Bắc yên tĩnh: Đan Kia, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Hồ Đan Kia – Thung lũng Tình Yêu', startT: 240, stops: [
+            { id: 'may-dankia', alt: 'may-daphu', w: 'dawn' },
+            { id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast' },
+            { id: 'ci-thunglungty', alt: 'ci-vuonhoa', w: 'day' },
+            { id: 'nh-laubohanh', alt: 'nh-oc33', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'nh-369', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Thiên Phúc Đức – Mây Lang Thang', startT: 270, stops: [
+            { id: 'may-thienphucduc', alt: 'may-honbo', w: 'early' },
+            { id: 'an-banhuot', alt: 'an-banhcan', w: 'breakfast' },
+            { id: 'cf-still', alt: 'cf-meli', w: 'day' },
+            { id: 'an-taongo', alt: 'nh-laude', w: 'dinner' },
+            { id: 'cf-maylangthang', alt: 'cf-changvang', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Ga Đà Lạt – Chợ đêm – Cô Bông', startT: 480, stops: [
+            { id: 'an-bunrieucolan', alt: 'an-banhcanle', w: 'breakfast' },
+            { id: 'ci-gadalat', alt: 'ci-lamvien', w: 'day' },
+            { id: 'cf-tung', alt: 'cf-ancafe', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-quanxua', w: 'dinner' },
+            { id: 'cf-cobong', alt: 'an-kemphung', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'coffee-hopper', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Mê cà phê',
+      name: 'Mẫu 11 · Coffee Hopper (Ngày + View tối)',
+      desc: 'Đi trọn cà phê biểu tượng ban ngày lẫn các tiệm đèn vàng trên đồi buổi tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Bình Minh Ơi – Túi Mơ To – Lời Của Gió', startT: 300, stops: [
+            { id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'an-xiumai', alt: 'an-banhcancaybo', w: 'breakfast' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-kong', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Là Việt – Tùng – Mây Lang Thang', startT: 450, stops: [
+            { id: 'an-bunbocong', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-ancafe', w: 'day' },
+            { id: 'cf-tung', alt: 'cf-meli', w: 'day' },
+            { id: 'nh-oc33', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-maylangthang', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Đợi Một Người – Lululola – Góc của Tùng', startT: 480, stops: [
+            { id: 'an-banhcanh', alt: 'an-banhuot', w: 'breakfast' },
+            { id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day' },
+            { id: 'cf-lululola', alt: 'ci-tuyenlam', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-horizonview', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'night-owl', cat: 'food', rhythm: '10:00 – 23:00', badge: 'Đi khuya',
+      name: 'Mẫu 12 · Cú Đêm Ăn Ngon & Cà Phê Mở Khuya',
+      desc: 'Dậy 10h, mỗi tối đúng 2 điểm: Ăn lẩu/nướng/chợ đêm xong ghé cà phê view tối mở tới 22h–22h30.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Nướng ngói – Woodstock khuya', startT: 600, stops: [
+            { id: 'an-banhuotlong', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'cf-ancafe', alt: 'cf-tung', w: 'day' },
+            { id: 'nh-cuduc', alt: 'nh-laubohanh', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'nh-369', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Chợ đêm – Góc của Tùng', startT: 600, stops: [
+            { id: 'an-phobang', alt: 'an-phohieu', w: 'lunch' },
+            { id: 'ci-tuyenlam', alt: 'ci-robin', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Lẩu Mực – Dung Béo', startT: 600, stops: [
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
+            { id: 'cf-still', alt: 'cf-laviet', w: 'day' },
+            { id: 'nh-laumuc', alt: 'nh-oc1c', w: 'dinner' },
+            { id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'budget-saver', cat: 'food', rhythm: '04:30 – 21:30', badge: 'Tiết kiệm',
+      name: 'Mẫu 13 · Siêu Tiết Kiệm (Dưới 2.5 tr)',
+      desc: 'Ưu tiên điểm miễn phí (Hòn Bồ, Chùa Linh Phước, Tuyền Lâm) & quán bình dân địa phương.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Hòn Bồ – Linh Phước – Dung Béo', startT: 270, stops: [
+            { id: 'may-honbo', alt: 'may-daphu', w: 'early' },
+            { id: 'ci-linhphuoc', alt: 'ci-chuatau', w: 'day' },
+            { id: 'an-banhcanthuy', alt: 'an-banhcancaybo', w: 'breakfast' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Thiên Phúc Đức – Chợ đêm – Cô Bông', startT: 300, stops: [
+            { id: 'may-thienphucduc', alt: 'may-dankia', w: 'early' },
+            { id: 'an-banhminga', alt: 'an-xiumai', w: 'breakfast' },
+            { id: 'ci-cogiang', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'nh-chodem', alt: 'an-chehe', w: 'dinner' },
+            { id: 'cf-cobong', alt: 'an-suadaunanh', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Hồ Tuyền Lâm – Phở – Kem Phụng', startT: 480, stops: [
+            { id: 'an-phohieu', alt: 'an-bunbocong', w: 'breakfast' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'an-banhtrang', alt: 'an-kembo', w: 'lunch' },
+            { id: 'nh-369', alt: 'nh-laubohanh', w: 'dinner' },
+            { id: 'an-kemphung', alt: 'an-suadaunanh', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'photo-couple', cat: 'cafe', rhythm: '05:00 – 21:30', badge: 'Chụp ảnh',
+      name: 'Mẫu 14 · Sống Ảo & Kiến Trúc Pháp',
+      desc: 'Gom trọn góc chụp kinh điển: Ga Đà Lạt, Vườn hoa, Nhà thờ Con Gà, Túi Mơ To & view đèn.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Xương Rồng – Ga Đà Lạt – Lời Của Gió', startT: 300, stops: [
+            { id: 'may-xuongrong', alt: 'may-binhminhoi', w: 'early' },
+            { id: 'an-banhcanle', alt: 'an-xiumai', w: 'breakfast' },
+            { id: 'ci-gadalat', alt: 'ci-cogiang', w: 'day' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'sunset' },
+            { id: 'an-taongo', alt: 'nh-tiemnuongxomleo', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Dinh III – Đường hầm – Horizon', startT: 450, stops: [
+            { id: 'an-banhuotthao', alt: 'an-banhuot', w: 'breakfast' },
+            { id: 'ci-dinh3', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'ci-duongham', alt: 'cf-doimotnguoi', w: 'day' },
+            { id: 'nh-laubobatoa', alt: 'nh-oc33', w: 'dinner' },
+            { id: 'cf-horizonview', alt: 'cf-gocctung', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Vườn hoa – Lâm Viên – Cô Bông', startT: 480, stops: [
+            { id: 'an-bunrieucolan', alt: 'an-phobang', w: 'breakfast' },
+            { id: 'ci-vuonhoa', alt: 'ci-lamvien', w: 'day' },
+            { id: 'cf-ancafe', alt: 'cf-laviet', w: 'day' },
+            { id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner' },
+            { id: 'cf-cobong', alt: 'an-kembo', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'rainy-cozy', cat: 'rain', rhythm: '08:00 – 21:30', badge: 'Mưa lạnh',
+      name: 'Mẫu 15 · Trú Mưa Ấm Cúng (100% trong nhà)',
+      desc: 'An toàn tuyệt đối khi Đà Lạt mưa cả ngày: lẩu nóng, nướng ngói & cà phê gỗ trong nhà.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cà phê Tùng – Lẩu gà – Woodstock', startT: 480, stops: [
+            { id: 'an-banhcanh', alt: 'an-phobang', w: 'breakfast' },
+            { id: 'cf-tung', alt: 'cf-ancafe', w: 'day' },
+            { id: 'cf-still', alt: 'cf-meli', w: 'day' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Là Việt – Ốc 33 – Kem Phụng', startT: 480, stops: [
+            { id: 'an-banhuotlong', alt: 'an-bunrieucolan', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-tung', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-bunbocong', w: 'lunch' },
+            { id: 'nh-oc33', alt: 'nh-laude', w: 'dinner' },
+            { id: 'an-kemphung', alt: 'an-chehe', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · An Café – Lẩu bò Hạnh – Cô Bông', startT: 480, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhcancaybo', w: 'breakfast' },
+            { id: 'cf-ancafe', alt: 'cf-meli', w: 'day' },
+            { id: 'an-banhtrang', alt: 'an-phohieu', w: 'lunch' },
+            { id: 'nh-laubohanh', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-cobong', alt: 'cf-woodstock', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'local-eats', cat: 'food', rhythm: '06:30 – 22:00', badge: 'Bản địa',
+      name: 'Mẫu 16 · Ăn Như Dân Bản Địa Lâu Năm',
+      desc: 'Toàn quán ruột 15–30 năm: Cây Bơ, Cô Lan, Phở Hiếu, Ba Toa, Quán Xưa, Dung Béo.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cây Bơ – Tùng – Lẩu dê – Cô Bông', startT: 390, stops: [
+            { id: 'an-banhcancaybo', alt: 'an-banhcanle', w: 'breakfast' },
+            { id: 'cf-tung', alt: 'cf-laviet', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhcanh', w: 'lunch' },
+            { id: 'nh-laude', alt: 'nh-cuduc', w: 'dinner' },
+            { id: 'cf-cobong', alt: 'an-kemphung', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Cô Lan – Phở Hiếu – Ba Toa', startT: 390, stops: [
+            { id: 'an-bunrieucolan', alt: 'an-xiumaihd', w: 'breakfast' },
+            { id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'an-phohieu', alt: 'an-bunbocong', w: 'lunch' },
+            { id: 'nh-laubobatoa', alt: 'nh-oc33', w: 'dinner' },
+            { id: 'an-dungbeo', alt: 'an-suadaunanh', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Bánh ướt Trang – Quán Xưa – Kem Phụng', startT: 420, stops: [
+            { id: 'an-banhuot', alt: 'an-banhuotthao', w: 'breakfast' },
+            { id: 'cf-ancafe', alt: 'cf-still', w: 'day' },
+            { id: 'an-banhtrang', alt: 'an-banhminga', w: 'lunch' },
+            { id: 'nh-quanxua', alt: 'nh-laubohanh', w: 'dinner' },
+            { id: 'an-kemphung', alt: 'an-kembo', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'fast-packed', cat: 'early', rhythm: '03:00 – 22:00', badge: 'Năng suất',
+      name: 'Mẫu 17 · Đi Đầy Đủ Điểm Hot (Team khoẻ)',
+      desc: 'Lịch dày 6 điểm/ngày nhưng buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Cầu Đất – Linh Phước – Lời Của Gió', startT: 180, stops: [
+            { id: 'may-caudat', alt: 'may-diengio', w: 'dawn' },
+            { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'ci-gadalat', alt: 'ci-cogiang', w: 'day' },
+            { id: 'an-taongo', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Robin – Datanla – Tuyền Lâm – Góc Tùng', startT: 420, stops: [
+            { id: 'an-banhcanh', alt: 'an-banhuotthao', w: 'breakfast' },
+            { id: 'ci-robin', alt: 'ci-truclamview', w: 'day' },
+            { id: 'ci-datanla', alt: 'ci-duongham', w: 'day' },
+            { id: 'ci-tuyenlam', alt: 'cf-doimotnguoi', w: 'day' },
+            { id: 'nh-laude', alt: 'nh-cuduc', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Tà Nung – Mê Linh – Chợ đêm – Thông Ơi', startT: 420, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
+            { id: 'an-ganuong', alt: 'cf-gach', w: 'lunch' },
+            { id: 'an-banhtrang', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'slow-healing', cat: 'rain', rhythm: '09:00 – 21:00', badge: 'Chữa lành',
+      name: 'Mẫu 18 · Chữa Lành Nhẹ Nhàng (Ít chạy xe)',
+      desc: 'Ngồi quán lâu đọc sách, dạo Thiền viện Trúc Lâm & tối uống cà phê view yên tĩnh.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Đợi Một Người – Thiền viện – Thông Ơi', startT: 540, stops: [
+            { id: 'an-banhuotthao', alt: 'an-phobang', w: 'breakfast' },
+            { id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day' },
+            { id: 'ci-truclamview', alt: 'ci-tuyenlam', w: 'day' },
+            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
+            { id: 'cf-thongoi', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Mêli Thư Quán – Still – Kong Coffee', startT: 540, stops: [
+            { id: 'an-banhuot', alt: 'an-banhcanle', w: 'breakfast' },
+            { id: 'cf-meli', alt: 'cf-tung', w: 'day' },
+            { id: 'cf-still', alt: 'cf-ancafe', w: 'day' },
+            { id: 'nh-oc33', alt: 'nh-laude', w: 'dinner' },
+            { id: 'cf-kong', alt: 'cf-cobong', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Là Việt – Hồ Xuân Hương – Ô Cửa', startT: 540, stops: [
+            { id: 'an-bunbocong', alt: 'an-banhminga', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-ancafe', w: 'day' },
+            { id: 'ci-hxh', alt: 'ci-vuonhoa', w: 'day' },
+            { id: 'nh-laubohanh', alt: 'nh-laumuc', w: 'dinner' },
+            { id: 'cf-ocuamuadong', alt: 'an-kemphung', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'first-timer', cat: 'chill', rhythm: '07:00 – 22:00', badge: 'Lần đầu đi',
+      name: 'Mẫu 19 · Người Mới Đi Đà Lạt Lần Đầu',
+      desc: 'Cân bằng đủ biểu tượng dễ đi nhất + buổi tối kinh điển Chợ đêm → Góc của Tùng.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Trung tâm – Lẩu gà – Lời Của Gió', startT: 420, stops: [
+            { id: 'an-xiumai', alt: 'an-banhcan', w: 'breakfast' },
+            { id: 'ci-lamvien', alt: 'ci-hxh', w: 'day' },
+            { id: 'ci-gadalat', alt: 'ci-vuonhoa', w: 'day' },
+            { id: 'an-taongo', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-loicuagio', alt: 'cf-tuimoto', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Tuyền Lâm – Chợ đêm – Góc của Tùng', startT: 450, stops: [
+            { id: 'an-banhcanh', alt: 'an-banhuot', w: 'breakfast' },
+            { id: 'ci-robin', alt: 'ci-truclamview', w: 'day' },
+            { id: 'ci-datanla', alt: 'ci-tuyenlam', w: 'day' },
+            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Mua quà – Lẩu bò – Woodstock', startT: 480, stops: [
+            { id: 'an-banhcanle', alt: 'an-phohieu', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-still', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
+            { id: 'nh-laubohanh', alt: 'nh-laubobatoa', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'an-kemphung', w: 'night' }
+          ]
+        }
+      }
+    },
+    {
+      id: 'group-party', cat: 'food', rhythm: '07:30 – 22:30', badge: 'Nhóm 6 bạn',
+      name: 'Mẫu 20 · Nhóm Đông 6 Người (Bàn rộng – View tối)',
+      desc: 'Chọn quán bàn rộng, dễ đỗ xe máy cho 6 người: lẩu, nướng ngói & cà phê view thoáng tối.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Bình Minh Ơi – Tao Ngộ – Mây Lang Thang', startT: 270, stops: [
+            { id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'early' },
+            { id: 'an-banhcan', alt: 'an-banhuot', w: 'breakfast' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'ci-lamvien', alt: 'ci-hxh', w: 'day' },
+            { id: 'an-taongo', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-maylangthang', alt: 'cf-loicuagio', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Mê Linh – Nướng ngói – Lululola', startT: 450, stops: [
+            { id: 'an-xiumaihd', alt: 'an-banhcanh', w: 'breakfast' },
+            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
+            { id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'nh-cuduc', alt: 'nh-quanxua', w: 'dinner' },
+            { id: 'cf-lululola', alt: 'cf-gocctung', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Là Việt – Fungi Chingu – Woodstock', startT: 480, stops: [
+            { id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast' },
+            { id: 'cf-laviet', alt: 'cf-ancafe', w: 'day' },
+            { id: 'an-banhtrang', alt: 'an-kembo', w: 'lunch' },
+            { id: 'nh-fungichingu', alt: 'nh-laubohanh', w: 'dinner' },
+            { id: 'cf-woodstock', alt: 'an-dungbeo', w: 'night' }
+          ]
+        }
+      }
     }
-  }
-  return Math.round(sub * (1 + F.buffer));
-}
+  ];
 
-function renderTripTemplatesGrid() {
-  const grid = $('trip-tpl-grid');
-  if (!grid) return;
-  const P = pmap(), nMem = members().length, di = DAYS.indexOf(curDay);
-  const qn = norm(tplQ.trim());
-  const list = TRIP_TEMPLATES.filter(tpl => {
-    if (tplCat !== 'all' && tpl.cat !== tplCat) return false;
-    if (!qn) return true;
-    const stopNames = DAYS.flatMap(dk => (tpl.days[dk]?.stops || []).flatMap(s => [placeSearchBlob(P[s.id]), placeSearchBlob(P[s.alt])])).join(' ');
-    return norm(tpl.name + ' ' + tpl.desc + ' ' + tpl.badge + ' ' + tpl.rhythm + ' ' + stopNames).includes(qn);
-  });
-  const countEl = $('tpl-count');
-  if (countEl) countEl.textContent = `${list.length}/${TRIP_TEMPLATES.length}`;
-  if (!list.length) {
-    grid.innerHTML = `<div class="tpl-empty">Không có mẫu khớp "${esc(tplQ.trim())}". <button type="button" class="link-btn" data-tplcat="all">Hiện tất cả</button></div>`;
-    return;
+  function templateCostPerPerson(tpl) {
+    const P = pmap(), F = D.fixed;
+    let sub = F.bus + 150 * F.nights + F.bike + F.fuel;
+    for (const dk of DAYS) {
+      for (const s of (tpl.days[dk]?.stops || [])) {
+        if (P[s.id]) sub += avgP(P[s.id]);
+      }
+    }
+    return Math.round(sub * (1 + F.buffer));
   }
-  const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-  grid.innerHTML = list.map(tpl => {
-    const per = templateCostPerPerson(tpl);
-    const daysHtml = DAYS.map(dk => {
-      const dObj = tpl.days[dk];
-      const rows = dObj.stops.map((s, idx) => {
-        const a = P[s.id], x = P[s.alt];
-        return `<li><img class="tpl-thumb" data-detail="${esc(s.id)}" src="${esc(placeImg(a))}" alt="${esc(a?.name || '')}" width="22" height="22" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb"><span class="tpl-txt"><span class="tpl-idx">${idx + 1}.</span> <span class="tpl-main" data-detail="${esc(s.id)}">${esc(cleanName(a?.name || s.id))}</span> <span class="tpl-alt">— (Phụ: ${esc(cleanName(x?.name || s.alt))})</span></span></li>`;
+
+  function renderTripTemplatesGrid() {
+    const grid = $('trip-tpl-grid');
+    if (!grid) return;
+    const P = pmap(), nMem = members().length, di = DAYS.indexOf(curDay);
+    const qn = norm(tplQ.trim());
+    const list = TRIP_TEMPLATES.filter(tpl => {
+      if (tplCat !== 'all' && tpl.cat !== tplCat) return false;
+      if (!qn) return true;
+      const stopNames = DAYS.flatMap(dk => (tpl.days[dk]?.stops || []).flatMap(s => [placeSearchBlob(P[s.id]), placeSearchBlob(P[s.alt])])).join(' ');
+      return norm(tpl.name + ' ' + tpl.desc + ' ' + tpl.badge + ' ' + tpl.rhythm + ' ' + stopNames).includes(qn);
+    });
+    const countEl = $('tpl-count');
+    if (countEl) countEl.textContent = `${list.length}/${TRIP_TEMPLATES.length}`;
+    if (!list.length) {
+      grid.innerHTML = `<div class="tpl-empty">Không có mẫu khớp "${esc(tplQ.trim())}". <button type="button" class="link-btn" data-tplcat="all">Hiện tất cả</button></div>`;
+      return;
+    }
+    const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    grid.innerHTML = list.map(tpl => {
+      const per = templateCostPerPerson(tpl);
+      const daysHtml = DAYS.map(dk => {
+        const dObj = tpl.days[dk];
+        const rows = dObj.stops.map((s, idx) => {
+          const a = P[s.id], x = P[s.alt];
+          return `<li><img class="tpl-thumb" data-detail="${esc(s.id)}" src="${esc(placeImg(a))}" alt="${esc(a?.name || '')}" width="22" height="22" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb"><span class="tpl-txt"><span class="tpl-idx">${idx + 1}.</span> <span class="tpl-main" data-detail="${esc(s.id)}">${esc(cleanName(a?.name || s.id))}</span> <span class="tpl-alt">— (Phụ: ${esc(cleanName(x?.name || s.alt))})</span></span></li>`;
+        }).join('');
+        return `<div class="tpl-day"><div class="tpl-day-h"><span>${esc(dObj.label)}</span><span class="tpl-day-t">${toHHMM(dObj.startT)}</span></div><ul>${rows}</ul></div>`;
       }).join('');
-      return `<div class="tpl-day"><div class="tpl-day-h"><span>${esc(dObj.label)}</span><span class="tpl-day-t">${toHHMM(dObj.startT)}</span></div><ul>${rows}</ul></div>`;
-    }).join('');
-    return `<article class="tpl-card" data-tplid="${esc(tpl.id)}">
+      return `<article class="tpl-card" data-tplid="${esc(tpl.id)}">
       <div class="tpl-head">
         <div class="tpl-badges">
           <span class="tag cat-tag">${esc(tpl.badge)}</span>
@@ -1697,23 +1868,23 @@ function renderTripTemplatesGrid() {
         <button type="button" class="sm swap-trigger" data-applytplday="${esc(tpl.id)}|${esc(curDay)}">Chỉ Ngày ${di + 1}</button>
       </div>
     </article>`;
-  }).join('');
-}
-
-function renderTripTemplates() {
-  const host = $('trip-templates');
-  if (!host) return;
-  const wasOpen = host.querySelector('details')?.open || false;
-  const keepSearchFocus = document.activeElement?.id === 'tpl-search';
-  if (keepSearchFocus) {
-    renderTripTemplatesGrid();
-    return;
+    }).join('');
   }
-  const catBtns = TPL_CATS.map(c => {
-    const cnt = c.id === 'all' ? TRIP_TEMPLATES.length : TRIP_TEMPLATES.filter(t => t.cat === c.id).length;
-    return `<button type="button" class="tpl-cat-btn${tplCat === c.id ? ' on' : ''}" data-tplcat="${c.id}">${esc(c.label)} <span class="f-cnt">${cnt}</span></button>`;
-  }).join('');
-  host.innerHTML = `<details class="trip-tpl-box"${wasOpen ? ' open' : ''}>
+
+  function renderTripTemplates() {
+    const host = $('trip-templates');
+    if (!host) return;
+    const wasOpen = host.querySelector('details')?.open || false;
+    const keepSearchFocus = document.activeElement?.id === 'tpl-search';
+    if (keepSearchFocus) {
+      renderTripTemplatesGrid();
+      return;
+    }
+    const catBtns = TPL_CATS.map(c => {
+      const cnt = c.id === 'all' ? TRIP_TEMPLATES.length : TRIP_TEMPLATES.filter(t => t.cat === c.id).length;
+      return `<button type="button" class="tpl-cat-btn${tplCat === c.id ? ' on' : ''}" data-tplcat="${c.id}">${esc(c.label)} <span class="f-cnt">${cnt}</span></button>`;
+    }).join('');
+    host.innerHTML = `<details class="trip-tpl-box"${wasOpen ? ' open' : ''}>
     <summary class="trip-tpl-sum">
       <span class="trip-tpl-sum-l">
         <span class="trip-tpl-pill">${TRIP_TEMPLATES.length} Mẫu lịch trình</span>
@@ -1731,69 +1902,69 @@ function renderTripTemplates() {
     </div>
     <div class="trip-tpl-grid" id="trip-tpl-grid"></div>
   </details>`;
-  renderTripTemplatesGrid();
-}
-
-// 4 tuyến mẫu sạch 1 mạch (đã kiểm chứng 0 vòng ngược, 0 cắt chéo, 0 quay lại điểm cũ)
-const CORRIDOR_PRESETS = [
-  {
-    id: 'east',
-    name: 'Tuyến Đông · Săn mây Cầu Đất',
-    desc: 'Đi thẳng 15km ra Cầu Đất 4h → về dần dọc QL20: Chùa Linh Phước → Túi Mơ To → Bánh căn Cô Lệ → Lẩu gà 668',
-    startT: 180,
-    stops: [
-      {id: 'may-caudat', w: 'dawn'},
-      {id: 'ci-linhphuoc', w: 'day'},
-      {id: 'cf-tuimoto', w: 'day'},
-      {id: 'an-banhcanle', w: 'breakfast'},
-      {id: 'an-lau668', w: 'dinner'}
-    ]
-  },
-  {
-    id: 'south',
-    name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn – Lẩu dê',
-    desc: 'Bánh canh Xuân An → Đồi Robin → Datanla → Hồ Tuyền Lâm (quay đầu) → Góc của Tùng → Lẩu dê → Phòng',
-    startT: 480,
-    stops: [
-      {id: 'an-banhcanh', w: 'breakfast'},
-      {id: 'ci-robin', w: 'day'},
-      {id: 'ci-datanla', w: 'day'},
-      {id: 'ci-tuyenlam', w: 'day'},
-      {id: 'cf-gocctung', w: 'sunset'},
-      {id: 'nh-laude', w: 'dinner'}
-    ]
-  },
-  {
-    id: 'west',
-    name: 'Tuyến Tây · Đèo Tà Nung – Hoàng Diệu',
-    desc: 'Bánh mì xíu mại Bé Linh → Wilder-nest → Gà nướng Tà Nung → Mê Linh (đỉnh 11km) → Hoàng Hôn Chiều → Lẩu bò Ba Toa',
-    startT: 450,
-    stops: [
-      {id: 'an-xiumaihd', w: 'breakfast'},
-      {id: 'cf-wildernest', w: 'day'},
-      {id: 'an-ganuong', w: 'lunch'},
-      {id: 'cf-melinh', w: 'day'},
-      {id: 'cf-chiecla', w: 'sunset'},
-      {id: 'nh-laubobatoa', w: 'dinner'}
-    ]
-  },
-  {
-    id: 'north',
-    name: 'Tuyến Bắc · Đồi Đa Phú – Bắc Trung tâm',
-    desc: 'Bún bò Công → Đồi Đa Phú (đỉnh 5.6km) → Là Việt Coffee → Ốc nhồi thịt 33 → Kem bơ Thanh Thảo',
-    startT: 360,
-    stops: [
-      {id: 'an-bunbocong', w: 'breakfast'},
-      {id: 'may-daphu', w: 'early'},
-      {id: 'cf-laviet', w: 'day'},
-      {id: 'nh-oc33', w: 'dinner'},
-      {id: 'an-kembo', w: 'night'}
-    ]
+    renderTripTemplatesGrid();
   }
-];
 
-function corridorBoxHtml(dk) {
-  return `<details class="corridor-box">
+  // 4 tuyến mẫu sạch 1 mạch (đã kiểm chứng 0 vòng ngược, 0 cắt chéo, 0 quay lại điểm cũ)
+  const CORRIDOR_PRESETS = [
+    {
+      id: 'east',
+      name: 'Tuyến Đông · Săn mây Cầu Đất',
+      desc: 'Đi thẳng 15km ra Cầu Đất 4h → về dần dọc QL20: Chùa Linh Phước → Túi Mơ To → Bánh căn Cô Lệ → Lẩu gà 668',
+      startT: 180,
+      stops: [
+        { id: 'may-caudat', w: 'dawn' },
+        { id: 'ci-linhphuoc', w: 'day' },
+        { id: 'cf-tuimoto', w: 'day' },
+        { id: 'an-banhcanle', w: 'breakfast' },
+        { id: 'an-lau668', w: 'dinner' }
+      ]
+    },
+    {
+      id: 'south',
+      name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn – Lẩu dê',
+      desc: 'Bánh canh Xuân An → Đồi Robin → Datanla → Hồ Tuyền Lâm (quay đầu) → Góc của Tùng → Lẩu dê → Phòng',
+      startT: 480,
+      stops: [
+        { id: 'an-banhcanh', w: 'breakfast' },
+        { id: 'ci-robin', w: 'day' },
+        { id: 'ci-datanla', w: 'day' },
+        { id: 'ci-tuyenlam', w: 'day' },
+        { id: 'cf-gocctung', w: 'sunset' },
+        { id: 'nh-laude', w: 'dinner' }
+      ]
+    },
+    {
+      id: 'west',
+      name: 'Tuyến Tây · Đèo Tà Nung – Hoàng Diệu',
+      desc: 'Bánh mì xíu mại Bé Linh → Wilder-nest → Gà nướng Tà Nung → Mê Linh (đỉnh 11km) → Hoàng Hôn Chiều → Lẩu bò Ba Toa',
+      startT: 450,
+      stops: [
+        { id: 'an-xiumaihd', w: 'breakfast' },
+        { id: 'cf-wildernest', w: 'day' },
+        { id: 'an-ganuong', w: 'lunch' },
+        { id: 'cf-melinh', w: 'day' },
+        { id: 'cf-chiecla', w: 'sunset' },
+        { id: 'nh-laubobatoa', w: 'dinner' }
+      ]
+    },
+    {
+      id: 'north',
+      name: 'Tuyến Bắc · Đồi Đa Phú – Bắc Trung tâm',
+      desc: 'Bún bò Công → Đồi Đa Phú (đỉnh 5.6km) → Là Việt Coffee → Ốc nhồi thịt 33 → Kem bơ Thanh Thảo',
+      startT: 360,
+      stops: [
+        { id: 'an-bunbocong', w: 'breakfast' },
+        { id: 'may-daphu', w: 'early' },
+        { id: 'cf-laviet', w: 'day' },
+        { id: 'nh-oc33', w: 'dinner' },
+        { id: 'an-kembo', w: 'night' }
+      ]
+    }
+  ];
+
+  function corridorBoxHtml(dk) {
+    return `<details class="corridor-box">
     <summary>Tuyến mẫu sạch 1 mạch (không vòng ngược)</summary>
     <div class="corridor-list">${CORRIDOR_PRESETS.map(pr => `
       <div class="corridor-item">
@@ -1805,56 +1976,96 @@ function corridorBoxHtml(dk) {
       </div>`).join('')}
     </div>
   </details>`;
-}
-
-// Kiểm tra độ thuận tuyến khi thêm/đổi 1 địa điểm vào 1 ngày (theo góc hướng & độ vòng thực)
-function routeFitForDay(dk, cand) {
-  const H = homePoint(), P = pmap();
-  const curStops = planOf(dk).stops.map(s => P[s.id]).filter(Boolean);
-  return R.corridorCheck(H, curStops, cand);
-}
-
-function suggestBetterDay(cand, excludeDk) {
-  const curFit = routeFitForDay(excludeDk, cand);
-  let best = null;
-  for (const dk of DAYS) {
-    if (dk === excludeDk) continue;
-    if (planOf(dk).stops.length >= 9) continue;
-    const f = routeFitForDay(dk, cand);
-    if (f.opposite) continue;
-    const score = (f.fit === 'good' ? 0 : f.fit === 'ok' ? 20 : 100) + f.detourKm;
-    if (!best || score < best.score) best = {dk, score, ...f};
   }
-  if (best && (curFit.opposite || best.detourKm + 1.5 < curFit.detourKm)) return best;
-  return null;
-}
 
-function findAlternatives(stop, targetMin, dk) {
-  const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
-  const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
-  const H = homePoint(), P = pmap();
-  const dayStopsWithout = dk ? planOf(dk).stops.filter(s => s.id !== stop.id).map(s => P[s.id]).filter(Boolean) : [];
-  return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
-    const km = R.hav(stop, p);
-    const {fit, detourKm, opposite} = R.corridorCheck(H, dayStopsWithout, p);
-    const op = R.parseOpenWindow(p.open);
-    const isOpenAtTarget = typeof targetMin !== 'number' || (targetMin >= op[0] && targetMin <= op[1]);
-    const sameCat = p.cat === stop.cat;
-    const isSim = sim.includes(p.cat);
-    const tier = (fit === 'bad' ? 30 : fit === 'ok' ? 2 : 0) + (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
-    const score = tier * 100 + detourKm * 2 + km - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
-    return {p, km, detourKm, fit, opposite, score, sameCat, isOpenAtTarget};
-  }).sort((a, b) => a.score - b.score);
-}
+  // Kiểm tra độ thuận tuyến khi thêm/đổi 1 địa điểm vào 1 ngày (theo góc hướng & độ vòng thực)
+  function routeFitForDay(dk, cand) {
+    const H = homePoint(), P = pmap();
+    const curStops = planOf(dk).stops.map(s => P[s.id]).filter(Boolean);
+    return R.corridorCheck(H, curStops, cand);
+  }
 
-function altRowHtml(label, badgeCls, item, actionHtml) {
-  const p = item.p || item;
-  const distTxt = typeof item.detourKm === 'number'
-    ? `+${item.detourKm.toFixed(1)} km · `
-    : typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
-  const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
-  const openTxt = p.open ? ` · Mở: ${esc(p.open)}` : '';
-  return `<div class="alt-row">
+  function suggestBetterDay(cand, excludeDk) {
+    const curFit = routeFitForDay(excludeDk, cand);
+    let best = null;
+    for (const dk of DAYS) {
+      if (dk === excludeDk) continue;
+      if (planOf(dk).stops.length >= 9) continue;
+      const f = routeFitForDay(dk, cand);
+      if (f.opposite) continue;
+      const score = (f.fit === 'good' ? 0 : f.fit === 'ok' ? 20 : 100) + f.detourKm;
+      if (!best || score < best.score) best = { dk, score, ...f };
+    }
+    if (best && (curFit.opposite || best.detourKm + 1.5 < curFit.detourKm)) return best;
+    return null;
+  }
+
+  function neighborsOfStop(dk, stopId) {
+    const H = homePoint();
+    if (curRes && curDay === dk && curRes.seq?.length >= 3) {
+      const si = curRes.seq.findIndex((pt, idx) => idx > 0 && idx < curRes.seq.length - 1 && pt.key === stopId);
+      if (si > 0) return { prevPt: curRes.seq[si - 1] || H, nextPt: curRes.seq[si + 1] || H };
+    }
+    const list = orderedRawStops(dk).flat.map(x => x.p);
+    const idx = list.findIndex(p => p.id === stopId);
+    if (idx < 0) return { prevPt: list[list.length - 1] || H, nextPt: H };
+    return { prevPt: idx > 0 ? list[idx - 1] : H, nextPt: idx + 1 < list.length ? list[idx + 1] : H };
+  }
+
+  function sessionAnchor(dk, sk) {
+    const H = homePoint();
+    const order = ['morn', 'aft', 'eve'];
+    const curIdx = order.indexOf(sk);
+    if (curRes && curDay === dk && curRes.best?.sched?.length) {
+      let anchor = H;
+      for (const sc of curRes.best.sched) {
+        const sSk = sessionOf(sc.arr);
+        if (order.indexOf(sSk) <= curIdx) {
+          const pt = curRes.stops[sc.i];
+          if (pt) anchor = pt;
+        }
+      }
+      return anchor;
+    }
+    const { bySess } = orderedRawStops(dk);
+    let anchor = H;
+    for (let oi = 0; oi <= curIdx; oi++) {
+      const arr = bySess[order[oi]];
+      if (arr && arr.length) anchor = arr[arr.length - 1].p;
+    }
+    return anchor;
+  }
+
+  function findAlternatives(stop, targetMin, dk) {
+    const used = new Set(DAYS.flatMap(d => planOf(d).stops.map(s => s.id)));
+    const sim = SIMILAR_CAT[stop.cat] || ['cafe', 'an'];
+    const H = homePoint(), P = pmap();
+    const dayStopsWithout = dk ? planOf(dk).stops.filter(s => s.id !== stop.id).map(s => P[s.id]).filter(Boolean) : [];
+    const { prevPt, nextPt } = dk ? neighborsOfStop(dk, stop.id) : { prevPt: stop, nextPt: null };
+    const anchorName = prevPt && prevPt.id !== 'home' ? shortLabel(prevPt.name) : 'Phòng';
+    return allPlaces().filter(p => p.cat !== 'o' && p.id !== stop.id && !used.has(p.id)).map(p => {
+      const { kmPrev, bridgeDetour } = R.bridgeFit(prevPt, p, nextPt);
+      const { fit, detourKm, opposite } = R.corridorCheck(H, dayStopsWithout, p);
+      const op = R.parseOpenWindow(p.open);
+      const isOpenAtTarget = typeof targetMin !== 'number' || (targetMin >= op[0] && targetMin <= op[1]);
+      const sameCat = p.cat === stop.cat;
+      const isSim = sim.includes(p.cat);
+      const tier = (fit === 'bad' ? 30 : fit === 'ok' ? 2 : 0) + (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
+      const score = tier * 100 + bridgeDetour * 2.6 + kmPrev * 1.8 + detourKm * 1.2 - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
+      return { p, km: kmPrev, kmPrev, anchorName, detourKm, bridgeDetour, fit, opposite, score, sameCat, isOpenAtTarget };
+    }).sort((a, b) => a.score - b.score);
+  }
+
+  function altRowHtml(label, badgeCls, item, actionHtml) {
+    const p = item.p || item;
+    const distTxt = typeof item.kmPrev === 'number'
+      ? `cách ${esc(item.anchorName || 'điểm trước')} ${item.kmPrev.toFixed(1)} km · `
+      : typeof item.detourKm === 'number'
+        ? `+${item.detourKm.toFixed(1)} km · `
+        : typeof item.km === 'number' ? `${item.km.toFixed(1)} km · ` : '';
+    const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
+    const openTxt = p.open ? ` · Mở: ${esc(p.open)}` : '';
+    return `<div class="alt-row">
     <div class="alt-left">
       ${imgTag(p, 'alt-thumb', 38)}
       <div class="alt-info">
@@ -1864,215 +2075,216 @@ function altRowHtml(label, badgeCls, item, actionHtml) {
     </div>
     <div class="alt-acts">${actionHtml}</div>
   </div>`;
-}
+  }
 
-function renderAltListHtml(dk, pi, sid, filterText, showAll) {
-  const st = pmap()[sid];
-  if (!st) return '';
-  const sc = curRes?.best?.sched?.find(x => curRes.stops[x.i]?.key === sid);
-  const allAlts = findAlternatives(st, sc?.arr, dk);
-  const qn = norm(String(filterText || '').trim());
-  const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
-  const filtered = qn ? allAlts.filter(it => matchPlace(it.p)) : allAlts;
-  const shown = (showAll || qn) ? filtered : filtered.slice(0, 5);
-  const moreCount = filtered.length - shown.length;
-  const rows = shown.map((item, idx) => {
-    const better = item.fit === 'bad' ? suggestBetterDay(item.p, dk) : null;
-    const label = item.fit === 'bad' ? 'Ngược tuyến' : !item.isOpenAtTarget ? 'Khác giờ' : (idx === 0 && !qn) ? 'Cùng tuyến' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Thuận đường';
-    const cls = item.fit === 'bad' ? 'bad' : !item.isOpenAtTarget ? 'closed-warn' : idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : 'near';
-    const acts = better
-      ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sessionOfWindow(item.p.w)}|${esc(item.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
-      : `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}"${item.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Chọn</button>`;
-    return altRowHtml(label, cls, item, `${acts}<a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`);
-  }).join('');
-  let usedMatchesHtml = '';
-  if (qn && !shown.length) {
+  function renderAltListHtml(dk, pi, sid, filterText, showAll) {
+    const st = pmap()[sid];
+    if (!st) return '';
+    const sc = curRes?.best?.sched?.find(x => curRes.stops[x.i]?.key === sid);
+    const allAlts = findAlternatives(st, sc?.arr, dk);
+    const qn = norm(String(filterText || '').trim());
+    const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
+    const filtered = qn ? allAlts.filter(it => matchPlace(it.p)) : allAlts;
+    const shown = (showAll || qn) ? filtered : filtered.slice(0, 5);
+    const moreCount = filtered.length - shown.length;
+    const rows = shown.map((item, idx) => {
+      const better = item.fit === 'bad' ? suggestBetterDay(item.p, dk) : null;
+      const label = item.fit === 'bad' ? 'Ngược tuyến' : !item.isOpenAtTarget ? 'Khác giờ' : (idx === 0 && !qn) ? 'Cùng tuyến' : idx === 1 ? 'Plan B' : idx === 2 ? 'Plan C' : 'Thuận đường';
+      const cls = item.fit === 'bad' ? 'bad' : !item.isOpenAtTarget ? 'closed-warn' : idx === 0 ? 'near' : idx === 1 ? '' : idx === 2 ? 'c' : 'near';
+      const acts = better
+        ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sessionOfWindow(item.p.w)}|${esc(item.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+        : `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}"${item.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Chọn</button>`;
+      return altRowHtml(label, cls, item, `${acts}<a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`);
+    }).join('');
+    let usedMatchesHtml = '';
+    if (qn && !shown.length) {
+      const usedMap = new Map();
+      DAYS.forEach((d, idx) => planOf(d).stops.forEach(s => usedMap.set(s.id, { d, num: idx + 1 })));
+      const usedHits = allPlaces().filter(p => p.cat !== 'o' && p.id !== sid && usedMap.has(p.id) && matchPlace(p));
+      if (usedHits.length) {
+        usedMatchesHtml = `<div class="alt-list">${usedHits.slice(0, 5).map(p => {
+          const u = usedMap.get(p.id);
+          const sameDay = u.d === dk;
+          return altRowHtml(sameDay ? 'Đã có hôm nay' : `Đang ở Ngày ${u.num}`, 'closed-warn', { p },
+            sameDay ? '<span class="note">Đã trong ngày</span>' : `<button type="button" class="sm" data-swapused="${esc(dk)}|${pi}|${esc(u.d)}|${esc(p.id)}">Đổi chéo</button>`);
+        }).join('')}</div>`;
+      }
+    }
+    return (rows ? `<div class="alt-list">${rows}</div>` : (usedMatchesHtml || '<span class="note">Không tìm thấy quán phù hợp.</span>'))
+      + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
+  }
+
+  function fillAltPanel(panel, dk, pi, sid, showAll) {
+    const st = pmap()[sid];
+    if (!st || !panel) return;
+    panel._newPt = null;
+    panel.innerHTML = `<div class="alt-head"><span>Thay thế "${esc(st.name)}"</span><button type="button" data-altclose="${esc(dk)}-${pi}" aria-label="Đóng">×</button></div>`
+      + `<input type="search" class="alt-search" data-altq="${esc(dk)}|${pi}|${esc(sid)}" placeholder="Tìm nhanh quán (gõ tên, món, khu vực)…">`
+      + `<button type="button" class="sm alt-new-btn" data-altnew="${esc(dk)}|${pi}|${esc(sid)}">+ Thêm vị trí mới & thay ngay</button>`
+      + `<div class="alt-new-wrap" hidden></div>`
+      + `<div class="alt-body">${renderAltListHtml(dk, pi, sid, '', showAll)}</div>`;
+    panel.hidden = false;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const inp = panel.querySelector('.alt-search');
+    if (inp && window.innerWidth > 768) inp.focus();
+  }
+
+  function defaultWindowForSession(sk, dk, place) {
+    if (R.WIN[sk]) return (sk === 'dawn' && dk !== 'd1') ? 'early' : sk;
+    if (sk === 'morn') {
+      if (place?.cat === 'may' && dk === 'd1') return 'dawn';
+      if (place?.cat === 'may') return 'early';
+      return 'breakfast';
+    }
+    if (sk === 'aft') {
+      if (place?.w === 'sunset') return 'sunset';
+      if (place?.cat === 'an') return 'lunch';
+      return 'day';
+    }
+    return place?.cat === 'nhau' ? 'night' : 'dinner';
+  }
+
+  function renderSessionListHtml(dk, sk, filterText) {
     const usedMap = new Map();
-    DAYS.forEach((d, idx) => planOf(d).stops.forEach(s => usedMap.set(s.id, {d, num: idx + 1})));
-    const usedHits = allPlaces().filter(p => p.cat !== 'o' && p.id !== sid && usedMap.has(p.id) && matchPlace(p));
-    if (usedHits.length) {
-      usedMatchesHtml = `<div class="alt-list">${usedHits.slice(0, 5).map(p => {
-        const u = usedMap.get(p.id);
-        const sameDay = u.d === dk;
-        return altRowHtml(sameDay ? 'Đã có hôm nay' : `Đang ở Ngày ${u.num}`, 'closed-warn', {p},
-          sameDay ? '<span class="note">Đã trong ngày</span>' : `<button type="button" class="sm" data-swapused="${esc(dk)}|${pi}|${esc(u.d)}|${esc(p.id)}">Đổi chéo</button>`);
-      }).join('')}</div>`;
+    DAYS.forEach((d, idx) => planOf(d).stops.forEach(s => usedMap.set(s.id, { d, num: idx + 1 })));
+    const qn = norm(String(filterText || '').trim());
+    const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
+
+    const anchor = sessionAnchor(dk, sk);
+    const anchorName = anchor && anchor.id !== 'home' ? shortLabel(anchor.name) : 'Phòng';
+    const allCands = allPlaces().filter(p => p.cat !== 'o' && !usedMap.has(p.id)).map(p => {
+      const op = R.parseOpenWindow(p.open);
+      const fits = sk === 'morn' ? op[0] < 690 : sk === 'aft' ? (op[0] < 1050 && op[1] > 690) : op[1] >= 1050;
+      const { fit, detourKm, opposite } = routeFitForDay(dk, p);
+      const kmPrev = anchor ? R.hav(anchor, p) : 0;
+      const catMatch = (sk === 'morn' && (p.cat === 'may' || p.cat === 'an' || p.cat === 'cafe'))
+        || (sk === 'aft' && (p.cat === 'checkin' || p.cat === 'cafe' || p.cat === 'an'))
+        || (sk === 'eve' && (p.nightView || p.cat === 'nhau' || p.w === 'dinner' || p.w === 'night'));
+      const eveBoost = (sk === 'eve' && p.nightView) ? -18 : (sk === 'eve' && p.cat === 'nhau') ? -14 : 0;
+      const fitRank = fit === 'good' ? 0 : fit === 'ok' ? 1 : 2;
+      const score = fitRank * 200 + (fits ? 0 : 65) + (catMatch ? 0 : 18) + eveBoost + kmPrev * 3.4 + detourKm * 1.6 - votesFor(p.id).net * 1.2 - (p.trust || 1);
+      return { p, fits, fit, detourKm, kmPrev, anchorName, opposite, score };
+    }).sort((a, b) => a.score - b.score);
+
+    const filtered = qn ? allCands.filter(it => matchPlace(it.p)) : allCands;
+    const shown = qn ? filtered : filtered.slice(0, 6);
+
+    const rowsHtml = shown.map(it => {
+      const better = it.fit === 'bad' ? suggestBetterDay(it.p, dk) : null;
+      const badge = it.fit === 'bad' ? 'Ngược tuyến' : !it.fits ? 'Khác giờ' : it.kmPrev <= 2.5 ? 'Gần điểm trước' : it.fit === 'good' ? 'Cùng tuyến' : 'Thuận đường';
+      const bCls = it.fit === 'bad' ? 'bad' : !it.fits ? 'closed-warn' : 'near';
+      const actBtn = better
+        ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sk}|${esc(it.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+        : `<button type="button" class="sm pri" data-spick="${esc(dk)}|${sk}|${esc(it.p.id)}"${it.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Thêm</button>`;
+      return altRowHtml(badge, bCls, it, actBtn);
+    }).join('');
+
+    // Nếu người dùng đang gõ search, hiển thị thêm các quán khớp đang nằm ở ngày khác để chuyển nhanh thay vì báo trống
+    let usedRowsHtml = '';
+    if (qn) {
+      const usedHits = allPlaces().filter(p => p.cat !== 'o' && usedMap.has(p.id) && matchPlace(p));
+      if (usedHits.length) {
+        usedRowsHtml = usedHits.slice(0, 6).map(p => {
+          const u = usedMap.get(p.id);
+          const sameDay = u.d === dk;
+          return altRowHtml(sameDay ? 'Đã có hôm nay' : `Đang ở Ngày ${u.num}`, 'closed-warn', { p },
+            sameDay
+              ? '<span class="note">Đã trong ngày</span>'
+              : `<button type="button" class="sm" data-movehere="${esc(u.d)}|${esc(dk)}|${sk}|${esc(p.id)}">Chuyển về đây</button>`);
+        }).join('');
+      }
     }
-  }
-  return (rows ? `<div class="alt-list">${rows}</div>` : (usedMatchesHtml || '<span class="note">Không tìm thấy quán phù hợp.</span>'))
-    + (moreCount > 0 ? `<button type="button" class="sm alt-more" data-altmore="${esc(dk)}|${pi}|${esc(sid)}">Xem thêm ${moreCount} quán chưa dùng</button>` : '');
-}
 
-function fillAltPanel(panel, dk, pi, sid, showAll) {
-  const st = pmap()[sid];
-  if (!st || !panel) return;
-  panel._newPt = null;
-  panel.innerHTML = `<div class="alt-head"><span>Thay thế "${esc(st.name)}"</span><button type="button" data-altclose="${esc(dk)}-${pi}" aria-label="Đóng">×</button></div>`
-    + `<input type="search" class="alt-search" data-altq="${esc(dk)}|${pi}|${esc(sid)}" placeholder="Tìm nhanh quán (gõ tên, món, khu vực)…">`
-    + `<button type="button" class="sm alt-new-btn" data-altnew="${esc(dk)}|${pi}|${esc(sid)}">+ Thêm vị trí mới & thay ngay</button>`
-    + `<div class="alt-new-wrap" hidden></div>`
-    + `<div class="alt-body">${renderAltListHtml(dk, pi, sid, '', showAll)}</div>`;
-  panel.hidden = false;
-  panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-  const inp = panel.querySelector('.alt-search');
-  if (inp && window.innerWidth > 768) inp.focus();
-}
-
-function defaultWindowForSession(sk, dk, place) {
-  if (R.WIN[sk]) return (sk === 'dawn' && dk !== 'd1') ? 'early' : sk;
-  if (sk === 'morn') {
-    if (place?.cat === 'may' && dk === 'd1') return 'dawn';
-    if (place?.cat === 'may') return 'early';
-    return 'breakfast';
-  }
-  if (sk === 'aft') {
-    if (place?.w === 'sunset') return 'sunset';
-    if (place?.cat === 'an') return 'lunch';
-    return 'day';
-  }
-  return place?.cat === 'nhau' ? 'night' : 'dinner';
-}
-
-function renderSessionListHtml(dk, sk, filterText) {
-  const usedMap = new Map();
-  DAYS.forEach((d, idx) => planOf(d).stops.forEach(s => usedMap.set(s.id, {d, num: idx + 1})));
-  const qn = norm(String(filterText || '').trim());
-  const matchPlace = p => norm(placeSearchBlob(p)).includes(qn);
-
-  const allCands = allPlaces().filter(p => p.cat !== 'o' && !usedMap.has(p.id)).map(p => {
-    const op = R.parseOpenWindow(p.open);
-    const fits = sk === 'morn' ? op[0] < 690 : sk === 'aft' ? (op[0] < 1050 && op[1] > 690) : op[1] >= 1050;
-    const {fit, detourKm, opposite} = routeFitForDay(dk, p);
-    const catMatch = (sk === 'morn' && (p.cat === 'may' || p.cat === 'an' || p.cat === 'cafe'))
-      || (sk === 'aft' && (p.cat === 'checkin' || p.cat === 'cafe' || p.cat === 'an'))
-      || (sk === 'eve' && (p.nightView || p.cat === 'nhau' || p.w === 'dinner' || p.w === 'night'));
-    const eveBoost = (sk === 'eve' && p.nightView) ? -25 : (sk === 'eve' && p.cat === 'nhau') ? -18 : 0;
-    const fitRank = fit === 'good' ? 0 : fit === 'ok' ? 1 : 2;
-    const score = fitRank * 200 + (fits ? 0 : 60) + (catMatch ? 0 : 15) + eveBoost + detourKm * 2 - votesFor(p.id).net * 1.5 - (p.trust || 1);
-    return {p, fits, fit, detourKm, opposite, score};
-  }).sort((a, b) => a.score - b.score);
-
-  const filtered = qn ? allCands.filter(it => matchPlace(it.p)) : allCands;
-  const shown = qn ? filtered : filtered.slice(0, 6);
-
-  const rowsHtml = shown.map(it => {
-    const better = it.fit === 'bad' ? suggestBetterDay(it.p, dk) : null;
-    const badge = it.fit === 'bad' ? 'Ngược tuyến' : !it.fits ? 'Khác giờ' : it.fit === 'good' ? 'Cùng tuyến' : 'Thuận đường';
-    const bCls = it.fit === 'bad' ? 'bad' : !it.fits ? 'closed-warn' : 'near';
-    const actBtn = better
-      ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sk}|${esc(it.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
-      : `<button type="button" class="sm pri" data-spick="${esc(dk)}|${sk}|${esc(it.p.id)}"${it.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Thêm</button>`;
-    return altRowHtml(badge, bCls, it, actBtn);
-  }).join('');
-
-  // Nếu người dùng đang gõ search, hiển thị thêm các quán khớp đang nằm ở ngày khác để chuyển nhanh thay vì báo trống
-  let usedRowsHtml = '';
-  if (qn) {
-    const usedHits = allPlaces().filter(p => p.cat !== 'o' && usedMap.has(p.id) && matchPlace(p));
-    if (usedHits.length) {
-      usedRowsHtml = usedHits.slice(0, 6).map(p => {
-        const u = usedMap.get(p.id);
-        const sameDay = u.d === dk;
-        return altRowHtml(sameDay ? 'Đã có hôm nay' : `Đang ở Ngày ${u.num}`, 'closed-warn', {p},
-          sameDay
-            ? '<span class="note">Đã trong ngày</span>'
-            : `<button type="button" class="sm" data-movehere="${esc(u.d)}|${esc(dk)}|${sk}|${esc(p.id)}">Chuyển về đây</button>`);
-      }).join('');
-    }
+    if (!rowsHtml && !usedRowsHtml) return '<span class="note">Không tìm thấy quán phù hợp — thử từ khoá khác hoặc bấm "+ Thêm vị trí mới".</span>';
+    return `<div class="alt-list">${rowsHtml}${usedRowsHtml}</div>`;
   }
 
-  if (!rowsHtml && !usedRowsHtml) return '<span class="note">Không tìm thấy quán phù hợp — thử từ khoá khác hoặc bấm "+ Thêm vị trí mới".</span>';
-  return `<div class="alt-list">${rowsHtml}${usedRowsHtml}</div>`;
-}
+  function openSessionPicker(panel, dk, sk) {
+    if (!panel) return;
+    panel._newPt = null;
+    panel.innerHTML = `<div class="alt-head"><span>Thêm vào ${SESSIONS[sk].label}</span><button type="button" data-sclose="${esc(dk)}-${sk}" aria-label="Đóng">×</button></div>`
+      + `<input type="search" class="alt-search" data-sq="${esc(dk)}|${sk}" placeholder="Tìm nhanh quán (gõ tên, món, khu vực)…">`
+      + `<button type="button" class="sm alt-new-btn" data-snew="${esc(dk)}|${sk}">+ Thêm vị trí mới bằng link Maps</button>`
+      + `<div class="alt-new-wrap" hidden></div>`
+      + `<div class="alt-body">${renderSessionListHtml(dk, sk, '')}</div>`;
+    panel.hidden = false;
+    panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    const inp = panel.querySelector('.alt-search');
+    if (inp && window.innerWidth > 768) inp.focus();
+  }
 
-function openSessionPicker(panel, dk, sk) {
-  if (!panel) return;
-  panel._newPt = null;
-  panel.innerHTML = `<div class="alt-head"><span>Thêm vào ${SESSIONS[sk].label}</span><button type="button" data-sclose="${esc(dk)}-${sk}" aria-label="Đóng">×</button></div>`
-    + `<input type="search" class="alt-search" data-sq="${esc(dk)}|${sk}" placeholder="Tìm nhanh quán (gõ tên, món, khu vực)…">`
-    + `<button type="button" class="sm alt-new-btn" data-snew="${esc(dk)}|${sk}">+ Thêm vị trí mới bằng link Maps</button>`
-    + `<div class="alt-new-wrap" hidden></div>`
-    + `<div class="alt-body">${renderSessionListHtml(dk, sk, '')}</div>`;
-  panel.hidden = false;
-  panel.scrollIntoView({behavior: 'smooth', block: 'nearest'});
-  const inp = panel.querySelector('.alt-search');
-  if (inp && window.innerWidth > 768) inp.focus();
-}
-
-// ---------- vẽ lộ trình: hiện các địa điểm trước, bấm "Tạo đường đi hợp lí" mới tối ưu & vẽ đường ----------
-async function renderDay() {
-  const my = ++dayToken;
-  const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
-  $('daytabs').innerHTML = DAYS.map((d, i) => {
-    const cnt = planOf(d).stops.filter(s => P[s.id]).length;
-    return `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">
+  // ---------- vẽ lộ trình: hiện các địa điểm trước, bấm "Tạo đường đi hợp lí" mới tối ưu & vẽ đường ----------
+  async function renderDay() {
+    const my = ++dayToken;
+    const pl = planOf(curDay), H = homePoint(), P = pmap(), di = DAYS.indexOf(curDay);
+    $('daytabs').innerHTML = DAYS.map((d, i) => {
+      const cnt = planOf(d).stops.filter(s => P[s.id]).length;
+      return `<button type="button" data-day="${d}" class="${d === curDay ? 'on' : ''}">
       <span class="d-top"><span class="d-num">Ngày ${i + 1}</span><span class="d-cnt${cnt === 0 ? ' empty' : ''}" data-dcnt="${d}" title="${cnt} địa điểm">${cnt}</span></span>
       ${dayDate(i) ? `<span class="d-date">${dlabel(dayDate(i))}</span>` : ''}
     </button>`;
-  }).join('');
-  const built = isRouteBuilt(curDay);
-  syncMapButtons();
-  renderTripTemplates();
+    }).join('');
+    const built = isRouteBuilt(curDay);
+    syncMapButtons();
+    renderTripTemplates();
 
-  const altPairHtml = (stopCfg, pi) => {
-    const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
-    if (!altP) {
-      return `<div class="alt-pair alt-empty"><span class="alt-pair-txt">Chưa có Plan phụ (X)</span><button type="button" class="sm alt-suggest-btn" data-autoalt="${esc(curDay)}|${pi}" title="Tự động chọn quán cùng loại gần & thuận tuyến nhất làm Plan phụ">＋ Gợi ý phụ (X)</button></div>`;
-    }
-    return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
-  };
+    const altPairHtml = (stopCfg, pi) => {
+      const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
+      if (!altP) {
+        return `<div class="alt-pair alt-empty"><span class="alt-pair-txt">Chưa có Plan phụ (X)</span><button type="button" class="sm alt-suggest-btn" data-autoalt="${esc(curDay)}|${pi}" title="Tự động chọn quán cùng loại gần & thuận tuyến nhất làm Plan phụ">＋ Gợi ý phụ (X)</button></div>`;
+      }
+      return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
+    };
 
-  const dayBriefHtml = () => {
-    const valid = pl.stops.filter(s => P[s.id]);
-    if (!valid.length) return '';
-    const estCost = Math.round(valid.reduce((acc, s) => acc + avgP(P[s.id]), 0));
-    const altReady = valid.filter(s => s.alt && P[s.alt]).length;
-    const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
-    return `<div class="day-brief" id="day-brief" aria-label="Tóm tắt nhanh trong ngày">
+    const dayBriefHtml = () => {
+      const valid = pl.stops.filter(s => P[s.id]);
+      if (!valid.length) return '';
+      const estCost = Math.round(valid.reduce((acc, s) => acc + avgP(P[s.id]), 0));
+      const altReady = valid.filter(s => s.alt && P[s.alt]).length;
+      const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
+      return `<div class="day-brief" id="day-brief" aria-label="Tóm tắt nhanh trong ngày">
       <span class="db-pill" data-db-cost="1" title="Ước tính ăn uống &amp; vé tham quan riêng Ngày ${di + 1} (chưa tính phòng/xe)">Dự kiến ~<b>${estCost ? k(estCost) : '0k'}</b>/ng</span>
       <span class="db-pill${altReady === valid.length ? ' full' : ''}" data-db-alt="1" title="Số điểm đã gắn phương án dự phòng Plan phụ (X)">Phụ (X):&nbsp;<b>${altReady}/${valid.length}</b></span>
       ${outCnt ? `<span class="db-pill warn" data-db-out="1">${outCnt} ngoài trời</span>` : ''}
     </div>`;
-  };
+    };
 
-  // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
-  renderWeather();
-  if (!built) {
-    curRes = null;
-    const rawStops = pl.stops.map((s, pi) => P[s.id] ? {s, st: P[s.id], pi} : null).filter(Boolean);
-    const bySess = {morn: [], aft: [], eve: []};
-    rawStops.forEach((item, idx) => bySess[sessionOfWindow(item.s.w, item.s.at)].push({...item, idx}));
+    // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
+    renderWeather();
+    if (!built) {
+      curRes = null;
+      const { bySess, flat: rawStops } = orderedRawStops(curDay);
 
-    let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
-    h += dayBriefHtml();
-    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+      let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
+      h += dayBriefHtml();
+      h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
       <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
-    for (const sk of ['morn', 'aft', 'eve']) {
-      const items = bySess[sk];
-      h += `<div class="session-head ${sk}" id="sess-${sk}">
+      for (const sk of ['morn', 'aft', 'eve']) {
+        const items = bySess[sk];
+        h += `<div class="session-head ${sk}" id="sess-${sk}">
         <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
         <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+ Thêm</button></span>
       </div>
       <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
-      if (!items.length) {
-        h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>`;
-        continue;
-      }
-      if (sk === 'eve' && items.length > 2) {
-        h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm (1 ăn / chợ đêm + 1 cà phê view tối) để kịp nghỉ ngơi.</div>`;
-      }
-      for (const {s, st, pi, idx} of items) {
-        const curStay = Number(s.stay) > 0 ? Number(s.stay) : (R.STAY[st.cat] || 60);
-        const stayOpts = [30, 45, 60, 90, 120, 180];
-        if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
-        stayOpts.sort((a, b) => a - b);
-        const timeVal = typeof s.at === 'number' ? toHHMM(s.at) : '';
-        const outdoor = rainPlanMode && isOutdoorPlace(st);
-        const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
-        const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
-        const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-        h += `<div class="node"><div class="tm">
+        if (!items.length) {
+          h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>`;
+          continue;
+        }
+        if (sk === 'eve' && items.length > 2) {
+          h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm (1 ăn / chợ đêm + 1 cà phê view tối) để kịp nghỉ ngơi.</div>`;
+        }
+        for (const { s, st, pi, idx } of items) {
+          const curStay = Number(s.stay) > 0 ? Number(s.stay) : (R.STAY[st.cat] || 60);
+          const stayOpts = [30, 45, 60, 90, 120, 180];
+          if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+          stayOpts.sort((a, b) => a - b);
+          const timeVal = typeof s.at === 'number' ? toHHMM(s.at) : '';
+          const outdoor = rainPlanMode && isOutdoorPlace(st);
+          const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
+          const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
+          const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
+          h += `<div class="node"><div class="tm">
             <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
             <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           </div>
@@ -2091,89 +2303,90 @@ async function renderDay() {
             <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
             <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
           <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+        }
+      }
+
+      h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
+      h += corridorBoxHtml(curDay);
+      $('daylist').innerHTML = h;
+      const wp = rawStops.map(x => gmQuery(x.st)).join('|');
+      $('b-all').href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(H))}&destination=${encodeURIComponent(gmQuery(H))}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
+      drawPinsOnly(curDay);
+      return;
+    }
+
+    // Chế độ 2: Đã bấm "Tạo đường đi hợp lí" -> chạy OSRM + tối ưu + vẽ đường
+    if (!$('daylist').children.length) $('daylist').innerHTML = '<p class="note">Đang tính đường đi…</p>';
+    let res;
+    try { res = await computeDay(curDay); } catch (e) { $('daylist').innerHTML = '<p>Không tính được lộ trình: ' + esc(e.message) + '</p>'; return; }
+    if (my !== dayToken) return;
+    curRes = res;
+    const { stops, best, seq, legs } = res;
+
+    const bySess = { morn: [], aft: [], eve: [] };
+    best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({ s, idx }));
+
+    let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
+    h += dayBriefHtml();
+    const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
+    if (best.sched.length) {
+      const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
+      const apexTxt = apexPt ? ` · quay đầu tại "${esc(shortLabel(apexPt.name))}"` : '';
+      if (best.grade === 'clean') {
+        h += `<div class="route-grade clean"><span>✓ Đi thẳng 1 mạch${apexTxt} → về thẳng Phòng</span></div>`;
+      } else if (best.grade === 'branch') {
+        h += `<div class="route-grade branch"><span>✓ Thuận đường${apexTxt} · rẽ nhánh gọn chiều về → về Phòng</span></div>`;
+      } else {
+        const badSeqIdx = best.badStopSeqIdxs?.[0];
+        const badStop = (badSeqIdx && seq[badSeqIdx]) ? seq[badSeqIdx] : null;
+        const reason = best.skipLoopbacks > 0 ? 'bỏ qua điểm gần hơn rồi mới vòng lại'
+          : best.outboundBacktracks > 0 ? 'lùi lại giữa chiều đi trước khi tới điểm xa nhất'
+            : best.returnTowardApex > 0 ? 'đã quay đầu về nhưng lại chạy ngược lên hướng cũ'
+              : best.extraSpikes > 0 ? 'rẽ sang nhánh khác quá xa / vòng ra–về nhiều lần'
+                : best.revisits > 0 ? 'vòng lại gần điểm vừa đi trên chiều về'
+                  : 'đường đi bị cắt chéo';
+        const better = badStop ? suggestBetterDay(badStop, curDay) : null;
+        const badPi = badStop ? pl.stops.findIndex(x => x.id === badStop.key) : -1;
+        const fixBtn = hasLockedTime
+          ? `<button type="button" class="sm pri" data-optimize="${esc(curDay)}">Sắp thẳng lại</button>`
+          : (better && badPi >= 0)
+            ? `<button type="button" class="sm pri" data-shiftday="${esc(curDay)}|${badPi}|${esc(better.dk)}">Chuyển sang Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
+            : '';
+        h += `<div class="route-warn"><span>Phát hiện ngược đường (${reason}${badStop ? ' tại "' + esc(badStop.name) + '"' : ''}).</span>${fixBtn}</div>`;
       }
     }
 
-    h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Nghỉ ngơi tại phòng.'}</div></div></div>`;
-    h += corridorBoxHtml(curDay);
-    $('daylist').innerHTML = h;
-    const wp = rawStops.map(x => gmQuery(x.st)).join('|');
-    $('b-all').href = `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(H))}&destination=${encodeURIComponent(gmQuery(H))}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
-    drawPinsOnly(curDay);
-    return;
-  }
-
-  // Chế độ 2: Đã bấm "Tạo đường đi hợp lí" -> chạy OSRM + tối ưu + vẽ đường
-  if (!$('daylist').children.length) $('daylist').innerHTML = '<p class="note">Đang tính đường đi…</p>';
-  let res;
-  try { res = await computeDay(curDay); } catch (e) { $('daylist').innerHTML = '<p>Không tính được lộ trình: ' + esc(e.message) + '</p>'; return; }
-  if (my !== dayToken) return;
-  curRes = res;
-  const {stops, best, seq, legs} = res;
-
-  const bySess = {morn: [], aft: [], eve: []};
-  best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({s, idx}));
-
-  let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
-  h += dayBriefHtml();
-  const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
-  if (best.sched.length) {
-    const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
-    const apexTxt = apexPt ? ` · quay đầu tại "${esc(shortLabel(apexPt.name))}"` : '';
-    if (best.grade === 'clean') {
-      h += `<div class="route-grade clean"><span>✓ Đi thẳng 1 mạch${apexTxt} → về thẳng Phòng</span></div>`;
-    } else if (best.grade === 'branch') {
-      h += `<div class="route-grade branch"><span>✓ Thuận đường${apexTxt} · rẽ nhánh gọn chiều về → về Phòng</span></div>`;
-    } else {
-      const badSeqIdx = best.badStopSeqIdxs?.[0];
-      const badStop = (badSeqIdx && seq[badSeqIdx]) ? seq[badSeqIdx] : null;
-      const reason = best.outboundBacktracks > 0 ? 'lùi lại giữa chiều đi trước khi tới điểm xa nhất'
-        : best.returnTowardApex > 0 ? 'đã quay đầu về nhưng lại chạy ngược lên hướng cũ'
-        : best.extraSpikes > 0 ? 'rẽ sang nhánh khác quá xa / vòng ra–về nhiều lần'
-        : best.revisits > 0 ? 'vòng lại gần điểm vừa đi trên chiều về'
-        : 'đường đi bị cắt chéo';
-      const better = badStop ? suggestBetterDay(badStop, curDay) : null;
-      const badPi = badStop ? pl.stops.findIndex(x => x.id === badStop.key) : -1;
-      const fixBtn = hasLockedTime
-        ? `<button type="button" class="sm pri" data-optimize="${esc(curDay)}">Sắp thẳng lại</button>`
-        : (better && badPi >= 0)
-          ? `<button type="button" class="sm pri" data-shiftday="${esc(curDay)}|${badPi}|${esc(better.dk)}">Chuyển sang Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
-          : '';
-      h += `<div class="route-warn"><span>Phát hiện ngược đường (${reason}${badStop ? ' tại "' + esc(badStop.name) + '"' : ''}).</span>${fixBtn}</div>`;
-    }
-  }
-
-  h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
     <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
-  for (const sk of ['morn', 'aft', 'eve']) {
-    const items = bySess[sk];
-    h += `<div class="session-head ${sk}" id="sess-${sk}">
+    for (const sk of ['morn', 'aft', 'eve']) {
+      const items = bySess[sk];
+      h += `<div class="session-head ${sk}" id="sess-${sk}">
       <span class="s-title">${SESSIONS[sk].icon}<span>${SESSIONS[sk].label}</span></span>
       <span class="s-right"><span class="s-meta">${SESSIONS[sk].range}</span><button type="button" class="sess-add-btn" data-sadd="${esc(curDay)}|${sk}" aria-label="Thêm điểm vào ${SESSIONS[sk].label}">+ Thêm</button></span>
     </div>
     <div class="alt-panel sess-picker" id="sadd-${esc(curDay)}-${sk}" hidden></div>`;
 
-    if (!items.length) {
-      h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>`;
-      continue;
-    }
-    if (sk === 'eve' && items.length > 2) {
-      h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm (1 ăn / chợ đêm + 1 cà phê view tối) để kịp nghỉ ngơi.</div>`;
-    }
+      if (!items.length) {
+        h += `<button type="button" class="sess-empty-btn ${sk}" data-sadd="${esc(curDay)}|${sk}">+ Thêm điểm ${SESSIONS[sk].label.toLowerCase()}</button>`;
+        continue;
+      }
+      if (sk === 'eve' && items.length > 2) {
+        h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm (1 ăn / chợ đêm + 1 cà phê view tối) để kịp nghỉ ngơi.</div>`;
+      }
 
-    for (const {s, idx} of items) {
-      const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
-      const curStay = s.stay || R.STAY[st.cat] || 60;
-      const stayOpts = [30, 45, 60, 90, 120, 180];
-      if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
-      stayOpts.sort((a, b) => a - b);
-      const outdoor = rainPlanMode && isOutdoorPlace(st);
-      const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
-      const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
-      const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-      h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
-      h += `<div class="node"><div class="tm">
+      for (const { s, idx } of items) {
+        const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
+        const curStay = s.stay || R.STAY[st.cat] || 60;
+        const stayOpts = [30, 45, 60, 90, 120, 180];
+        if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+        stayOpts.sort((a, b) => a - b);
+        const outdoor = rainPlanMode && isOutdoorPlace(st);
+        const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
+        const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
+        const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
+        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+        h += `<div class="node"><div class="tm">
           <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
@@ -2195,105 +2408,105 @@ async function renderDay() {
           <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
           <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
         <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+      }
     }
-  }
 
-  const lastL = legs[legs.length - 1];
-  const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
-  if (best.sched.length) {
-    h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường</span></a></div></div>`;
-  }
-  h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
-  h += corridorBoxHtml(curDay);
-
-  $('daylist').innerHTML = h;
-  $('b-all').href = allUrl(res);
-  drawMap(res);
-}
-function allUrl(res) {
-  const wp = res.seq.slice(1, -1).map(gmQuery).join('|');
-  const o = res.seq[0], d = res.H;
-  return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(o))}&destination=${encodeURIComponent(gmQuery(d))}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
-}
-async function savePlan(dk, stops) {
-  const pl = planOf(dk);
-  return put('plan', dk, {start: pl.start, startT: pl.startT, stops});
-}
-async function addStopToDay(id, dk) {
-  const pl = planOf(dk);
-  if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return false; }
-  const usedDay = DAYS.find(d => planOf(d).stops.some(s => s.id === id));
-  if (usedDay) { toast(`Điểm này đã có ở Ngày ${DAYS.indexOf(usedDay) + 1}.`, 'err'); return false; }
-  const p = pmap()[id]; if (!p) return false;
-  const w = p.w === 'dawn' && dk !== 'd1' ? 'day' : (p.w || 'day');
-  const ok = await savePlan(dk, pl.stops.concat([{id, w}]));
-  if (ok) toast(`Đã thêm "${p.name}" vào Ngày ${DAYS.indexOf(dk) + 1}`, 'ok');
-  return ok;
-}
-
-// ---------- các tab khác ----------
-function renderHead() {
-  $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
-}
-function renderPlaces() {
-  const list = allPlaces();
-
-  const sortEl = $('place-sort');
-  if (sortEl && sortEl.value !== placeSort) sortEl.value = placeSort;
-
-  const counts = {all: list.length, nightview: list.filter(p => p.nightView).length, rain: list.filter(p => p.rain).length, approx: list.filter(p => p.approx).length};
-  for (const cid of Object.keys(CATS)) counts[cid] = list.filter(p => p.cat === cid).length;
-
-  const fs = [['all', 'Tất cả']]
-    .concat(Object.entries(CATS))
-    .concat(counts.nightview ? [['nightview', 'View tối']] : [])
-    .concat(counts.rain ? [['rain', 'Tránh mưa']] : [])
-    .concat(counts.approx ? [['approx', 'Cần sửa vị trí']] : []);
-
-  $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)} <span class="f-cnt">${counts[id] || 0}</span></button>`).join('');
-
-  const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, {dk: d, num: i + 1})));
-  const qn = norm(searchQ.trim());
-  const matchQ = p => !qn || norm(placeSearchBlob(p)).includes(qn);
-  let fallbackAll = false;
-  let shown = list.filter(p => {
-    const matchFilt = filt === 'all' || (filt === 'nightview' ? !!p.nightView : filt === 'rain' ? !!p.rain : filt === 'approx' ? !!p.approx : p.cat === filt);
-    return matchFilt && matchQ(p);
-  }).map(p => ({p, v: votesFor(p.id)}));
-  if (qn && !shown.length && filt !== 'all') {
-    const allHits = list.filter(matchQ).map(p => ({p, v: votesFor(p.id)}));
-    if (allHits.length) {
-      shown = allHits;
-      fallbackAll = true;
+    const lastL = legs[legs.length - 1];
+    const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
+    if (best.sched.length) {
+      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường</span></a></div></div>`;
     }
+    h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
+    h += corridorBoxHtml(curDay);
+
+    $('daylist').innerHTML = h;
+    $('b-all').href = allUrl(res);
+    drawMap(res);
+  }
+  function allUrl(res) {
+    const wp = res.seq.slice(1, -1).map(gmQuery).join('|');
+    const o = res.seq[0], d = res.H;
+    return `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(gmQuery(o))}&destination=${encodeURIComponent(gmQuery(d))}${wp ? '&waypoints=' + encodeURIComponent(wp) : ''}&travelmode=two-wheeler`;
+  }
+  async function savePlan(dk, stops) {
+    const pl = planOf(dk);
+    return put('plan', dk, { start: pl.start, startT: pl.startT, stops });
+  }
+  async function addStopToDay(id, dk) {
+    const pl = planOf(dk);
+    if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return false; }
+    const usedDay = DAYS.find(d => planOf(d).stops.some(s => s.id === id));
+    if (usedDay) { toast(`Điểm này đã có ở Ngày ${DAYS.indexOf(usedDay) + 1}.`, 'err'); return false; }
+    const p = pmap()[id]; if (!p) return false;
+    const w = p.w === 'dawn' && dk !== 'd1' ? 'day' : (p.w || 'day');
+    const ok = await savePlan(dk, pl.stops.concat([{ id, w }]));
+    if (ok) toast(`Đã thêm "${p.name}" vào Ngày ${DAYS.indexOf(dk) + 1}`, 'ok');
+    return ok;
   }
 
-  const subEl = $('places-sub');
-  if (subEl) {
-    subEl.textContent = qn ? `${shown.length}/${list.length} kết quả` : `${list.length} địa điểm`;
+  // ---------- các tab khác ----------
+  function renderHead() {
+    $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
   }
+  function renderPlaces() {
+    const list = allPlaces();
 
-  if (placeSort === 'price-asc') shown.sort((a, b) => avgP(a.p) - avgP(b.p) || b.p.trust - a.p.trust);
-  else if (placeSort === 'price-desc') shown.sort((a, b) => avgP(b.p) - avgP(a.p) || b.p.trust - a.p.trust);
-  else if (placeSort === 'zone') shown.sort((a, b) => String(a.p.zone).localeCompare(String(b.p.zone)) || b.p.trust - a.p.trust);
-  else shown.sort((a, b) => b.v.net - a.v.net || b.p.trust - a.p.trust || a.p.name.localeCompare(b.p.name, 'vi'));
+    const sortEl = $('place-sort');
+    if (sortEl && sortEl.value !== placeSort) sortEl.value = placeSort;
 
-  const stayed = cfgStay();
-  const fallbackNote = fallbackAll
-    ? `<div class="search-fallback-note">Không có trong mục đang lọc — đang hiện <b>${shown.length}</b> kết quả trong tất cả ${list.length} địa điểm. <button type="button" class="link-btn" data-f="all">Về Tất cả</button></div>`
-    : '';
-  $('places').innerHTML = fallbackNote + (shown.map(({p, v}) => {
-    const my = S.votes[me]?.v?.[p.id] || 0, planHit = inPlan.get(p.id);
-    const dayNum = planHit?.num || 0;
-    const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
-    const hintLine = (p.cat === 'an' || p.cat === 'nhau') && p.menu?.length
-      ? `Menu: ${p.menu[0].n} (${p.menu[0].p})`
-      : p.cat === 'cafe' && p.view
-        ? `View: ${p.view.slice(0, 72)}${p.view.length > 72 ? '…' : ''}`
-        : (p.cat === 'may' || p.cat === 'checkin') && p.tickets?.length
-          ? `Vé: ${p.tickets[0].n} — ${p.tickets[0].p}`
-          : '';
-    return `<div class="card place${dayNum ? ' in-plan' : ''}">
+    const counts = { all: list.length, nightview: list.filter(p => p.nightView).length, rain: list.filter(p => p.rain).length, approx: list.filter(p => p.approx).length };
+    for (const cid of Object.keys(CATS)) counts[cid] = list.filter(p => p.cat === cid).length;
+
+    const fs = [['all', 'Tất cả']]
+      .concat(Object.entries(CATS))
+      .concat(counts.nightview ? [['nightview', 'View tối']] : [])
+      .concat(counts.rain ? [['rain', 'Tránh mưa']] : [])
+      .concat(counts.approx ? [['approx', 'Cần sửa vị trí']] : []);
+
+    $('filters').innerHTML = fs.map(([id, n]) => `<button type="button" data-f="${id}" class="${filt === id ? 'on' : ''}">${esc(n)} <span class="f-cnt">${counts[id] || 0}</span></button>`).join('');
+
+    const inPlan = new Map(); DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, { dk: d, num: i + 1 })));
+    const qn = norm(searchQ.trim());
+    const matchQ = p => !qn || norm(placeSearchBlob(p)).includes(qn);
+    let fallbackAll = false;
+    let shown = list.filter(p => {
+      const matchFilt = filt === 'all' || (filt === 'nightview' ? !!p.nightView : filt === 'rain' ? !!p.rain : filt === 'approx' ? !!p.approx : p.cat === filt);
+      return matchFilt && matchQ(p);
+    }).map(p => ({ p, v: votesFor(p.id) }));
+    if (qn && !shown.length && filt !== 'all') {
+      const allHits = list.filter(matchQ).map(p => ({ p, v: votesFor(p.id) }));
+      if (allHits.length) {
+        shown = allHits;
+        fallbackAll = true;
+      }
+    }
+
+    const subEl = $('places-sub');
+    if (subEl) {
+      subEl.textContent = qn ? `${shown.length}/${list.length} kết quả` : `${list.length} địa điểm`;
+    }
+
+    if (placeSort === 'price-asc') shown.sort((a, b) => avgP(a.p) - avgP(b.p) || b.p.trust - a.p.trust);
+    else if (placeSort === 'price-desc') shown.sort((a, b) => avgP(b.p) - avgP(a.p) || b.p.trust - a.p.trust);
+    else if (placeSort === 'zone') shown.sort((a, b) => String(a.p.zone).localeCompare(String(b.p.zone)) || b.p.trust - a.p.trust);
+    else shown.sort((a, b) => b.v.net - a.v.net || b.p.trust - a.p.trust || a.p.name.localeCompare(b.p.name, 'vi'));
+
+    const stayed = cfgStay();
+    const fallbackNote = fallbackAll
+      ? `<div class="search-fallback-note">Không có trong mục đang lọc — đang hiện <b>${shown.length}</b> kết quả trong tất cả ${list.length} địa điểm. <button type="button" class="link-btn" data-f="all">Về Tất cả</button></div>`
+      : '';
+    $('places').innerHTML = fallbackNote + (shown.map(({ p, v }) => {
+      const my = S.votes[me]?.v?.[p.id] || 0, planHit = inPlan.get(p.id);
+      const dayNum = planHit?.num || 0;
+      const priceLabel = p.p[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
+      const hintLine = (p.cat === 'an' || p.cat === 'nhau') && p.menu?.length
+        ? `Menu: ${p.menu[0].n} (${p.menu[0].p})`
+        : p.cat === 'cafe' && p.view
+          ? `View: ${p.view.slice(0, 72)}${p.view.length > 72 ? '…' : ''}`
+          : (p.cat === 'may' || p.cat === 'checkin') && p.tickets?.length
+            ? `Vé: ${p.tickets[0].n} — ${p.tickets[0].p}`
+            : '';
+      return `<div class="card place${dayNum ? ' in-plan' : ''}">
       <div class="place-media-row">
         <img class="place-thumb" data-detail="${esc(p.id)}" src="${esc(placeImg(p))}" alt="${esc(p.name)}" width="84" height="84" loading="lazy" decoding="async" title="Bấm xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
         <div class="place-media-body">
@@ -2321,215 +2534,215 @@ function renderPlaces() {
       ${!dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
       <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : ''}${v.down.length ? ' · Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span></div></div>`;
-  }).join('') || '<p class="note">Không tìm thấy địa điểm phù hợp bộ lọc.</p>');
-}
-
-function budget() {
-  const F = D.fixed, items = [], P = pmap();
-  const stay = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
-  items.push(['Xe Sài Gòn – Đà Lạt (2 chiều)', F.bus]);
-  items.push(['Chỗ ở ' + F.nights + ' đêm' + (stay ? ': ' + stay.name : ' (tạm 150k/đêm)'), (stay ? avgP(stay) : 150) * F.nights]);
-  items.push(['Thuê xe máy 3 ngày (chia 2)', F.bike]); items.push(['Xăng (chia 2)', F.fuel]);
-  const byCat = {};
-  for (const d of DAYS) for (const s of planOf(d).stops) { const p = P[s.id]; if (p) byCat[p.cat] = (byCat[p.cat] || 0) + avgP(p); }
-  for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c], byCat[c]]);
-  const sub = items.reduce((a, b) => a + b[1], 0);
-  items.push(['Dự phòng ' + Math.round(F.buffer * 100) + '%', sub * F.buffer]);
-  return {items, total: sub * (1 + F.buffer), stay};
-}
-
-function renderBudget() {
-  const b = budget(), F = D.fixed, max = F.max * 1.25, nMem = members().length;
-  $('b-total').textContent = tr(b.total);
-  $('b-total').className = 'total ' + (b.total <= F.max ? 'ok' : 'over');
-  const grpEl = $('b-group');
-  if (grpEl) grpEl.textContent = `≈ ${tr(b.total * nMem)} / ${nMem} người`;
-  $('b-verdict').textContent = b.total > F.max ? 'Vượt ' + k(b.total - F.max) + ' so với trần 4 triệu.' : b.total < F.min ? 'Dưới 3 triệu, còn dư ' + k(F.min - b.total) + ' so với mục tiêu.' : 'Nằm đẹp trong khoảng mục tiêu 3–4 triệu/người.';
-  $('b-gauge').innerHTML = `<div class="band" style="left:${F.min / max * 100}%;width:${(F.max - F.min) / max * 100}%"></div><i style="width:${Math.min(100, b.total / max * 100)}%"></i>`;
-  const top = Math.max(...b.items.map(x => x[1]), 1);
-  $('b-rows').innerHTML = b.items.map(([n, v]) => {
-    const pct = Math.round((v / Math.max(1, b.total)) * 100);
-    return `<div class="r"><span class="bud-lbl">${esc(n)} <small class="bud-pct">${pct}%</small></span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${k(v)}<small>${k(v * nMem)}</small></b></div>`;
-  }).join('');
-  const H = homePoint();
-  $('stay-now').textContent = H.temp ? 'Chờ cập nhật vị trí home' : H.name;
-  const smEl = $('stay-meta');
-  if (smEl) {
-    smEl.textContent = H.temp
-      ? `Chưa chọn home cụ thể · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm) & xuất phát từ trung tâm.`
-      : `Vị trí đã chốt · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm).`;
+    }).join('') || '<p class="note">Không tìm thấy địa điểm phù hợp bộ lọc.</p>');
   }
-}
 
-// Định dạng & tính toán tiền tệ kiểu Việt Nam (đơn vị k, không âm dương)
-// Hỗ trợ phép tính trong ô số: 200x2 -> 400, 500+300 -> 800, (150+50)x3 -> 600
-// Chuỗi chứa chữ (vd: "Xe Sài Gòn", "Xăng xe", "200xe") trả null -> KHÔNG tính chữ x là phép nhân
-const hasMathOp = raw => /[xX×*+\-\/()]/.test(String(raw ?? ''));
-
-function evalMoneyExpr(raw) {
-  let s = String(raw ?? '').trim();
-  if (!s) return 0;
-  // Chỉ bỏ đơn vị "k" đứng sau số (vd "200k x 2" -> "200 x 2")
-  s = s.replace(/(\d)\s*[kK](?![a-zA-ZÀ-ỹ])/g, '$1');
-  // Chỉ đổi x / X / × sang * khi nằm giữa 2 toán hạng số hoặc ngoặc (vd "200x2", "(1+2)x3", "2x3x4")
-  s = s.replace(/([\d)])\s*[xX×]\s*(?=[\d(])/g, '$1*');
-  // Nếu còn bất kỳ chữ cái nào -> là text (không phải phép tính)
-  if (/[a-zA-ZÀ-ỹ]/.test(s)) return null;
-  // Chuẩn hoá dấu phân cách hàng nghìn VN (vd 3.000 -> 3000) và dấu phẩy thập phân (2,5 -> 2.5)
-  s = s.replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.').replace(/\s+/g, '');
-  if (!s || /[^0-9.+\-*/()]/.test(s)) return null;
-
-  let i = 0;
-  const peek = () => s[i];
-  const parseNumber = () => {
-    const start = i;
-    let dots = 0;
-    while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) {
-      if (s[i] === '.') dots++;
-      if (dots > 1) return NaN;
-      i++;
-    }
-    if (i === start) return NaN;
-    return Number(s.slice(start, i));
-  };
-  const parseFactor = () => {
-    if (peek() === '+') { i++; return parseFactor(); }
-    if (peek() === '-') { i++; return -parseFactor(); }
-    if (peek() === '(') {
-      i++;
-      const v = parseExpr();
-      if (peek() !== ')') return NaN;
-      i++;
-      return v;
-    }
-    return parseNumber();
-  };
-  const parseTerm = () => {
-    let left = parseFactor();
-    while (peek() === '*' || peek() === '/') {
-      const op = s[i++];
-      const right = parseFactor();
-      if (!Number.isFinite(right)) return NaN;
-      left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
-    }
-    return left;
-  };
-  const parseExpr = () => {
-    let left = parseTerm();
-    while (peek() === '+' || peek() === '-') {
-      const op = s[i++];
-      const right = parseTerm();
-      if (!Number.isFinite(right)) return NaN;
-      left = op === '+' ? left + right : left - right;
-    }
-    return left;
-  };
-  const res = parseExpr();
-  if (i !== s.length || !Number.isFinite(res)) return null;
-  return res <= 0 ? 0 : Math.round(res * 10) / 10;
-}
-
-function parseK(str) {
-  const expr = evalMoneyExpr(str);
-  if (expr !== null) return expr;
-  let s = String(str ?? '').trim().toLowerCase().replace(/(\d)\s*k\b/g, '$1').replace(/\s+/g, '');
-  if (!s) return 0;
-  s = s.replace(/^[+-]+/, '').replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.');
-  if (/[^0-9.]/.test(s)) return 0;
-  const v = Number(s);
-  if (!Number.isFinite(v) || v <= 0) return 0;
-  return Math.round(v * 10) / 10;
-}
-function fmtKInput(n) {
-  const v = Number(n);
-  if (!Number.isFinite(v) || v <= 0) return '';
-  const rounded = Math.round(v * 10) / 10;
-  const [intPart, decPart] = String(rounded).split('.');
-  const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return withDots + (decPart ? ',' + decPart : '');
-}
-function formatLiveKInput(raw) {
-  const str = String(raw ?? '');
-  if (hasMathOp(str)) {
-    return str.replace(/^-+/, '').replace(/[^0-9.,xX×*+\-\/() ]/g, '');
+  function budget() {
+    const F = D.fixed, items = [], P = pmap();
+    const stay = allPlaces().find(p => p.cat === 'o' && p.id === cfgStay());
+    items.push(['Xe Sài Gòn – Đà Lạt (2 chiều)', F.bus]);
+    items.push(['Chỗ ở ' + F.nights + ' đêm' + (stay ? ': ' + stay.name : ' (tạm 150k/đêm)'), (stay ? avgP(stay) : 150) * F.nights]);
+    items.push(['Thuê xe máy 3 ngày (chia 2)', F.bike]); items.push(['Xăng (chia 2)', F.fuel]);
+    const byCat = {};
+    for (const d of DAYS) for (const s of planOf(d).stops) { const p = P[s.id]; if (p) byCat[p.cat] = (byCat[p.cat] || 0) + avgP(p); }
+    for (const c of ['may', 'an', 'cafe', 'nhau', 'checkin']) if (byCat[c]) items.push([CATS[c], byCat[c]]);
+    const sub = items.reduce((a, b) => a + b[1], 0);
+    items.push(['Dự phòng ' + Math.round(F.buffer * 100) + '%', sub * F.buffer]);
+    return { items, total: sub * (1 + F.buffer), stay };
   }
-  let s = str.replace(/[^0-9,]/g, '');
-  const commaIdx = s.indexOf(',');
-  let intPart = commaIdx >= 0 ? s.slice(0, commaIdx) : s;
-  const decPart = commaIdx >= 0 ? s.slice(commaIdx + 1).replace(/,/g, '').slice(0, 1) : null;
-  intPart = intPart.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-  return intPart + (decPart !== null ? ',' + decPart : '');
-}
-function fmtSheetNum(n) { return fmtKInput(n); }
-function fmtMoneyK(n) {
-  const v = Math.max(0, Number(n) || 0);
-  if (v < 0.05) return '0';
-  return Math.round(v).toLocaleString('vi-VN') + 'k';
-}
-function fmtSurplusCell(sur) {
-  if (sur === null || sur === undefined) return {html: '—', cls: 'num sur-none'};
-  if (sur > 0.4) return {html: `<span class="sur-pill ok">Dư ${esc(k(sur))}</span>`, cls: 'num sur-ok'};
-  if (sur < -0.4) return {html: `<span class="sur-pill warn">Thiếu ${esc(k(Math.abs(sur)))}</span>`, cls: 'num sur-warn'};
-  return {html: '<span class="sur-pill even">Đủ</span>', cls: 'num sur-even'};
-}
-function sheetRowsSorted() {
-  return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
-}
-function computeSheetTotals(ms, rows) {
-  const bal = {}, colSums = {}, colActuals = {}, colSurplus = {}, colPaidCnt = {};
-  ms.forEach(m => bal[m.id] = 0);
-  let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
-  for (const [id, r] of rows) {
-    const vals = r.vals || {};
-    const paid = r.paid || {};
-    let cs = 0, pc = 0;
-    for (const m of ms) {
-      const v = Math.max(0, Number(vals[m.id]) || 0);
-      bal[m.id] += v;
-      cs += v;
-      grand += v;
-      if (paid[m.id]) pc++;
-    }
-    const act = Math.max(0, Number(r.actual) || 0);
-    colSums[id] = cs;
-    colActuals[id] = act;
-    colPaidCnt[id] = pc;
-    if (act > 0) {
-      const sur = Math.round((cs - act) * 10) / 10;
-      colSurplus[id] = sur;
-      grandActual += act;
-      grandSurplus += sur;
-      hasAnyActual = true;
-    } else {
-      colSurplus[id] = null;
+
+  function renderBudget() {
+    const b = budget(), F = D.fixed, max = F.max * 1.25, nMem = members().length;
+    $('b-total').textContent = tr(b.total);
+    $('b-total').className = 'total ' + (b.total <= F.max ? 'ok' : 'over');
+    const grpEl = $('b-group');
+    if (grpEl) grpEl.textContent = `≈ ${tr(b.total * nMem)} / ${nMem} người`;
+    $('b-verdict').textContent = b.total > F.max ? 'Vượt ' + k(b.total - F.max) + ' so với trần 4 triệu.' : b.total < F.min ? 'Dưới 3 triệu, còn dư ' + k(F.min - b.total) + ' so với mục tiêu.' : 'Nằm đẹp trong khoảng mục tiêu 3–4 triệu/người.';
+    $('b-gauge').innerHTML = `<div class="band" style="left:${F.min / max * 100}%;width:${(F.max - F.min) / max * 100}%"></div><i style="width:${Math.min(100, b.total / max * 100)}%"></i>`;
+    const top = Math.max(...b.items.map(x => x[1]), 1);
+    $('b-rows').innerHTML = b.items.map(([n, v]) => {
+      const pct = Math.round((v / Math.max(1, b.total)) * 100);
+      return `<div class="r"><span class="bud-lbl">${esc(n)} <small class="bud-pct">${pct}%</small></span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${k(v)}<small>${k(v * nMem)}</small></b></div>`;
+    }).join('');
+    const H = homePoint();
+    $('stay-now').textContent = H.temp ? 'Chờ cập nhật vị trí home' : H.name;
+    const smEl = $('stay-meta');
+    if (smEl) {
+      smEl.textContent = H.temp
+        ? `Chưa chọn home cụ thể · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm) & xuất phát từ trung tâm.`
+        : `Vị trí đã chốt · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm).`;
     }
   }
-  grandSurplus = Math.round(grandSurplus * 10) / 10;
-  return {bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual};
-}
-function renderCostKpis(ms, totals, colsCount, rows) {
-  const kpiEl = $('cost-kpis');
-  if (!kpiEl) return;
-  const {bal, grand, grandActual, grandSurplus, hasAnyActual} = totals;
-  const perAvg = ms.length ? grand / ms.length : 0;
-  const hasMe = me && Object.prototype.hasOwnProperty.call(bal, me);
-  const myVal = hasMe ? (bal[me] || 0) : 0;
-  const paidColsMe = hasMe ? (rows || []).filter(([, r]) => r.paid?.[me]).length : 0;
-  const surCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'kpi-surplus-ok' : grandSurplus < -0.4 ? 'kpi-surplus-warn' : '';
-  const surTxt = !hasAnyActual ? '0k' : grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k';
-  const surValCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'ok' : grandSurplus < -0.4 ? 'warn-txt' : '';
-  const fourthCard = hasMe
-    ? `<div class="kpi-card is-me" data-kpi-me="1">
+
+  // Định dạng & tính toán tiền tệ kiểu Việt Nam (đơn vị k, không âm dương)
+  // Hỗ trợ phép tính trong ô số: 200x2 -> 400, 500+300 -> 800, (150+50)x3 -> 600
+  // Chuỗi chứa chữ (vd: "Xe Sài Gòn", "Xăng xe", "200xe") trả null -> KHÔNG tính chữ x là phép nhân
+  const hasMathOp = raw => /[xX×*+\-\/()]/.test(String(raw ?? ''));
+
+  function evalMoneyExpr(raw) {
+    let s = String(raw ?? '').trim();
+    if (!s) return 0;
+    // Chỉ bỏ đơn vị "k" đứng sau số (vd "200k x 2" -> "200 x 2")
+    s = s.replace(/(\d)\s*[kK](?![a-zA-ZÀ-ỹ])/g, '$1');
+    // Chỉ đổi x / X / × sang * khi nằm giữa 2 toán hạng số hoặc ngoặc (vd "200x2", "(1+2)x3", "2x3x4")
+    s = s.replace(/([\d)])\s*[xX×]\s*(?=[\d(])/g, '$1*');
+    // Nếu còn bất kỳ chữ cái nào -> là text (không phải phép tính)
+    if (/[a-zA-ZÀ-ỹ]/.test(s)) return null;
+    // Chuẩn hoá dấu phân cách hàng nghìn VN (vd 3.000 -> 3000) và dấu phẩy thập phân (2,5 -> 2.5)
+    s = s.replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.').replace(/\s+/g, '');
+    if (!s || /[^0-9.+\-*/()]/.test(s)) return null;
+
+    let i = 0;
+    const peek = () => s[i];
+    const parseNumber = () => {
+      const start = i;
+      let dots = 0;
+      while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || s[i] === '.')) {
+        if (s[i] === '.') dots++;
+        if (dots > 1) return NaN;
+        i++;
+      }
+      if (i === start) return NaN;
+      return Number(s.slice(start, i));
+    };
+    const parseFactor = () => {
+      if (peek() === '+') { i++; return parseFactor(); }
+      if (peek() === '-') { i++; return -parseFactor(); }
+      if (peek() === '(') {
+        i++;
+        const v = parseExpr();
+        if (peek() !== ')') return NaN;
+        i++;
+        return v;
+      }
+      return parseNumber();
+    };
+    const parseTerm = () => {
+      let left = parseFactor();
+      while (peek() === '*' || peek() === '/') {
+        const op = s[i++];
+        const right = parseFactor();
+        if (!Number.isFinite(right)) return NaN;
+        left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
+      }
+      return left;
+    };
+    const parseExpr = () => {
+      let left = parseTerm();
+      while (peek() === '+' || peek() === '-') {
+        const op = s[i++];
+        const right = parseTerm();
+        if (!Number.isFinite(right)) return NaN;
+        left = op === '+' ? left + right : left - right;
+      }
+      return left;
+    };
+    const res = parseExpr();
+    if (i !== s.length || !Number.isFinite(res)) return null;
+    return res <= 0 ? 0 : Math.round(res * 10) / 10;
+  }
+
+  function parseK(str) {
+    const expr = evalMoneyExpr(str);
+    if (expr !== null) return expr;
+    let s = String(str ?? '').trim().toLowerCase().replace(/(\d)\s*k\b/g, '$1').replace(/\s+/g, '');
+    if (!s) return 0;
+    s = s.replace(/^[+-]+/, '').replace(/\d{1,3}(?:\.\d{3})+(?!\d)/g, m => m.replace(/\./g, '')).replace(/,/g, '.');
+    if (/[^0-9.]/.test(s)) return 0;
+    const v = Number(s);
+    if (!Number.isFinite(v) || v <= 0) return 0;
+    return Math.round(v * 10) / 10;
+  }
+  function fmtKInput(n) {
+    const v = Number(n);
+    if (!Number.isFinite(v) || v <= 0) return '';
+    const rounded = Math.round(v * 10) / 10;
+    const [intPart, decPart] = String(rounded).split('.');
+    const withDots = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return withDots + (decPart ? ',' + decPart : '');
+  }
+  function formatLiveKInput(raw) {
+    const str = String(raw ?? '');
+    if (hasMathOp(str)) {
+      return str.replace(/^-+/, '').replace(/[^0-9.,xX×*+\-\/() ]/g, '');
+    }
+    let s = str.replace(/[^0-9,]/g, '');
+    const commaIdx = s.indexOf(',');
+    let intPart = commaIdx >= 0 ? s.slice(0, commaIdx) : s;
+    const decPart = commaIdx >= 0 ? s.slice(commaIdx + 1).replace(/,/g, '').slice(0, 1) : null;
+    intPart = intPart.replace(/^0+(?=\d)/, '').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return intPart + (decPart !== null ? ',' + decPart : '');
+  }
+  function fmtSheetNum(n) { return fmtKInput(n); }
+  function fmtMoneyK(n) {
+    const v = Math.max(0, Number(n) || 0);
+    if (v < 0.05) return '0';
+    return Math.round(v).toLocaleString('vi-VN') + 'k';
+  }
+  function fmtSurplusCell(sur) {
+    if (sur === null || sur === undefined) return { html: '—', cls: 'num sur-none' };
+    if (sur > 0.4) return { html: `<span class="sur-pill ok">Dư ${esc(k(sur))}</span>`, cls: 'num sur-ok' };
+    if (sur < -0.4) return { html: `<span class="sur-pill warn">Thiếu ${esc(k(Math.abs(sur)))}</span>`, cls: 'num sur-warn' };
+    return { html: '<span class="sur-pill even">Đủ</span>', cls: 'num sur-even' };
+  }
+  function sheetRowsSorted() {
+    return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+  }
+  function computeSheetTotals(ms, rows) {
+    const bal = {}, colSums = {}, colActuals = {}, colSurplus = {}, colPaidCnt = {};
+    ms.forEach(m => bal[m.id] = 0);
+    let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
+    for (const [id, r] of rows) {
+      const vals = r.vals || {};
+      const paid = r.paid || {};
+      let cs = 0, pc = 0;
+      for (const m of ms) {
+        const v = Math.max(0, Number(vals[m.id]) || 0);
+        bal[m.id] += v;
+        cs += v;
+        grand += v;
+        if (paid[m.id]) pc++;
+      }
+      const act = Math.max(0, Number(r.actual) || 0);
+      colSums[id] = cs;
+      colActuals[id] = act;
+      colPaidCnt[id] = pc;
+      if (act > 0) {
+        const sur = Math.round((cs - act) * 10) / 10;
+        colSurplus[id] = sur;
+        grandActual += act;
+        grandSurplus += sur;
+        hasAnyActual = true;
+      } else {
+        colSurplus[id] = null;
+      }
+    }
+    grandSurplus = Math.round(grandSurplus * 10) / 10;
+    return { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual };
+  }
+  function renderCostKpis(ms, totals, colsCount, rows) {
+    const kpiEl = $('cost-kpis');
+    if (!kpiEl) return;
+    const { bal, grand, grandActual, grandSurplus, hasAnyActual } = totals;
+    const perAvg = ms.length ? grand / ms.length : 0;
+    const hasMe = me && Object.prototype.hasOwnProperty.call(bal, me);
+    const myVal = hasMe ? (bal[me] || 0) : 0;
+    const paidColsMe = hasMe ? (rows || []).filter(([, r]) => r.paid?.[me]).length : 0;
+    const surCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'kpi-surplus-ok' : grandSurplus < -0.4 ? 'kpi-surplus-warn' : '';
+    const surTxt = !hasAnyActual ? '0k' : grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k';
+    const surValCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'ok' : grandSurplus < -0.4 ? 'warn-txt' : '';
+    const fourthCard = hasMe
+      ? `<div class="kpi-card is-me" data-kpi-me="1">
         <span class="kpi-lbl">Của bạn (${esc(mname(me))})</span>
         <strong class="kpi-val">${myVal > 0.4 ? k(myVal) : '0k'}</strong>
         <span class="kpi-sub">${paidColsMe}/${colsCount} ✓</span>
       </div>`
-    : `<div class="kpi-card">
+      : `<div class="kpi-card">
         <span class="kpi-lbl">Mục chi</span>
         <strong class="kpi-val">${colsCount}</strong>
         <span class="kpi-sub">mục</span>
       </div>`;
-  kpiEl.innerHTML = `
+    kpiEl.innerHTML = `
     <div class="kpi-card">
       <span class="kpi-lbl">Tổng đóng</span>
       <strong class="kpi-val">${grand > 0.4 ? k(grand) : '0k'}</strong>
@@ -2546,133 +2759,133 @@ function renderCostKpis(ms, totals, colsCount, rows) {
       <span class="kpi-sub">${hasAnyActual ? 'Tổng đóng − Thực chi' : '—'}</span>
     </div>
     ${fourthCard}`;
-}
-function renderSheetSummary(ms, totals, cols) {
-  const rows = cols || [];
-  renderCostKpis(ms, totals, rows.length, rows);
-}
-function updateSplitPreview() {
-  const amt = parseK($('xs-amt')?.value || '');
-  const act = parseK($('xs-actual')?.value || '');
-  const vndEl = $('xs-vnd');
-  if (vndEl) vndEl.textContent = amt > 0 ? `= ${k(amt)}` : '';
-  const surHintEl = $('xs-sur-hint');
-  if (surHintEl) {
-    if (act > 0 && amt > 0) {
-      const diff = Math.round((amt - act) * 10) / 10;
-      surHintEl.textContent = diff > 0.4 ? `→ Dư ${k(diff)}` : diff < -0.4 ? `→ Thiếu ${k(Math.abs(diff))}` : '→ Đủ';
-      surHintEl.className = 'vnd-hint' + (diff < -0.4 ? ' warn-txt' : '');
-    } else {
-      surHintEl.textContent = act > 0 ? `= ${k(act)}` : '';
-      surHintEl.className = 'vnd-hint';
+  }
+  function renderSheetSummary(ms, totals, cols) {
+    const rows = cols || [];
+    renderCostKpis(ms, totals, rows.length, rows);
+  }
+  function updateSplitPreview() {
+    const amt = parseK($('xs-amt')?.value || '');
+    const act = parseK($('xs-actual')?.value || '');
+    const vndEl = $('xs-vnd');
+    if (vndEl) vndEl.textContent = amt > 0 ? `= ${k(amt)}` : '';
+    const surHintEl = $('xs-sur-hint');
+    if (surHintEl) {
+      if (act > 0 && amt > 0) {
+        const diff = Math.round((amt - act) * 10) / 10;
+        surHintEl.textContent = diff > 0.4 ? `→ Dư ${k(diff)}` : diff < -0.4 ? `→ Thiếu ${k(Math.abs(diff))}` : '→ Đủ';
+        surHintEl.className = 'vnd-hint' + (diff < -0.4 ? ' warn-txt' : '');
+      } else {
+        surHintEl.textContent = act > 0 ? `= ${k(act)}` : '';
+        surHintEl.className = 'vnd-hint';
+      }
     }
-  }
-  const prevEl = $('xs-preview');
-  if (!prevEl) return;
-  const forIds = [...document.querySelectorAll('#xs-for input:checked')].map(x => x.value);
-  if (!(amt > 0)) {
-    prevEl.textContent = 'Nhập tổng đóng để xem mức chia mỗi người.';
-    prevEl.classList.remove('ready');
-    return;
-  }
-  if (!forIds.length) {
-    prevEl.textContent = 'Chọn ít nhất 1 thành viên để chia tiền.';
-    prevEl.classList.remove('ready');
-    return;
-  }
-  const share = amt / forIds.length;
-  const surTxt = act > 0
-    ? (() => {
+    const prevEl = $('xs-preview');
+    if (!prevEl) return;
+    const forIds = [...document.querySelectorAll('#xs-for input:checked')].map(x => x.value);
+    if (!(amt > 0)) {
+      prevEl.textContent = 'Nhập tổng đóng để xem mức chia mỗi người.';
+      prevEl.classList.remove('ready');
+      return;
+    }
+    if (!forIds.length) {
+      prevEl.textContent = 'Chọn ít nhất 1 thành viên để chia tiền.';
+      prevEl.classList.remove('ready');
+      return;
+    }
+    const share = amt / forIds.length;
+    const surTxt = act > 0
+      ? (() => {
         const diff = Math.round((amt - act) * 10) / 10;
         return diff > 0.4 ? ` · Vào quỹ dư: <b>+${k(diff)}</b>` : diff < -0.4 ? ` · Thiếu: <b>${k(Math.abs(diff))}</b>` : ' · Vừa đủ';
       })()
-    : '';
-  prevEl.innerHTML = `Tổng đóng <b>${k(amt)}</b> · Chia <b>${forIds.length} người</b> = <b>${k(share)}/người</b>${surTxt}`;
-  prevEl.classList.add('ready');
-}
-function recalcExcelLive() {
-  const table = $('xls-table');
-  if (!table) return;
-  const ms = members();
-  const cols = sheetRowsSorted();
-  const liveBal = {}, liveColSums = {}, liveColActuals = {}, liveColSurplus = {}, liveColPaidCnt = {};
-  ms.forEach(m => liveBal[m.id] = 0);
-  let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
+      : '';
+    prevEl.innerHTML = `Tổng đóng <b>${k(amt)}</b> · Chia <b>${forIds.length} người</b> = <b>${k(share)}/người</b>${surTxt}`;
+    prevEl.classList.add('ready');
+  }
+  function recalcExcelLive() {
+    const table = $('xls-table');
+    if (!table) return;
+    const ms = members();
+    const cols = sheetRowsSorted();
+    const liveBal = {}, liveColSums = {}, liveColActuals = {}, liveColSurplus = {}, liveColPaidCnt = {};
+    ms.forEach(m => liveBal[m.id] = 0);
+    let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
 
-  table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
-    const val = parseK(inp.value);
-    const mid = inp.dataset.xcol.slice(2);
-    const cid = inp.dataset.xid;
-    inp.classList.toggle('has-val', val > 0);
-    grand += val;
-    if (mid in liveBal) liveBal[mid] += val;
-    liveColSums[cid] = (liveColSums[cid] || 0) + val;
-  });
-  for (const [cid, r] of cols) {
-    const cs = liveColSums[cid] || 0;
-    const actInp = table.querySelector(`input[data-xid="${CSS.escape(cid)}"][data-xcol="actual"]`);
-    const act = actInp ? parseK(actInp.value) : Math.max(0, Number(r.actual) || 0);
-    liveColActuals[cid] = act;
-    liveColPaidCnt[cid] = ms.filter(m => r.paid?.[m.id]).length;
-    if (act > 0) {
-      const sur = Math.round((cs - act) * 10) / 10;
-      liveColSurplus[cid] = sur;
-      grandActual += act;
-      grandSurplus += sur;
-      hasAnyActual = true;
-    } else {
-      liveColSurplus[cid] = null;
+    table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
+      const val = parseK(inp.value);
+      const mid = inp.dataset.xcol.slice(2);
+      const cid = inp.dataset.xid;
+      inp.classList.toggle('has-val', val > 0);
+      grand += val;
+      if (mid in liveBal) liveBal[mid] += val;
+      liveColSums[cid] = (liveColSums[cid] || 0) + val;
+    });
+    for (const [cid, r] of cols) {
+      const cs = liveColSums[cid] || 0;
+      const actInp = table.querySelector(`input[data-xid="${CSS.escape(cid)}"][data-xcol="actual"]`);
+      const act = actInp ? parseK(actInp.value) : Math.max(0, Number(r.actual) || 0);
+      liveColActuals[cid] = act;
+      liveColPaidCnt[cid] = ms.filter(m => r.paid?.[m.id]).length;
+      if (act > 0) {
+        const sur = Math.round((cs - act) * 10) / 10;
+        liveColSurplus[cid] = sur;
+        grandActual += act;
+        grandSurplus += sur;
+        hasAnyActual = true;
+      } else {
+        liveColSurplus[cid] = null;
+      }
+      const csEl = table.querySelector(`[data-csum="${CSS.escape(cid)}"]`);
+      if (csEl) {
+        csEl.textContent = fmtMoneyK(cs);
+        csEl.className = 'c-sum' + (cs > 0.4 ? ' total-val' : '');
+      }
+      const surEl = table.querySelector(`[data-csur="${CSS.escape(cid)}"]`);
+      if (surEl) {
+        const sm = fmtSurplusCell(liveColSurplus[cid]);
+        surEl.className = 'c-sur ' + sm.cls;
+        surEl.innerHTML = sm.html;
+      }
     }
-    const csEl = table.querySelector(`[data-csum="${CSS.escape(cid)}"]`);
-    if (csEl) {
-      csEl.textContent = fmtMoneyK(cs);
-      csEl.className = 'c-sum' + (cs > 0.4 ? ' total-val' : '');
+    grandSurplus = Math.round(grandSurplus * 10) / 10;
+    for (const m of ms) {
+      const msEl = table.querySelector(`[data-msum="${CSS.escape(m.id)}"]`);
+      if (msEl) msEl.textContent = fmtMoneyK(liveBal[m.id]);
     }
-    const surEl = table.querySelector(`[data-csur="${CSS.escape(cid)}"]`);
-    if (surEl) {
-      const sm = fmtSurplusCell(liveColSurplus[cid]);
-      surEl.className = 'c-sur ' + sm.cls;
-      surEl.innerHTML = sm.html;
+    const gEl = table.querySelector('[data-grand="1"]');
+    if (gEl) {
+      gEl.textContent = fmtMoneyK(grand);
+      gEl.className = 'num' + (grand > 0.4 ? ' total-val' : '');
     }
+    const gaEl = table.querySelector('[data-grand-actual="1"]');
+    if (gaEl) gaEl.textContent = hasAnyActual ? fmtMoneyK(grandActual) : '—';
+    const gsEl = table.querySelector('[data-grand-surplus="1"]');
+    if (gsEl) {
+      const gsm = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
+      gsEl.className = gsm.cls;
+      gsEl.innerHTML = gsm.html;
+    }
+    renderSheetSummary(ms, {
+      bal: liveBal, colSums: liveColSums, colActuals: liveColActuals,
+      colSurplus: liveColSurplus, colPaidCnt: liveColPaidCnt,
+      grand, grandActual, grandSurplus, hasAnyActual
+    }, cols);
   }
-  grandSurplus = Math.round(grandSurplus * 10) / 10;
-  for (const m of ms) {
-    const msEl = table.querySelector(`[data-msum="${CSS.escape(m.id)}"]`);
-    if (msEl) msEl.textContent = fmtMoneyK(liveBal[m.id]);
-  }
-  const gEl = table.querySelector('[data-grand="1"]');
-  if (gEl) {
-    gEl.textContent = fmtMoneyK(grand);
-    gEl.className = 'num' + (grand > 0.4 ? ' total-val' : '');
-  }
-  const gaEl = table.querySelector('[data-grand-actual="1"]');
-  if (gaEl) gaEl.textContent = hasAnyActual ? fmtMoneyK(grandActual) : '—';
-  const gsEl = table.querySelector('[data-grand-surplus="1"]');
-  if (gsEl) {
-    const gsm = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
-    gsEl.className = gsm.cls;
-    gsEl.innerHTML = gsm.html;
-  }
-  renderSheetSummary(ms, {
-    bal: liveBal, colSums: liveColSums, colActuals: liveColActuals,
-    colSurplus: liveColSurplus, colPaidCnt: liveColPaidCnt,
-    grand, grandActual, grandSurplus, hasAnyActual
-  }, cols);
-}
-function renderExcel() {
-  const table = $('xls-table');
-  if (!table) return;
-  const ms = members();
-  const fb = $('xs-for');
-  if (fb && fb.children.length !== ms.length) {
-    fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
-  }
+  function renderExcel() {
+    const table = $('xls-table');
+    if (!table) return;
+    const ms = members();
+    const fb = $('xs-for');
+    if (fb && fb.children.length !== ms.length) {
+      fb.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}" checked> ${esc(m.name)}</label>`).join('');
+    }
 
-  const cols = sheetRowsSorted();
-  const totals = computeSheetTotals(ms, cols);
-  const {bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual} = totals;
+    const cols = sheetRowsSorted();
+    const totals = computeSheetTotals(ms, cols);
+    const { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
 
-  const thead = `<thead><tr>
+    const thead = `<thead><tr>
     <th class="c-item">Mục chi</th>
     ${ms.map(m => {
       const isMe = m.id === me;
@@ -2688,8 +2901,8 @@ function renderExcel() {
     <th class="c-sur">Phần dư</th>
   </tr></thead>`;
 
-  const tbody = `<tbody>${cols.length
-    ? cols.map(([id, r]) => {
+    const tbody = `<tbody>${cols.length
+      ? cols.map(([id, r]) => {
         const pc = colPaidCnt[id] || 0;
         const allPaid = ms.length > 0 && pc === ms.length;
         const s = colSums[id] || 0;
@@ -2708,20 +2921,20 @@ function renderExcel() {
             </div>
           </td>
           ${ms.map(m => {
-            const isMe = m.id === me;
-            const v = Math.max(0, Number(r.vals?.[m.id]) || 0);
-            const isPaid = !!r.paid?.[m.id];
-            return `<td class="c-mem${isMe ? ' is-me' : ''}"><div class="xls-mem-cell${isPaid ? ' is-paid' : ''}"><input type="checkbox" class="xls-chk" data-xchk="${esc(id)}|${esc(m.id)}"${isPaid ? ' checked' : ''} aria-label="Đã đóng ${esc(m.name)}"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></div></td>`;
-          }).join('')}
+          const isMe = m.id === me;
+          const v = Math.max(0, Number(r.vals?.[m.id]) || 0);
+          const isPaid = !!r.paid?.[m.id];
+          return `<td class="c-mem${isMe ? ' is-me' : ''}"><div class="xls-mem-cell${isPaid ? ' is-paid' : ''}"><input type="checkbox" class="xls-chk" data-xchk="${esc(id)}|${esc(m.id)}"${isPaid ? ' checked' : ''} aria-label="Đã đóng ${esc(m.name)}"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></div></td>`;
+        }).join('')}
           <td class="c-sum${s > 0.4 ? ' total-val' : ''}" data-csum="${esc(id)}">${fmtMoneyK(s)}</td>
           <td class="c-act"><input type="text" inputmode="text" class="xls-cell xls-actual fmt-k" data-xid="${esc(id)}" data-xcol="actual" value="${esc(fmtSheetNum(a))}" placeholder="—" aria-label="Thực chi ${esc(r.item || '')}"></td>
           <td class="c-sur ${sm.cls}" data-csur="${esc(id)}">${sm.html}</td>
         </tr>`;
       }).join('')
-    : `<tr><td colspan="${ms.length + 4}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
+      : `<tr><td colspan="${ms.length + 4}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
 
-  const grandSurMeta = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
-  const tfoot = `<tfoot>
+    const grandSurMeta = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
+    const tfoot = `<tfoot>
     <tr class="tfoot-total">
       <td class="c-item">TỔNG</td>
       ${ms.map(m => `<td class="num${m.id === me ? ' is-me' : ''}" data-msum="${esc(m.id)}">${fmtMoneyK(bal[m.id] || 0)}</td>`).join('')}
@@ -2731,876 +2944,884 @@ function renderExcel() {
     </tr>
   </tfoot>`;
 
-  table.innerHTML = thead + tbody + tfoot;
-  renderSheetSummary(ms, totals, cols);
-  updateSplitPreview();
-  syncExcelScrollEdge();
-}
-function syncExcelScrollEdge() {
-  const wrap = document.querySelector('#sub-excel .xls-wrap');
-  const card = wrap?.closest('.xls-card');
-  if (!wrap || !card) return;
-  const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
-  card.classList.toggle('scrolled-l', wrap.scrollLeft > 4);
-  card.classList.toggle('has-more-r', maxScroll > 6 && wrap.scrollLeft < maxScroll - 4);
-  const hint = card.querySelector('.xls-scroll-hint');
-  if (hint) hint.hidden = maxScroll <= 6;
-}
-document.querySelector('#sub-excel .xls-wrap')?.addEventListener('scroll', syncExcelScrollEdge, {passive: true});
-window.addEventListener('resize', syncExcelScrollEdge, {passive: true});
-function copySettlementSummary() {
-  const ms = members(), cols = sheetRowsSorted();
-  const {bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual} = computeSheetTotals(ms, cols);
-  const lines = ['TỔNG HỢP CHI PHÍ ĐÀ LẠT 2027'];
-  lines.push(`Tổng đóng: ${k(grand)}${ms.length ? ` (≈ ${k(grand / ms.length)}/người)` : ''}`);
-  if (hasAnyActual) {
-    lines.push(`Thực chi: ${k(grandActual)}`);
-    lines.push(`Quỹ dư: ${grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k'}`);
+    table.innerHTML = thead + tbody + tfoot;
+    renderSheetSummary(ms, totals, cols);
+    updateSplitPreview();
+    syncExcelScrollEdge();
   }
-  lines.push('');
-  lines.push('Tổng từng người:');
-  ms.forEach(m => {
-    const pc = cols.filter(([, r]) => r.paid?.[m.id]).length;
-    lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'} (${pc}/${cols.length} ✓)`);
-  });
-  const nonZeroCols = cols.filter(([id]) => (colSums[id] || 0) > 0.4 || (colActuals[id] || 0) > 0.4);
-  if (nonZeroCols.length) {
-    lines.push('');
-    lines.push('Chi tiết theo mục:');
-    nonZeroCols.forEach(([id, r]) => {
-      const act = colActuals[id] || 0;
-      const sur = colSurplus[id];
-      const extra = act > 0
-        ? ` | thực chi ${k(act)} (${sur > 0.4 ? 'dư ' + k(sur) : sur < -0.4 ? 'thiếu ' + k(Math.abs(sur)) : 'đủ'})`
-        : '';
-      lines.push(`- ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}${extra}`);
-    });
+  function syncExcelScrollEdge() {
+    const wrap = document.querySelector('#sub-excel .xls-wrap');
+    const card = wrap?.closest('.xls-card');
+    if (!wrap || !card) return;
+    const maxScroll = Math.max(0, wrap.scrollWidth - wrap.clientWidth);
+    card.classList.toggle('scrolled-l', wrap.scrollLeft > 4);
+    card.classList.toggle('has-more-r', maxScroll > 6 && wrap.scrollLeft < maxScroll - 4);
+    const hint = card.querySelector('.xls-scroll-hint');
+    if (hint) hint.hidden = maxScroll <= 6;
   }
-  const text = lines.join('\n');
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast('Đã sao chép tổng chi phí để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); toast('Đã sao chép tổng chi phí', 'ok'); } catch { toast('Không sao chép được', 'err'); }
-    ta.remove();
-  }
-}
-function buildCsvText() {
-  const ms = members(), cols = sheetRowsSorted();
-  const {bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual} = computeSheetTotals(ms, cols);
-  const safeText = v => {
-    const s = String(v ?? '');
-    return /^[=+\-@]/.test(s) ? "'" + s : s;
-  };
-  const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-  const lines = [['Mục chi', 'Ngày', ...ms.map(m => safeText(m.name)), 'Tổng đóng (k)', 'Thực chi (k)', 'Phần dư (k)'].map(q).join(',')];
-  for (const [id, r] of cols) {
-    lines.push([
-      q(safeText(r.item || 'Mục chi')),
-      q(safeText(r.date || '')),
-      ...ms.map(m => q(Math.round(Math.max(0, Number(r.vals?.[m.id]) || 0) * 10) / 10)),
-      q(Math.round((colSums[id] || 0) * 10) / 10),
-      q(colActuals[id] ? Math.round(colActuals[id] * 10) / 10 : ''),
-      q(colSurplus[id] === null ? '' : Math.round(colSurplus[id] * 10) / 10)
-    ].join(','));
-  }
-  lines.push([
-    q('TỔNG'),
-    q(''),
-    ...ms.map(m => q(Math.round((bal[m.id] || 0) * 10) / 10)),
-    q(Math.round(grand * 10) / 10),
-    q(hasAnyActual ? Math.round(grandActual * 10) / 10 : ''),
-    q(hasAnyActual ? Math.round(grandSurplus * 10) / 10 : '')
-  ].join(','));
-  return '\uFEFF' + lines.join('\r\n');
-}
-function exportExcelCsv() {
-  const blob = new Blob([buildCsvText()], {type: 'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url; a.download = 'dalat2027-chiphi.csv';
-  document.body.appendChild(a); a.click(); a.remove();
-  URL.revokeObjectURL(url);
-  toast('Đã xuất file dalat2027-chiphi.csv', 'ok');
-}
-function buildTripSummaryText() {
-  const P = pmap(), H = homePoint(), b = budget(), nMem = members().length;
-  const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
-  const lines = [
-    `LỊCH TRÌNH ĐÀ LẠT 2027 (Tối 11/1 đi · ở 12–14/1 · Tối 14/1 về)`,
-    `Chỗ ở: ${H.temp ? 'Chờ cập nhật vị trí home (tạm tính trung tâm)' : H.name}`,
-    `Dự trù: ~${tr(b.total)}/người (~${tr(b.total * nMem)}/${nMem} người)`
-  ];
-  DAYS.forEach((dk, di) => {
-    const pl = planOf(dk);
-    const dt = dayDate(di);
-    lines.push('');
-    lines.push(`NGÀY ${di + 1}${dt ? ' (' + dlabel(dt) + ')' : ''} · Xuất phát ${toHHMM(pl.startT ?? 360)}`);
-    if (!pl.stops.length) {
-      lines.push('  (Chưa xếp địa điểm)');
-      return;
+  document.querySelector('#sub-excel .xls-wrap')?.addEventListener('scroll', syncExcelScrollEdge, { passive: true });
+  window.addEventListener('resize', syncExcelScrollEdge, { passive: true });
+  function copySettlementSummary() {
+    const ms = members(), cols = sheetRowsSorted();
+    const { bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual } = computeSheetTotals(ms, cols);
+    const lines = ['TỔNG HỢP CHI PHÍ ĐÀ LẠT 2027'];
+    lines.push(`Tổng đóng: ${k(grand)}${ms.length ? ` (≈ ${k(grand / ms.length)}/người)` : ''}`);
+    if (hasAnyActual) {
+      lines.push(`Thực chi: ${k(grandActual)}`);
+      lines.push(`Quỹ dư: ${grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k'}`);
     }
-    pl.stops.forEach((s, si) => {
-      const mainP = P[s.id];
-      const altP = s.alt ? P[s.alt] : null;
-      const altTxt = altP ? ` — (Phụ: ${cleanName(altP.name)})` : '';
-      const timeTxt = typeof s.at === 'number' ? `[${toHHMM(s.at)}] ` : '';
-      lines.push(`  ${si + 1}. ${timeTxt}${mainP ? cleanName(mainP.name) : s.id}${altTxt}`);
+    lines.push('');
+    lines.push('Tổng từng người:');
+    ms.forEach(m => {
+      const pc = cols.filter(([, r]) => r.paid?.[m.id]).length;
+      lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'} (${pc}/${cols.length} ✓)`);
     });
-  });
-  return lines.join('\n');
-}
-function copyTripSummary() {
-  const text = buildTripSummaryText();
-  if (navigator.clipboard?.writeText) {
-    navigator.clipboard.writeText(text).then(() => toast('Đã sao chép lịch 3 ngày để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
-  } else {
-    const ta = document.createElement('textarea');
-    ta.value = text; document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); toast('Đã sao chép lịch 3 ngày', 'ok'); } catch { toast('Không sao chép được', 'err'); }
-    ta.remove();
+    const nonZeroCols = cols.filter(([id]) => (colSums[id] || 0) > 0.4 || (colActuals[id] || 0) > 0.4);
+    if (nonZeroCols.length) {
+      lines.push('');
+      lines.push('Chi tiết theo mục:');
+      nonZeroCols.forEach(([id, r]) => {
+        const act = colActuals[id] || 0;
+        const sur = colSurplus[id];
+        const extra = act > 0
+          ? ` | thực chi ${k(act)} (${sur > 0.4 ? 'dư ' + k(sur) : sur < -0.4 ? 'thiếu ' + k(Math.abs(sur)) : 'đủ'})`
+          : '';
+        lines.push(`- ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}${extra}`);
+      });
+    }
+    const text = lines.join('\n');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Đã sao chép tổng chi phí để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Đã sao chép tổng chi phí', 'ok'); } catch { toast('Không sao chép được', 'err'); }
+      ta.remove();
+    }
   }
-}
-function renderGate() {
-  const need = !authed || !me;
-  $('gate').hidden = !need;
-  $('gate-code-wrap').hidden = authed;
-  $('gate-desc').textContent = authed ? 'Chọn tên của bạn để tiếp tục.' : 'Nhập mã nhóm và chọn tên để đồng bộ.';
-  $('gate-btns').innerHTML = members().map(m => {
-    const sel = gatePick === m.id;
-    return `<button type="button" data-me="${esc(m.id)}" class="${sel ? 'sel' : ''}"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></button>`;
-  }).join('');
-  const sub = $('gate-submit');
-  if (sub && !sub.disabled) {
-    sub.textContent = gatePick ? `Vào nhóm · ${mname(gatePick)}` : 'Vào nhóm';
-  }
-}
-function showGateErr(msg) {
-  const el = $('gate-err');
-  el.textContent = msg || '';
-  el.hidden = !msg;
-}
-function setCostSub(sub) {
-  curCostSub = (sub === 'budget') ? 'budget' : 'excel';
-  lsSet('dl27-cost-sub', curCostSub);
-  $('sub-excel').hidden = curCostSub !== 'excel';
-  $('sub-budget').hidden = curCostSub !== 'budget';
-  document.querySelectorAll('.subtabs [data-sub]').forEach(b => {
-    b.classList.toggle('on', b.dataset.sub === curCostSub);
-    b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
-  });
-  if (curCostSub === 'excel') requestAnimationFrame(syncExcelScrollEdge);
-}
-function renderCommon() {
-  const ae = document.activeElement;
-  const typingFix = ae && ae.id && ae.id.startsWith('fix-');
-  const typingSheet = ae && ae.matches && ae.matches('#xls-table input:not([type="checkbox"]), #xls-table textarea, #xls-table select');
-  const keepId = ae?.id || '';
-  const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
-  renderHead();
-  renderGate();
-  if (!typingFix) renderPlaces();
-  renderBudget();
-  if (!typingSheet) renderExcel();
-  setCostSub(curCostSub);
-  if (keepId && $(keepId) && $(keepId) !== document.activeElement) {
-    $(keepId).focus();
-    if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch {}
-  }
-}
-let dayTimer = 0;
-function renderAll() {
-  if (!ready) return;
-  renderCommon();
-  clearTimeout(dayTimer); dayTimer = setTimeout(renderDay, 150);
-}
-
-// ---------- xác thực mã nhóm ----------
-async function verifyPasscode(code) {
-  code = String(code || '').trim().toLowerCase();
-  if (!code) return {ok: false, error: 'Vui lòng nhập mã nhóm.'};
-  const t0 = performance.now();
-  try {
-    const r = await fetch('/api/auth', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({passcode: code})
-    });
-    if (r.status === 404 || r.status === 405) throw new Error('NO_API');
-    const dt = performance.now() - t0;
-    const j = await r.json().catch(() => ({}));
-    recordApi('auth', j.ms ? `POST (srv ${j.ms}ms)` : 'POST', dt, r.ok && j.ok);
-    if (!r.ok || !j.ok) return {ok: false, error: j.error || 'Sai mã nhóm.'};
-    return {
-      ok: true,
-      passcode: j.passcode || code,
-      supabaseUrl: j.supabaseUrl || '',
-      supabaseAnonKey: j.supabaseAnonKey || ''
+  function buildCsvText() {
+    const ms = members(), cols = sheetRowsSorted();
+    const { bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual } = computeSheetTotals(ms, cols);
+    const safeText = v => {
+      const s = String(v ?? '');
+      return /^[=+\-@]/.test(s) ? "'" + s : s;
     };
-  } catch (e) {
-    const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
-    if (code === localCode) {
-      recordApi('auth', 'local', 0, true, true);
-      return {ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true};
+    const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+    const lines = [['Mục chi', 'Ngày', ...ms.map(m => safeText(m.name)), 'Tổng đóng (k)', 'Thực chi (k)', 'Phần dư (k)'].map(q).join(',')];
+    for (const [id, r] of cols) {
+      lines.push([
+        q(safeText(r.item || 'Mục chi')),
+        q(safeText(r.date || '')),
+        ...ms.map(m => q(Math.round(Math.max(0, Number(r.vals?.[m.id]) || 0) * 10) / 10)),
+        q(Math.round((colSums[id] || 0) * 10) / 10),
+        q(colActuals[id] ? Math.round(colActuals[id] * 10) / 10 : ''),
+        q(colSurplus[id] === null ? '' : Math.round(colSurplus[id] * 10) / 10)
+      ].join(','));
     }
-    recordApi('auth', 'sai mã', performance.now() - t0, false);
-    return {ok: false, error: 'Sai mã nhóm (chế độ local).'};
+    lines.push([
+      q('TỔNG'),
+      q(''),
+      ...ms.map(m => q(Math.round((bal[m.id] || 0) * 10) / 10)),
+      q(Math.round(grand * 10) / 10),
+      q(hasAnyActual ? Math.round(grandActual * 10) / 10 : ''),
+      q(hasAnyActual ? Math.round(grandSurplus * 10) / 10 : '')
+    ].join(','));
+    return '\uFEFF' + lines.join('\r\n');
   }
-}
-
-function setSyncStatus(s, msg) {
-  const dot = $('sync-dot');
-  const txt = $('sync');
-  dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'local' ? 'local' : 'err');
-  if (s === 'cloud') txt.textContent = 'Đã đồng bộ';
-  else if (s === 'local') txt.textContent = 'Offline';
-  else if (s === 'auth_error') {
-    txt.textContent = 'Cần đăng nhập lại';
-    banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Thoát và nhập lại mã nhóm.');
-  } else txt.textContent = 'Lỗi: ' + (msg || '');
-}
-
-async function startStore(authRes) {
-  const c = window.CONFIG || {};
-  await Store.init({
-    SUPABASE_URL: authRes.supabaseUrl || c.SUPABASE_URL || '',
-    SUPABASE_ANON_KEY: authRes.supabaseAnonKey || c.SUPABASE_ANON_KEY || '',
-    GROUP_PASSCODE: authRes.passcode || passcode
-  }, st => {
-    S = Object.assign({avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {}}, st);
-    ready = true;
-    renderAll();
-  }, setSyncStatus);
-}
-
-// ---------- điều hướng (3 tab + sub-tab Chi phí) ----------
-const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi'];
-function route() {
-  let h = location.hash.slice(1);
-  if (h === 'budget' || h === 'chia-tien') {
-    setCostSub(h === 'budget' ? 'budget' : 'excel');
-    h = 'chi-phi';
+  function exportExcelCsv() {
+    const blob = new Blob([buildCsvText()], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = 'dalat2027-chiphi.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+    toast('Đã xuất file dalat2027-chiphi.csv', 'ok');
   }
-  const r = ROUTES.includes(h) ? h : 'lo-trinh';
-  for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
-  for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
-  if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
-  if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
-}
-addEventListener('hashchange', route);
-
-// ---------- sự kiện ----------
-const needMe = () => {
-  if (!authed || !me) { renderGate(); return false; }
-  banner('');
-  return true;
-};
-async function resolveLink(url) {
-  url = String(url || '').trim();
-  const checkDalat = pt => {
-    if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return null;
-    if (pt.lat < 11.70 || pt.lat > 12.18 || pt.lng < 108.15 || pt.lng > 108.75) {
-      throw new Error('Toạ độ nằm ngoài khu vực Đà Lạt – Lâm Đồng.');
-    }
-    return pt;
-  };
-  const local = u => {
-    const rawCoord = u.match(/^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/);
-    if (rawCoord) return {lat: +rawCoord[1], lng: +rawCoord[2], name: '', url: ''};
-    const m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
-    const n = u.match(/\/maps\/place\/([^/@?]+)/);
-    return m ? {lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u} : null;
-  };
-  const direct = local(url);
-  if (direct && !/^https?:\/\//i.test(url)) {
-    recordApi('resolve', 'toạ độ trực tiếp', 0, true, true);
-    return checkDalat(direct);
+  function buildTripSummaryText() {
+    const P = pmap(), H = homePoint(), b = budget(), nMem = members().length;
+    const cleanName = s => String(s || '').replace(/\s*\([^)]*\)\s*$/, '').trim();
+    const lines = [
+      `LỊCH TRÌNH ĐÀ LẠT 2027 (Tối 11/1 đi · ở 12–14/1 · Tối 14/1 về)`,
+      `Chỗ ở: ${H.temp ? 'Chờ cập nhật vị trí home (tạm tính trung tâm)' : H.name}`,
+      `Dự trù: ~${tr(b.total)}/người (~${tr(b.total * nMem)}/${nMem} người)`
+    ];
+    DAYS.forEach((dk, di) => {
+      const pl = planOf(dk);
+      const dt = dayDate(di);
+      lines.push('');
+      lines.push(`NGÀY ${di + 1}${dt ? ' (' + dlabel(dt) + ')' : ''} · Xuất phát ${toHHMM(pl.startT ?? 360)}`);
+      if (!pl.stops.length) {
+        lines.push('  (Chưa xếp địa điểm)');
+        return;
+      }
+      pl.stops.forEach((s, si) => {
+        const mainP = P[s.id];
+        const altP = s.alt ? P[s.alt] : null;
+        const altTxt = altP ? ` — (Phụ: ${cleanName(altP.name)})` : '';
+        const timeTxt = typeof s.at === 'number' ? `[${toHHMM(s.at)}] ` : '';
+        lines.push(`  ${si + 1}. ${timeTxt}${mainP ? cleanName(mainP.name) : s.id}${altTxt}`);
+      });
+    });
+    return lines.join('\n');
   }
-  const t0 = performance.now();
-  try {
-    const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
-    const dt = performance.now() - t0;
-    if (r.ok) {
-      const j = await r.json();
-      recordApi('resolve', j.ms ? `resolve (srv ${j.ms}ms)` : 'resolve', dt, true);
-      return checkDalat(j);
+  function copyTripSummary() {
+    const text = buildTripSummaryText();
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Đã sao chép lịch 3 ngày để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Đã sao chép lịch 3 ngày', 'ok'); } catch { toast('Không sao chép được', 'err'); }
+      ta.remove();
     }
-    const j = await r.json().catch(() => ({}));
-    recordApi('resolve', 'lỗi', dt, false);
-    if (!/^https?:/.test(location.protocol)) throw 0;
-    throw new Error(j.error || 'Không đọc được link');
-  } catch (e) {
-    if (e?.message && e.message.includes('Đà Lạt')) throw e;
-    if (direct) { recordApi('resolve', 'regex local', 0, true, true); return checkDalat(direct); }
-    throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", nhập "lat, lng", hoặc tìm theo tên.');
   }
-}
-
-$('gate-eye').addEventListener('click', () => {
-  const inp = $('gate-code');
-  const show = inp.type === 'password';
-  inp.type = show ? 'text' : 'password';
-  $('gate-eye').textContent = show ? 'Ẩn' : 'Hiện';
-});
-
-$('gate-form').addEventListener('submit', async e => {
-  e.preventDefault();
-  showGateErr('');
-  const btn = $('gate-submit');
-  btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
-  try {
-    let authRes = {ok: true, passcode};
-    if (!authed) {
-      authRes = await verifyPasscode($('gate-code').value);
-      if (!authRes.ok) { showGateErr(authRes.error); return; }
-      passcode = authRes.passcode;
-      lsSet('dl27-passcode', passcode);
-      authed = true;
-      await startStore(authRes);
+  function renderGate() {
+    const need = !authed || !me;
+    $('gate').hidden = !need;
+    $('gate-code-wrap').hidden = authed;
+    $('gate-desc').textContent = authed ? 'Chọn tên của bạn để tiếp tục.' : 'Nhập mã nhóm và chọn tên để đồng bộ.';
+    $('gate-btns').innerHTML = members().map(m => {
+      const sel = gatePick === m.id;
+      return `<button type="button" data-me="${esc(m.id)}" class="${sel ? 'sel' : ''}"><span class="av-ava sm">${esc(initials(m.name))}</span><span>${esc(m.name)}</span></button>`;
+    }).join('');
+    const sub = $('gate-submit');
+    if (sub && !sub.disabled) {
+      sub.textContent = gatePick ? `Vào nhóm · ${mname(gatePick)}` : 'Vào nhóm';
     }
-    if (!gatePick) {
-      showGateErr('Chọn tên của bạn trước khi vào.');
-      renderGate();
-      return;
-    }
-    me = gatePick;
-    lsSet('dl27-me', me);
+  }
+  function showGateErr(msg) {
+    const el = $('gate-err');
+    el.textContent = msg || '';
+    el.hidden = !msg;
+  }
+  function setCostSub(sub) {
+    curCostSub = (sub === 'budget') ? 'budget' : 'excel';
+    lsSet('dl27-cost-sub', curCostSub);
+    $('sub-excel').hidden = curCostSub !== 'excel';
+    $('sub-budget').hidden = curCostSub !== 'budget';
+    document.querySelectorAll('.subtabs [data-sub]').forEach(b => {
+      b.classList.toggle('on', b.dataset.sub === curCostSub);
+      b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
+    });
+    if (curCostSub === 'excel') requestAnimationFrame(syncExcelScrollEdge);
+  }
+  function renderCommon() {
+    const ae = document.activeElement;
+    const typingFix = ae && ae.id && ae.id.startsWith('fix-');
+    const typingSheet = ae && ae.matches && ae.matches('#xls-table input:not([type="checkbox"]), #xls-table textarea, #xls-table select');
+    const keepId = ae?.id || '';
+    const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
+    renderHead();
     renderGate();
-    renderAll();
-    toast('Chào ' + mname(me) + '!', 'ok');
-  } finally {
-    btn.disabled = false; btn.textContent = 'Vào nhóm';
-  }
-});
-
-$('sim-scrub').addEventListener('input', e => {
-  if (!playTrack || !map) return;
-  const frac = Number(e.target.value) / 1000;
-  stopSim(false);
-  applyPlayAtV(frac * playTrack.totalV, {scrollTimeline: true, openTip: true, panIfOutside: true});
-});
-
-$('b-speed').addEventListener('click', () => {
-  simSpeed = simSpeed === 1 ? 0.5 : simSpeed === 0.5 ? 2 : 1;
-  $('b-speed').textContent = simSpeed + 'x';
-});
-
-document.addEventListener('input', e => {
-  const fmtEl = e.target.closest('.fmt-k');
-  if (fmtEl) {
-    const formatted = formatLiveKInput(fmtEl.value);
-    if (fmtEl.value !== formatted) fmtEl.value = formatted;
-    if (fmtEl.dataset.xcol?.startsWith('m:') || fmtEl.dataset.xcol === 'actual') {
-      recalcExcelLive();
-    } else if (fmtEl.id === 'xs-amt' || fmtEl.id === 'xs-actual') {
-      updateSplitPreview();
+    if (!typingFix) renderPlaces();
+    renderBudget();
+    if (!typingSheet) renderExcel();
+    setCostSub(curCostSub);
+    if (keepId && $(keepId) && $(keepId) !== document.activeElement) {
+      $(keepId).focus();
+      if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch { }
     }
-    return;
   }
-  const qEl = e.target.closest('[data-altq]');
-  if (qEl) {
-    const [dk, pi, sid] = qEl.dataset.altq.split('|');
-    const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
-    if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
-    return;
+  let dayTimer = 0;
+  function renderAll() {
+    if (!ready) return;
+    renderCommon();
+    clearTimeout(dayTimer); dayTimer = setTimeout(renderDay, 150);
   }
-  const sqEl = e.target.closest('[data-sq]');
-  if (sqEl) {
-    const [dk, sk] = sqEl.dataset.sq.split('|');
-    const body = sqEl.closest('.alt-panel')?.querySelector('.alt-body');
-    if (body) body.innerHTML = renderSessionListHtml(dk, sk, sqEl.value);
-    return;
-  }
-  if (e.target.id === 'tpl-search') {
-    tplQ = e.target.value;
-    renderTripTemplatesGrid();
-    return;
-  }
-  if (e.target.id === 'np-q') {
-    scheduleNpSearch(e.target.value);
-  }
-});
 
-// Đồng bộ khi người dùng bấm nút x (clear) trong input[type=search] trên Safari/Chrome
-document.addEventListener('search', e => {
-  const qEl = e.target.closest('[data-altq]');
-  if (qEl) {
-    const [dk, pi, sid] = qEl.dataset.altq.split('|');
-    const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
-    if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
-    return;
-  }
-  const sqEl = e.target.closest('[data-sq]');
-  if (sqEl) {
-    const [dk, sk] = sqEl.dataset.sq.split('|');
-    const body = sqEl.closest('.alt-panel')?.querySelector('.alt-body');
-    if (body) body.innerHTML = renderSessionListHtml(dk, sk, sqEl.value);
-    return;
-  }
-  if (e.target.id === 'tpl-search') {
-    tplQ = e.target.value;
-    renderTripTemplatesGrid();
-    return;
-  }
-  if (e.target.id === 'place-search') {
-    searchQ = e.target.value;
-    $('place-search-clear').hidden = !searchQ;
-    renderPlaces();
-  }
-});
-
-function closeFloatingPanels() {
-  let closed = 0;
-  if (closePlaceModal()) closed++;
-  const pop = $('api-popover');
-  let closedApi = false;
-  if (pop && !pop.hidden) {
-    pop.hidden = true;
-    $('api-toggle')?.setAttribute('aria-expanded', 'false');
-    closedApi = true;
-    closed++;
-  }
-  document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
-  const splitForm = $('xls-split-form');
-  if (splitForm && !splitForm.hidden) { splitForm.hidden = true; closed++; }
-  if (map && map._popup && map._popup.isOpen?.()) { map.closePopup(); closed++; }
-  return {closed, closedApi};
-}
-
-document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') {
-    const {closed, closedApi} = closeFloatingPanels();
-    if (closed > 0) {
-      e.preventDefault();
-      if (closedApi) $('api-toggle')?.focus();
+  // ---------- xác thực mã nhóm ----------
+  async function verifyPasscode(code) {
+    code = String(code || '').trim().toLowerCase();
+    if (!code) return { ok: false, error: 'Vui lòng nhập mã nhóm.' };
+    const t0 = performance.now();
+    try {
+      const r = await fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ passcode: code })
+      });
+      if (r.status === 404 || r.status === 405) throw new Error('NO_API');
+      const dt = performance.now() - t0;
+      const j = await r.json().catch(() => ({}));
+      recordApi('auth', j.ms ? `POST (srv ${j.ms}ms)` : 'POST', dt, r.ok && j.ok);
+      if (!r.ok || !j.ok) return { ok: false, error: j.error || 'Sai mã nhóm.' };
+      return {
+        ok: true,
+        passcode: j.passcode || code,
+        supabaseUrl: j.supabaseUrl || '',
+        supabaseAnonKey: j.supabaseAnonKey || ''
+      };
+    } catch (e) {
+      const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
+      if (code === localCode) {
+        recordApi('auth', 'local', 0, true, true);
+        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true };
+      }
+      recordApi('auth', 'sai mã', performance.now() - t0, false);
+      return { ok: false, error: 'Sai mã nhóm (chế độ local).' };
     }
-    return;
   }
-  if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num, #xls-table input.xls-actual'))) {
-    if (e.target?.matches?.('#xls-table input[data-xid]')) {
-      const table = $('xls-table');
-      const xcol = e.target.dataset.xcol || '';
-      const dir = (e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey)) ? -1 : 1;
-      if ((xcol.startsWith('m:') || xcol === 'actual') && hasMathOp(e.target.value)) {
-        const res = evalMoneyExpr(e.target.value);
-        if (res !== null) {
-          e.target.title = `${e.target.value.trim()} = ${k(res)}`;
-          e.target.value = fmtKInput(res);
-          e.target.dispatchEvent(new Event('change', {bubbles: true}));
-        }
+
+  function setSyncStatus(s, msg) {
+    const dot = $('sync-dot');
+    const txt = $('sync');
+    dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'local' ? 'local' : 'err');
+    if (s === 'cloud') txt.textContent = 'Đã đồng bộ';
+    else if (s === 'local') txt.textContent = 'Offline';
+    else if (s === 'auth_error') {
+      txt.textContent = 'Cần đăng nhập lại';
+      banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Thoát và nhập lại mã nhóm.');
+    } else txt.textContent = 'Lỗi: ' + (msg || '');
+  }
+
+  async function startStore(authRes) {
+    const c = window.CONFIG || {};
+    await Store.init({
+      SUPABASE_URL: authRes.supabaseUrl || c.SUPABASE_URL || '',
+      SUPABASE_ANON_KEY: authRes.supabaseAnonKey || c.SUPABASE_ANON_KEY || '',
+      GROUP_PASSCODE: authRes.passcode || passcode
+    }, st => {
+      S = Object.assign({ avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {} }, st);
+      ready = true;
+      renderAll();
+    }, setSyncStatus);
+  }
+
+  // ---------- điều hướng (3 tab + sub-tab Chi phí) ----------
+  const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi'];
+  function route() {
+    let h = location.hash.slice(1);
+    if (h === 'budget' || h === 'chia-tien') {
+      setCostSub(h === 'budget' ? 'budget' : 'excel');
+      h = 'chi-phi';
+    }
+    const r = ROUTES.includes(h) ? h : 'lo-trinh';
+    for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
+    for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
+    if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
+    if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
+  }
+  addEventListener('hashchange', route);
+
+  // ---------- sự kiện ----------
+  const needMe = () => {
+    if (!authed || !me) { renderGate(); return false; }
+    banner('');
+    return true;
+  };
+  async function resolveLink(url) {
+    url = String(url || '').trim();
+    const checkDalat = pt => {
+      if (!pt || !Number.isFinite(pt.lat) || !Number.isFinite(pt.lng)) return null;
+      if (pt.lat < 11.70 || pt.lat > 12.18 || pt.lng < 108.15 || pt.lng > 108.75) {
+        throw new Error('Toạ độ nằm ngoài khu vực Đà Lạt – Lâm Đồng.');
       }
-      const colInputs = [...table.querySelectorAll(`tbody input[data-xcol="${CSS.escape(xcol)}"]`)];
-      const idx = colInputs.indexOf(e.target);
-      let next = null;
-      if (idx >= 0 && idx + dir >= 0 && idx + dir < colInputs.length) {
-        next = colInputs[idx + dir];
-      } else if (e.key === 'Enter' && dir > 0) {
-        const colOrder = ['item', 'date', ...members().map(m => 'm:' + m.id), 'actual'];
-        const ci = colOrder.indexOf(xcol);
-        if (ci >= 0 && ci + 1 < colOrder.length) {
-          next = table.querySelector(`tbody input[data-xcol="${CSS.escape(colOrder[ci + 1])}"]`);
-        }
+      return pt;
+    };
+    const local = u => {
+      const rawCoord = u.match(/^\s*(-?\d+\.\d+)\s*[,;\s]\s*(-?\d+\.\d+)\s*$/);
+      if (rawCoord) return { lat: +rawCoord[1], lng: +rawCoord[2], name: '', url: '' };
+      const m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || u.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),(-?\d+\.\d+)/);
+      const n = u.match(/\/maps\/place\/([^/@?]+)/);
+      return m ? { lat: +m[1], lng: +m[2], name: n ? decodeURIComponent(n[1].replace(/\+/g, ' ')) : '', url: u } : null;
+    };
+    const direct = local(url);
+    if (direct && !/^https?:\/\//i.test(url)) {
+      recordApi('resolve', 'toạ độ trực tiếp', 0, true, true);
+      return checkDalat(direct);
+    }
+    const t0 = performance.now();
+    try {
+      const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
+      const dt = performance.now() - t0;
+      if (r.ok) {
+        const j = await r.json();
+        recordApi('resolve', j.ms ? `resolve (srv ${j.ms}ms)` : 'resolve', dt, true);
+        return checkDalat(j);
       }
-      if (next) {
-        e.preventDefault();
-        next.focus();
-        next.select?.();
+      const j = await r.json().catch(() => ({}));
+      recordApi('resolve', 'lỗi', dt, false);
+      if (!/^https?:/.test(location.protocol)) throw 0;
+      throw new Error(j.error || 'Không đọc được link');
+    } catch (e) {
+      if (e?.message && e.message.includes('Đà Lạt')) throw e;
+      if (direct) { recordApi('resolve', 'regex local', 0, true, true); return checkDalat(direct); }
+      throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", nhập "lat, lng", hoặc tìm theo tên.');
+    }
+  }
+
+  $('gate-eye').addEventListener('click', () => {
+    const inp = $('gate-code');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    $('gate-eye').textContent = show ? 'Ẩn' : 'Hiện';
+  });
+
+  $('gate-form').addEventListener('submit', async e => {
+    e.preventDefault();
+    showGateErr('');
+    const btn = $('gate-submit');
+    btn.disabled = true; btn.textContent = 'Đang kiểm tra…';
+    try {
+      let authRes = { ok: true, passcode };
+      if (!authed) {
+        authRes = await verifyPasscode($('gate-code').value);
+        if (!authRes.ok) { showGateErr(authRes.error); return; }
+        passcode = authRes.passcode;
+        lsSet('dl27-passcode', passcode);
+        authed = true;
+        await startStore(authRes);
+      }
+      if (!gatePick) {
+        showGateErr('Chọn tên của bạn trước khi vào.');
+        renderGate();
+        return;
+      }
+      me = gatePick;
+      lsSet('dl27-me', me);
+      renderGate();
+      renderAll();
+      toast('Chào ' + mname(me) + '!', 'ok');
+    } finally {
+      btn.disabled = false; btn.textContent = 'Vào nhóm';
+    }
+  });
+
+  $('sim-scrub').addEventListener('input', e => {
+    if (!playTrack || !map) return;
+    const frac = Number(e.target.value) / 1000;
+    stopSim(false);
+    applyPlayAtV(frac * playTrack.totalV, { scrollTimeline: true, openTip: true, panIfOutside: true });
+  });
+
+  $('b-speed').addEventListener('click', () => {
+    simSpeed = simSpeed === 1 ? 0.5 : simSpeed === 0.5 ? 2 : 1;
+    $('b-speed').textContent = simSpeed + 'x';
+  });
+
+  document.addEventListener('input', e => {
+    const fmtEl = e.target.closest('.fmt-k');
+    if (fmtEl) {
+      const formatted = formatLiveKInput(fmtEl.value);
+      if (fmtEl.value !== formatted) fmtEl.value = formatted;
+      if (fmtEl.dataset.xcol?.startsWith('m:') || fmtEl.dataset.xcol === 'actual') {
+        recalcExcelLive();
+      } else if (fmtEl.id === 'xs-amt' || fmtEl.id === 'xs-actual') {
+        updateSplitPreview();
       }
       return;
     }
-    if (e.key === 'Enter') {
-      if (e.target.id === 'tpl-search') {
-    tplQ = e.target.value;
-    renderTripTemplatesGrid();
-    return;
-  }
-  if (e.target.id === 'np-q') {
-        e.preventDefault();
-        runNpSearch(e.target.value);
-      } else if (e.target.id === 'np-link') {
-        e.preventDefault();
-        $('np-fetch')?.click();
-      } else if (e.target.classList?.contains('an-link')) {
-        e.preventDefault();
-        e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
-      }
+    const qEl = e.target.closest('[data-altq]');
+    if (qEl) {
+      const [dk, pi, sid] = qEl.dataset.altq.split('|');
+      const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
+      if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
+      return;
     }
-    return;
-  }
-  // Phím tắt điều khiển nhanh trên tab Lộ trình (khi không đang nhập liệu)
-  if (e.ctrlKey || e.metaKey || e.altKey) return;
-  if (!$('gate')?.hidden || !$('lo-trinh')?.classList.contains('on')) return;
-  const tag = e.target?.tagName || '';
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
-  if (e.key === ' ') {
-    if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
-    e.preventDefault();
-    togglePlay();
-  } else if (e.key === 'ArrowRight') {
-    e.preventDefault();
-    stepStop(1);
-  } else if (e.key === 'ArrowLeft') {
-    e.preventDefault();
-    stepStop(-1);
-  } else if (e.key === 'f' || e.key === 'F') {
-    e.preventDefault();
-    refitMapView(true);
-  } else if (e.key === '1' || e.key === '2' || e.key === '3') {
-    const dk = 'd' + e.key;
-    if (curDay !== dk) {
-      e.preventDefault();
-      document.querySelector(`#daytabs button[data-day="${dk}"]`)?.click();
+    const sqEl = e.target.closest('[data-sq]');
+    if (sqEl) {
+      const [dk, sk] = sqEl.dataset.sq.split('|');
+      const body = sqEl.closest('.alt-panel')?.querySelector('.alt-body');
+      if (body) body.innerHTML = renderSessionListHtml(dk, sk, sqEl.value);
+      return;
     }
-  }
-});
+    if (e.target.id === 'tpl-search') {
+      tplQ = e.target.value;
+      renderTripTemplatesGrid();
+      return;
+    }
+    if (e.target.id === 'np-q') {
+      scheduleNpSearch(e.target.value);
+    }
+  });
 
-let npSearchTimer = 0, npSearchAbort = null;
-function scheduleNpSearch(val) {
-  clearTimeout(npSearchTimer);
-  const q = String(val || '').trim();
-  if (!q) { $('np-results').innerHTML = ''; return; }
-  if (q.length < 2) { $('np-results').textContent = 'Nhập thêm ký tự hoặc bấm Tìm…'; return; }
-  npSearchTimer = setTimeout(() => runNpSearch(q), 420);
-}
-async function runNpSearch(rawQ) {
-  const q = String(rawQ ?? $('np-q')?.value ?? '').trim();
-  if (!q) return;
-  const resEl = $('np-results');
-  if (!resEl) return;
-  const qn = norm(q);
-  const existing = allPlaces().filter(p => norm(p.name).includes(qn)).slice(0, 3);
-  const existHint = existing.length
-    ? `<div class="np-exist-hint">Đã có trong danh sách nhóm: ${existing.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</div>`
-    : '';
-  resEl.innerHTML = existHint + '<span class="note">Đang tìm vị trí tại Đà Lạt…</span>';
-  if (npSearchAbort) { try { npSearchAbort.abort(); } catch {} }
-  npSearchAbort = new AbortController();
-  try {
-    const r = await (await fetch(
-      'https://nominatim.openstreetmap.org/search?format=json&limit=5&viewbox=108.30,12.05,108.65,11.80&bounded=1&q=' + encodeURIComponent(q),
-      {signal: npSearchAbort.signal}
-    )).json();
-    searchRes = Array.isArray(r) ? r : [];
-    resEl.innerHTML = existHint + (searchRes.length
-      ? searchRes.map((x, i) => `<button type="button" class="sm" data-pick="${i}">${esc(x.display_name.slice(0, 62))}</button>`).join('')
-      : '<span class="note">Không thấy trên bản đồ. Hãy dán link Google Maps ở ô trên.</span>');
-  } catch (err) {
-    if (err?.name === 'AbortError') return;
-    resEl.innerHTML = existHint + '<span class="note">Không tìm được, hãy dán link Google Maps.</span>';
-  }
-}
+  // Đồng bộ khi người dùng bấm nút x (clear) trong input[type=search] trên Safari/Chrome
+  document.addEventListener('search', e => {
+    const qEl = e.target.closest('[data-altq]');
+    if (qEl) {
+      const [dk, pi, sid] = qEl.dataset.altq.split('|');
+      const body = qEl.closest('.alt-panel')?.querySelector('.alt-body');
+      if (body) body.innerHTML = renderAltListHtml(dk, pi, sid, qEl.value, false);
+      return;
+    }
+    const sqEl = e.target.closest('[data-sq]');
+    if (sqEl) {
+      const [dk, sk] = sqEl.dataset.sq.split('|');
+      const body = sqEl.closest('.alt-panel')?.querySelector('.alt-body');
+      if (body) body.innerHTML = renderSessionListHtml(dk, sk, sqEl.value);
+      return;
+    }
+    if (e.target.id === 'tpl-search') {
+      tplQ = e.target.value;
+      renderTripTemplatesGrid();
+      return;
+    }
+    if (e.target.id === 'place-search') {
+      searchQ = e.target.value;
+      $('place-search-clear').hidden = !searchQ;
+      renderPlaces();
+    }
+  });
 
-$('place-search').addEventListener('input', e => {
-  searchQ = e.target.value;
-  $('place-search-clear').hidden = !searchQ;
-  renderPlaces();
-});
-$('place-sort')?.addEventListener('change', e => {
-  placeSort = e.target.value;
-  lsSet('dl27-sort', placeSort);
-  renderPlaces();
-});
-$('place-search-clear').addEventListener('click', () => {
-  searchQ = '';
-  $('place-search').value = '';
-  $('place-search-clear').hidden = true;
-  renderPlaces();
-  $('place-search').focus();
-});
-
-document.addEventListener('click', async e => {
-  if (e.target.closest('[data-pmclose]')) {
-    closePlaceModal();
-    return;
-  }
-  const galBtn = e.target.closest('[data-pmimg]');
-  if (galBtn) {
-    const hero = $('pm-hero-img');
-    if (hero) hero.src = galBtn.dataset.pmimg;
-    document.querySelectorAll('.pm-gbtn').forEach(b => b.classList.toggle('on', b === galBtn));
-    return;
-  }
-  const detailEl = e.target.closest('[data-detail]');
-  if (detailEl && !e.target.closest('a')) {
-    e.stopPropagation();
-    openPlaceModal(detailEl.dataset.detail);
-    return;
-  }
-  const t = e.target.closest('button');
-  if (!e.target.closest('.api-anchor')) {
+  function closeFloatingPanels() {
+    let closed = 0;
+    if (closePlaceModal()) closed++;
     const pop = $('api-popover');
+    let closedApi = false;
     if (pop && !pop.hidden) {
       pop.hidden = true;
       $('api-toggle')?.setAttribute('aria-expanded', 'false');
+      closedApi = true;
+      closed++;
+    }
+    document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
+    const splitForm = $('xls-split-form');
+    if (splitForm && !splitForm.hidden) { splitForm.hidden = true; closed++; }
+    if (map && map._popup && map._popup.isOpen?.()) { map.closePopup(); closed++; }
+    return { closed, closedApi };
+  }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      const { closed, closedApi } = closeFloatingPanels();
+      if (closed > 0) {
+        e.preventDefault();
+        if (closedApi) $('api-toggle')?.focus();
+      }
+      return;
+    }
+    if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num, #xls-table input.xls-actual'))) {
+      if (e.target?.matches?.('#xls-table input[data-xid]')) {
+        const table = $('xls-table');
+        const xcol = e.target.dataset.xcol || '';
+        const dir = (e.key === 'ArrowUp' || (e.key === 'Enter' && e.shiftKey)) ? -1 : 1;
+        if ((xcol.startsWith('m:') || xcol === 'actual') && hasMathOp(e.target.value)) {
+          const res = evalMoneyExpr(e.target.value);
+          if (res !== null) {
+            e.target.title = `${e.target.value.trim()} = ${k(res)}`;
+            e.target.value = fmtKInput(res);
+            e.target.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        }
+        const colInputs = [...table.querySelectorAll(`tbody input[data-xcol="${CSS.escape(xcol)}"]`)];
+        const idx = colInputs.indexOf(e.target);
+        let next = null;
+        if (idx >= 0 && idx + dir >= 0 && idx + dir < colInputs.length) {
+          next = colInputs[idx + dir];
+        } else if (e.key === 'Enter' && dir > 0) {
+          const colOrder = ['item', 'date', ...members().map(m => 'm:' + m.id), 'actual'];
+          const ci = colOrder.indexOf(xcol);
+          if (ci >= 0 && ci + 1 < colOrder.length) {
+            next = table.querySelector(`tbody input[data-xcol="${CSS.escape(colOrder[ci + 1])}"]`);
+          }
+        }
+        if (next) {
+          e.preventDefault();
+          next.focus();
+          next.select?.();
+        }
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (e.target.id === 'tpl-search') {
+          tplQ = e.target.value;
+          renderTripTemplatesGrid();
+          return;
+        }
+        if (e.target.id === 'np-q') {
+          e.preventDefault();
+          runNpSearch(e.target.value);
+        } else if (e.target.id === 'np-link') {
+          e.preventDefault();
+          $('np-fetch')?.click();
+        } else if (e.target.classList?.contains('an-link')) {
+          e.preventDefault();
+          e.target.closest('.alt-new-wrap')?.querySelector('[data-anfetch]')?.click();
+        }
+      }
+      return;
+    }
+    // Phím tắt điều khiển nhanh trên tab Lộ trình (khi không đang nhập liệu)
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$('gate')?.hidden || !$('lo-trinh')?.classList.contains('on')) return;
+    const tag = e.target?.tagName || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
+    if (e.key === ' ') {
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'SUMMARY') return;
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      stepStop(1);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      stepStop(-1);
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      refitMapView(true);
+    } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+      const dk = 'd' + e.key;
+      if (curDay !== dk) {
+        e.preventDefault();
+        document.querySelector(`#daytabs button[data-day="${dk}"]`)?.click();
+      }
+    }
+  });
+
+  let npSearchTimer = 0, npSearchAbort = null;
+  function scheduleNpSearch(val) {
+    clearTimeout(npSearchTimer);
+    const q = String(val || '').trim();
+    if (!q) { $('np-results').innerHTML = ''; return; }
+    if (q.length < 2) { $('np-results').textContent = 'Nhập thêm ký tự hoặc bấm Tìm…'; return; }
+    npSearchTimer = setTimeout(() => runNpSearch(q), 420);
+  }
+  async function runNpSearch(rawQ) {
+    const q = String(rawQ ?? $('np-q')?.value ?? '').trim();
+    if (!q) return;
+    const resEl = $('np-results');
+    if (!resEl) return;
+    const qn = norm(q);
+    const existing = allPlaces().filter(p => norm(p.name).includes(qn)).slice(0, 3);
+    const existHint = existing.length
+      ? `<div class="np-exist-hint">Đã có trong danh sách nhóm: ${existing.map(p => `<b>${esc(p.name)}</b>`).join(', ')}</div>`
+      : '';
+    resEl.innerHTML = existHint + '<span class="note">Đang tìm vị trí tại Đà Lạt…</span>';
+    if (npSearchAbort) { try { npSearchAbort.abort(); } catch { } }
+    npSearchAbort = new AbortController();
+    try {
+      const r = await (await fetch(
+        'https://nominatim.openstreetmap.org/search?format=json&limit=5&viewbox=108.30,12.05,108.65,11.80&bounded=1&q=' + encodeURIComponent(q),
+        { signal: npSearchAbort.signal }
+      )).json();
+      searchRes = Array.isArray(r) ? r : [];
+      resEl.innerHTML = existHint + (searchRes.length
+        ? searchRes.map((x, i) => `<button type="button" class="sm" data-pick="${i}">${esc(x.display_name.slice(0, 62))}</button>`).join('')
+        : '<span class="note">Không thấy trên bản đồ. Hãy dán link Google Maps ở ô trên.</span>');
+    } catch (err) {
+      if (err?.name === 'AbortError') return;
+      resEl.innerHTML = existHint + '<span class="note">Không tìm được, hãy dán link Google Maps.</span>';
     }
   }
-  if (!t) {
-    const stopCard = e.target.closest('.stop[data-hl]');
-    if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
-    return;
-  }
-  if (t.id === 'toast-undo-btn') {
-    const fn = toastUndoFn;
-    toastUndoFn = null;
-    clearTimeout(toastTimer);
-    if (!fn) return;
-    t.disabled = true;
-    await fn();
-    return;
-  }
-  if (t.id === 'api-toggle') {
-    const pop = $('api-popover');
-    if (pop) {
-      pop.hidden = !pop.hidden;
-      t.setAttribute('aria-expanded', String(!pop.hidden));
-      if (!pop.hidden) renderApiPop();
-    }
-    return;
-  }
-  if (t.id === 'api-close') {
-    const pop = $('api-popover');
-    if (pop) pop.hidden = true;
-    $('api-toggle')?.setAttribute('aria-expanded', 'false');
-    return;
-  }
-  if (t.id === 'api-ping-all') {
-    await pingAllApis();
-    return;
-  }
-  if (t.dataset.sadd) {
-    const [dk, sk] = t.dataset.sadd.split('|');
-    const panel = $(`sadd-${dk}-${sk}`);
-    if (!panel) return;
-    if (!panel.hidden) { panel.hidden = true; return; }
-    openSessionPicker(panel, dk, sk);
-    return;
-  }
-  if (t.dataset.sclose) {
-    const panel = $(`sadd-${t.dataset.sclose}`);
-    if (panel) panel.hidden = true;
-    return;
-  }
-  if (t.dataset.pickstay) {
-    filt = 'o'; lsSet('dl27-filter', 'o');
-    location.hash = '#dia-diem';
-    route();
+
+  $('place-search').addEventListener('input', e => {
+    searchQ = e.target.value;
+    $('place-search-clear').hidden = !searchQ;
     renderPlaces();
-    toast('Chọn chỗ ở và bấm "Chốt làm chỗ ở"', '');
-    return;
-  }
-  if (t.dataset.optimize) {
-    if (!needMe()) return;
-    const dk = t.dataset.optimize;
-    const cleanStops = planOf(dk).stops.map(s => {
-      const x = {...s};
-      delete x.at;
-      return x;
-    });
-    delete dayCache[dk];
-    const ok = await savePlan(dk, cleanStops);
-    if (ok) toast('Đã sắp thẳng lại đường đi không vòng ngược', 'ok');
-    return;
-  }
-  if (t.dataset.shiftday) {
-    if (!needMe()) return;
-    const [fromDk, piStr, toDk] = t.dataset.shiftday.split('|');
-    const fromStops = planOf(fromDk).stops.slice();
-    const moved = fromStops.splice(+piStr, 1)[0];
-    if (!moved) return;
-    const toStops = planOf(toDk).stops.slice();
-    if (toStops.length >= 9) { toast('Ngày đích đã đủ 9 điểm.', 'err'); return; }
-    const p = pmap()[moved.id];
-    const w = (moved.w === 'dawn' && toDk !== 'd1') ? 'day' : moved.w;
-    delete moved.at;
-    delete dayCache[fromDk]; delete dayCache[toDk];
-    await savePlan(fromDk, fromStops);
-    await savePlan(toDk, toStops.concat([{id: moved.id, w}]));
-    toast(`Đã chuyển "${p?.name || ''}" sang Ngày ${DAYS.indexOf(toDk) + 1} cho thuận tuyến`, 'ok');
-    return;
-  }
-  if (t.dataset.tplcat) {
-    tplCat = t.dataset.tplcat;
-    document.querySelectorAll('.tpl-cat-btn').forEach(b => b.classList.toggle('on', b.dataset.tplcat === tplCat));
-    renderTripTemplatesGrid();
-    return;
-  }
-  if (t.dataset.applytplday) {
-    if (!needMe()) return;
-    const [tplId, dk] = t.dataset.applytplday.split('|');
-    const tpl = TRIP_TEMPLATES.find(x => x.id === tplId);
-    const dObj = tpl?.days?.[dk];
-    if (!tpl || !dObj) return;
-    const P = pmap();
-    const stops = dObj.stops
-      .filter(s => P[s.id])
-      .map(s => ({id: s.id, alt: P[s.alt] ? s.alt : undefined, w: (s.w === 'dawn' && dk !== 'd1') ? 'early' : s.w}));
-    delete dayCache[dk];
-    const startT = dk === 'd1' ? dObj.startT : Math.max(270, dObj.startT);
-    const ok = await put('plan', dk, {start: 'home', startT, stops});
-    if (ok) {
-      routeBuilt[dk] = true;
+  });
+  $('place-sort')?.addEventListener('change', e => {
+    placeSort = e.target.value;
+    lsSet('dl27-sort', placeSort);
+    renderPlaces();
+  });
+  $('place-search-clear').addEventListener('click', () => {
+    searchQ = '';
+    $('place-search').value = '';
+    $('place-search-clear').hidden = true;
+    renderPlaces();
+    $('place-search').focus();
+  });
+
+  document.addEventListener('click', async e => {
+    if (e.target.closest('[data-pmclose]')) {
+      closePlaceModal();
+      return;
+    }
+    const galBtn = e.target.closest('[data-pmimg]');
+    if (galBtn) {
+      const hero = $('pm-hero-img');
+      if (hero) hero.src = galBtn.dataset.pmimg;
+      const gc = $('pm-gcount');
+      if (gc && galBtn.dataset.pmidx && galBtn.dataset.pmtot) {
+        gc.textContent = `${galBtn.dataset.pmidx} / ${galBtn.dataset.pmtot} ảnh`;
+      }
+      document.querySelectorAll('.pm-gbtn').forEach(b => b.classList.toggle('on', b === galBtn));
+      return;
+    }
+    const detailEl = e.target.closest('[data-detail]');
+    if (detailEl && !e.target.closest('a')) {
+      e.stopPropagation();
+      openPlaceModal(detailEl.dataset.detail);
+      return;
+    }
+    const t = e.target.closest('button');
+    if (!e.target.closest('.api-anchor')) {
+      const pop = $('api-popover');
+      if (pop && !pop.hidden) {
+        pop.hidden = true;
+        $('api-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (!t) {
+      const stopCard = e.target.closest('.stop[data-hl]');
+      if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+      return;
+    }
+    if (t.id === 'scroll-top') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (t.id === 'toast-undo-btn') {
+      const fn = toastUndoFn;
+      toastUndoFn = null;
+      clearTimeout(toastTimer);
+      if (!fn) return;
+      t.disabled = true;
+      await fn();
+      return;
+    }
+    if (t.id === 'api-toggle') {
+      const pop = $('api-popover');
+      if (pop) {
+        pop.hidden = !pop.hidden;
+        t.setAttribute('aria-expanded', String(!pop.hidden));
+        if (!pop.hidden) renderApiPop();
+      }
+      return;
+    }
+    if (t.id === 'api-close') {
+      const pop = $('api-popover');
+      if (pop) pop.hidden = true;
+      $('api-toggle')?.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    if (t.id === 'api-ping-all') {
+      await pingAllApis();
+      return;
+    }
+    if (t.dataset.sadd) {
+      const [dk, sk] = t.dataset.sadd.split('|');
+      const panel = $(`sadd-${dk}-${sk}`);
+      if (!panel) return;
+      if (!panel.hidden) { panel.hidden = true; return; }
+      openSessionPicker(panel, dk, sk);
+      return;
+    }
+    if (t.dataset.sclose) {
+      const panel = $(`sadd-${t.dataset.sclose}`);
+      if (panel) panel.hidden = true;
+      return;
+    }
+    if (t.dataset.pickstay) {
+      filt = 'o'; lsSet('dl27-filter', 'o');
+      location.hash = '#dia-diem';
+      route();
+      renderPlaces();
+      toast('Chọn chỗ ở và bấm "Chốt làm chỗ ở"', '');
+      return;
+    }
+    if (t.dataset.optimize) {
+      if (!needMe()) return;
+      const dk = t.dataset.optimize;
+      const cleanStops = planOf(dk).stops.map(s => {
+        const x = { ...s };
+        delete x.at;
+        return x;
+      });
+      delete dayCache[dk];
+      const ok = await savePlan(dk, cleanStops);
+      if (ok) toast('Đã sắp thẳng lại đường đi không vòng ngược', 'ok');
+      return;
+    }
+    if (t.dataset.shiftday) {
+      if (!needMe()) return;
+      const [fromDk, piStr, toDk] = t.dataset.shiftday.split('|');
+      const fromStops = planOf(fromDk).stops.slice();
+      const moved = fromStops.splice(+piStr, 1)[0];
+      if (!moved) return;
+      const toStops = planOf(toDk).stops.slice();
+      if (toStops.length >= 9) { toast('Ngày đích đã đủ 9 điểm.', 'err'); return; }
+      const p = pmap()[moved.id];
+      const w = (moved.w === 'dawn' && toDk !== 'd1') ? 'day' : moved.w;
+      delete moved.at;
+      delete dayCache[fromDk]; delete dayCache[toDk];
+      await savePlan(fromDk, fromStops);
+      await savePlan(toDk, toStops.concat([{ id: moved.id, w }]));
+      toast(`Đã chuyển "${p?.name || ''}" sang Ngày ${DAYS.indexOf(toDk) + 1} cho thuận tuyến`, 'ok');
+      return;
+    }
+    if (t.dataset.tplcat) {
+      tplCat = t.dataset.tplcat;
+      document.querySelectorAll('.tpl-cat-btn').forEach(b => b.classList.toggle('on', b.dataset.tplcat === tplCat));
+      renderTripTemplatesGrid();
+      return;
+    }
+    if (t.dataset.applytplday) {
+      if (!needMe()) return;
+      const [tplId, dk] = t.dataset.applytplday.split('|');
+      const tpl = TRIP_TEMPLATES.find(x => x.id === tplId);
+      const dObj = tpl?.days?.[dk];
+      if (!tpl || !dObj) return;
+      const P = pmap();
+      const stops = dObj.stops
+        .filter(s => P[s.id])
+        .map(s => ({ id: s.id, alt: P[s.alt] ? s.alt : undefined, w: (s.w === 'dawn' && dk !== 'd1') ? 'early' : s.w }));
+      delete dayCache[dk];
+      const startT = dk === 'd1' ? dObj.startT : Math.max(270, dObj.startT);
+      const ok = await put('plan', dk, { start: 'home', startT, stops });
+      if (ok) {
+        routeBuilt[dk] = true;
+        const det = $('trip-templates')?.querySelector('details');
+        if (det) det.open = false;
+        await renderDay();
+        toast(`Đã áp dụng Ngày ${DAYS.indexOf(dk) + 1} từ "${tpl.name}"`, 'ok');
+      }
+      return;
+    }
+    if (t.dataset.applytpl) {
+      if (!needMe()) return;
+      const tpl = TRIP_TEMPLATES.find(x => x.id === t.dataset.applytpl);
+      if (!tpl) return;
+      t.disabled = true;
+      const P = pmap();
+      for (const dk of DAYS) {
+        const dObj = tpl.days[dk];
+        if (!dObj) continue;
+        const stops = dObj.stops
+          .filter(s => P[s.id])
+          .map(s => ({ id: s.id, alt: P[s.alt] ? s.alt : undefined, w: s.w }));
+        delete dayCache[dk];
+        await put('plan', dk, { start: 'home', startT: dObj.startT, stops });
+      }
+      for (const dk of DAYS) routeBuilt[dk] = true;
       const det = $('trip-templates')?.querySelector('details');
       if (det) det.open = false;
       await renderDay();
-      toast(`Đã áp dụng Ngày ${DAYS.indexOf(dk) + 1} từ "${tpl.name}"`, 'ok');
+      t.disabled = false;
+      toast(`Đã áp dụng ${tpl.name} (3 ngày + Plan phụ)`, 'ok');
+      return;
     }
-    return;
-  }
-  if (t.dataset.applytpl) {
-    if (!needMe()) return;
-    const tpl = TRIP_TEMPLATES.find(x => x.id === t.dataset.applytpl);
-    if (!tpl) return;
-    t.disabled = true;
-    const P = pmap();
-    for (const dk of DAYS) {
-      const dObj = tpl.days[dk];
-      if (!dObj) continue;
-      const stops = dObj.stops
-        .filter(s => P[s.id])
-        .map(s => ({id: s.id, alt: P[s.alt] ? s.alt : undefined, w: s.w}));
+    if (t.dataset.autoalt) {
+      if (!needMe()) return;
+      const [dk, piStr] = t.dataset.autoalt.split('|');
+      const pi = +piStr;
+      const stops = planOf(dk).stops.map(x => ({ ...x }));
+      const cur = stops[pi];
+      if (!cur) return;
+      const P = pmap(), mainP = P[cur.id];
+      if (!mainP) return;
+      const usedAlts = new Set(stops.map(x => x.alt).filter(Boolean));
+      const targetMin = typeof cur.at === 'number' ? cur.at : (R.WIN[cur.w]?.[0]);
+      const cands = findAlternatives(mainP, targetMin, dk);
+      const pool = cands.filter(c => !usedAlts.has(c.p.id));
+      const list = pool.length ? pool : cands;
+      const pick = (rainPlanMode && isOutdoorPlace(mainP))
+        ? (list.find(c => c.p.rain) || list[0])
+        : list[0];
+      if (!pick) { toast('Không tìm thấy quán thay thế phù hợp gần điểm này.', ''); return; }
+      cur.alt = pick.p.id;
+      const ok = await savePlan(dk, stops);
+      if (ok) toast(`Đã gán Plan phụ (X): "${pick.p.name}"`, 'ok');
+      return;
+    }
+    if (t.dataset.quickswap) {
+      if (!needMe()) return;
+      const [dk, piStr] = t.dataset.quickswap.split('|');
+      const pi = +piStr;
+      const stops = planOf(dk).stops.map(x => ({ ...x }));
+      const cur = stops[pi];
+      if (!cur || !cur.alt) return;
+      const P = pmap();
+      const altP = P[cur.alt];
+      if (!altP) return;
+      // Kiểm tra nếu điểm phụ đang dùng làm điểm chính ở ngày khác thì vẫn cho hoán đổi sạch
+      const oldId = cur.id;
+      cur.id = cur.alt;
+      cur.alt = oldId;
+      delete cur.at;
+      const curW = R.WIN[cur.w] || R.WIN.day;
+      const newOp = R.parseOpenWindow(altP.open);
+      if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (cur.w === 'dawn' && dk !== 'd1')) {
+        cur.w = (altP.w === 'dawn' && dk !== 'd1') ? 'early' : (altP.w || 'day');
+      }
       delete dayCache[dk];
-      await put('plan', dk, {start: 'home', startT: dObj.startT, stops});
+      const ok = await savePlan(dk, stops);
+      if (ok) toast(`Đã đổi sang điểm phụ "${altP.name}"`, 'ok');
+      return;
     }
-    for (const dk of DAYS) routeBuilt[dk] = true;
-    const det = $('trip-templates')?.querySelector('details');
-    if (det) det.open = false;
-    await renderDay();
-    t.disabled = false;
-    toast(`Đã áp dụng ${tpl.name} (3 ngày + Plan phụ)`, 'ok');
-    return;
-  }
-  if (t.dataset.autoalt) {
-    if (!needMe()) return;
-    const [dk, piStr] = t.dataset.autoalt.split('|');
-    const pi = +piStr;
-    const stops = planOf(dk).stops.map(x => ({...x}));
-    const cur = stops[pi];
-    if (!cur) return;
-    const P = pmap(), mainP = P[cur.id];
-    if (!mainP) return;
-    const usedAlts = new Set(stops.map(x => x.alt).filter(Boolean));
-    const targetMin = typeof cur.at === 'number' ? cur.at : (R.WIN[cur.w]?.[0]);
-    const cands = findAlternatives(mainP, targetMin, dk);
-    const pool = cands.filter(c => !usedAlts.has(c.p.id));
-    const list = pool.length ? pool : cands;
-    const pick = (rainPlanMode && isOutdoorPlace(mainP))
-      ? (list.find(c => c.p.rain) || list[0])
-      : list[0];
-    if (!pick) { toast('Không tìm thấy quán thay thế phù hợp gần điểm này.', ''); return; }
-    cur.alt = pick.p.id;
-    const ok = await savePlan(dk, stops);
-    if (ok) toast(`Đã gán Plan phụ (X): "${pick.p.name}"`, 'ok');
-    return;
-  }
-  if (t.dataset.quickswap) {
-    if (!needMe()) return;
-    const [dk, piStr] = t.dataset.quickswap.split('|');
-    const pi = +piStr;
-    const stops = planOf(dk).stops.map(x => ({...x}));
-    const cur = stops[pi];
-    if (!cur || !cur.alt) return;
-    const P = pmap();
-    const altP = P[cur.alt];
-    if (!altP) return;
-    // Kiểm tra nếu điểm phụ đang dùng làm điểm chính ở ngày khác thì vẫn cho hoán đổi sạch
-    const oldId = cur.id;
-    cur.id = cur.alt;
-    cur.alt = oldId;
-    delete cur.at;
-    const curW = R.WIN[cur.w] || R.WIN.day;
-    const newOp = R.parseOpenWindow(altP.open);
-    if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (cur.w === 'dawn' && dk !== 'd1')) {
-      cur.w = (altP.w === 'dawn' && dk !== 'd1') ? 'early' : (altP.w || 'day');
+    if (t.dataset.movehere) {
+      if (!needMe()) return;
+      const [fromDk, toDk, sk, pid] = t.dataset.movehere.split('|');
+      const toStops = planOf(toDk).stops.slice();
+      if (toStops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
+      const fromStops = planOf(fromDk).stops.filter(s => s.id !== pid);
+      const p = pmap()[pid]; if (!p) return;
+      const w = defaultWindowForSession(sk, toDk, p);
+      delete dayCache[fromDk]; delete dayCache[toDk];
+      await savePlan(fromDk, fromStops);
+      await savePlan(toDk, toStops.concat([{ id: pid, w }]));
+      toast(`Đã chuyển "${p.name}" sang Ngày ${DAYS.indexOf(toDk) + 1} (${SESSIONS[sk].label})`, 'ok');
+      return;
     }
-    delete dayCache[dk];
-    const ok = await savePlan(dk, stops);
-    if (ok) toast(`Đã đổi sang điểm phụ "${altP.name}"`, 'ok');
-    return;
-  }
-  if (t.dataset.movehere) {
-    if (!needMe()) return;
-    const [fromDk, toDk, sk, pid] = t.dataset.movehere.split('|');
-    const toStops = planOf(toDk).stops.slice();
-    if (toStops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
-    const fromStops = planOf(fromDk).stops.filter(s => s.id !== pid);
-    const p = pmap()[pid]; if (!p) return;
-    const w = defaultWindowForSession(sk, toDk, p);
-    delete dayCache[fromDk]; delete dayCache[toDk];
-    await savePlan(fromDk, fromStops);
-    await savePlan(toDk, toStops.concat([{id: pid, w}]));
-    toast(`Đã chuyển "${p.name}" sang Ngày ${DAYS.indexOf(toDk) + 1} (${SESSIONS[sk].label})`, 'ok');
-    return;
-  }
-  if (t.dataset.swapused) {
-    if (!needMe()) return;
-    const [dk, piStr, otherDk, otherId] = t.dataset.swapused.split('|');
-    const pi = +piStr;
-    const curStops = planOf(dk).stops.map(x => ({...x}));
-    const otherStops = planOf(otherDk).stops.map(x => ({...x}));
-    const oi = otherStops.findIndex(x => x.id === otherId);
-    if (!curStops[pi] || oi < 0) return;
-    const tmpId = curStops[pi].id;
-    curStops[pi].id = otherId; delete curStops[pi].at;
-    otherStops[oi].id = tmpId; delete otherStops[oi].at;
-    delete dayCache[dk]; delete dayCache[otherDk];
-    await savePlan(dk, curStops);
-    await savePlan(otherDk, otherStops);
-    toast(`Đã đổi chéo với Ngày ${DAYS.indexOf(otherDk) + 1}`, 'ok');
-    return;
-  }
-  if (t.dataset.preset) {
-    if (!needMe()) return;
-    const [dk, pid] = t.dataset.preset.split('|');
-    const pr = CORRIDOR_PRESETS.find(x => x.id === pid);
-    if (!pr) return;
-    const otherUsed = new Set(DAYS.filter(d => d !== dk).flatMap(d => planOf(d).stops.map(s => s.id)));
-    const stops = pr.stops
-      .filter(s => pmap()[s.id] && !otherUsed.has(s.id))
-      .map(s => ({id: s.id, w: (s.w === 'dawn' && dk !== 'd1') ? 'early' : s.w}));
-    if (!stops.length) { toast('Các điểm trong tuyến mẫu này đã có ở ngày khác.', 'err'); return; }
-    delete dayCache[dk];
-    const ok = await put('plan', dk, {start: 'home', startT: dk === 'd1' ? pr.startT : Math.max(360, pr.startT), stops});
-    if (ok) {
-      routeBuilt[dk] = true;
-      await renderDay();
-      toast(`Đã áp dụng ${pr.name}`, 'ok');
+    if (t.dataset.swapused) {
+      if (!needMe()) return;
+      const [dk, piStr, otherDk, otherId] = t.dataset.swapused.split('|');
+      const pi = +piStr;
+      const curStops = planOf(dk).stops.map(x => ({ ...x }));
+      const otherStops = planOf(otherDk).stops.map(x => ({ ...x }));
+      const oi = otherStops.findIndex(x => x.id === otherId);
+      if (!curStops[pi] || oi < 0) return;
+      const tmpId = curStops[pi].id;
+      curStops[pi].id = otherId; delete curStops[pi].at;
+      otherStops[oi].id = tmpId; delete otherStops[oi].at;
+      delete dayCache[dk]; delete dayCache[otherDk];
+      await savePlan(dk, curStops);
+      await savePlan(otherDk, otherStops);
+      toast(`Đã đổi chéo với Ngày ${DAYS.indexOf(otherDk) + 1}`, 'ok');
+      return;
     }
-    return;
-  }
-  if (t.dataset.moveday) {
-    if (!needMe()) return;
-    const [targetDk, sk, pid] = t.dataset.moveday.split('|');
-    const pl = planOf(targetDk);
-    if (pl.stops.length >= 9) { toast('Ngày đó đã đủ 9 điểm.', 'err'); return; }
-    const p = pmap()[pid]; if (!p) return;
-    const w = defaultWindowForSession(sk, targetDk, p);
-    delete dayCache[targetDk];
-    const ok = await savePlan(targetDk, pl.stops.concat([{id: pid, w}]));
-    if (ok) toast(`Đã xếp "${p.name}" vào Ngày ${DAYS.indexOf(targetDk) + 1} cho thuận tuyến`, 'ok');
-    return;
-  }
-  if (t.dataset.spick) {
-    if (!needMe()) return;
-    const [dk, sk, pid] = t.dataset.spick.split('|');
-    const pl = planOf(dk);
-    if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
-    const p = pmap()[pid]; if (!p) return;
-    const fitInfo = routeFitForDay(dk, p);
-    if (fitInfo.fit === 'bad' && !confirm(`"${p.name}" ngược tuyến (+${fitInfo.detourKm.toFixed(1)} km). Vẫn thêm vào Ngày ${DAYS.indexOf(dk) + 1}?`)) return;
-    const w = defaultWindowForSession(sk, dk, p);
-    delete dayCache[dk];
-    const ok = await savePlan(dk, pl.stops.concat([{id: pid, w}]));
-    if (ok) toast(`Đã thêm "${p.name}" vào ${SESSIONS[sk].label}`, 'ok');
-    return;
-  }
-  if (t.dataset.snew) {
-    const [dk, sk] = t.dataset.snew.split('|');
-    const panel = $(`sadd-${dk}-${sk}`);
-    const wrap = panel?.querySelector('.alt-new-wrap');
-    if (!wrap) return;
-    if (!wrap.hidden) { wrap.hidden = true; return; }
-    wrap.innerHTML = `
+    if (t.dataset.preset) {
+      if (!needMe()) return;
+      const [dk, pid] = t.dataset.preset.split('|');
+      const pr = CORRIDOR_PRESETS.find(x => x.id === pid);
+      if (!pr) return;
+      const otherUsed = new Set(DAYS.filter(d => d !== dk).flatMap(d => planOf(d).stops.map(s => s.id)));
+      const stops = pr.stops
+        .filter(s => pmap()[s.id] && !otherUsed.has(s.id))
+        .map(s => ({ id: s.id, w: (s.w === 'dawn' && dk !== 'd1') ? 'early' : s.w }));
+      if (!stops.length) { toast('Các điểm trong tuyến mẫu này đã có ở ngày khác.', 'err'); return; }
+      delete dayCache[dk];
+      const ok = await put('plan', dk, { start: 'home', startT: dk === 'd1' ? pr.startT : Math.max(360, pr.startT), stops });
+      if (ok) {
+        routeBuilt[dk] = true;
+        await renderDay();
+        toast(`Đã áp dụng ${pr.name}`, 'ok');
+      }
+      return;
+    }
+    if (t.dataset.moveday) {
+      if (!needMe()) return;
+      const [targetDk, sk, pid] = t.dataset.moveday.split('|');
+      const pl = planOf(targetDk);
+      if (pl.stops.length >= 9) { toast('Ngày đó đã đủ 9 điểm.', 'err'); return; }
+      const p = pmap()[pid]; if (!p) return;
+      const w = defaultWindowForSession(sk, targetDk, p);
+      delete dayCache[targetDk];
+      const ok = await savePlan(targetDk, pl.stops.concat([{ id: pid, w }]));
+      if (ok) toast(`Đã xếp "${p.name}" vào Ngày ${DAYS.indexOf(targetDk) + 1} cho thuận tuyến`, 'ok');
+      return;
+    }
+    if (t.dataset.spick) {
+      if (!needMe()) return;
+      const [dk, sk, pid] = t.dataset.spick.split('|');
+      const pl = planOf(dk);
+      if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
+      const p = pmap()[pid]; if (!p) return;
+      const fitInfo = routeFitForDay(dk, p);
+      if (fitInfo.fit === 'bad' && !confirm(`"${p.name}" ngược tuyến (+${fitInfo.detourKm.toFixed(1)} km). Vẫn thêm vào Ngày ${DAYS.indexOf(dk) + 1}?`)) return;
+      const w = defaultWindowForSession(sk, dk, p);
+      delete dayCache[dk];
+      const ok = await savePlan(dk, pl.stops.concat([{ id: pid, w }]));
+      if (ok) toast(`Đã thêm "${p.name}" vào ${SESSIONS[sk].label}`, 'ok');
+      return;
+    }
+    if (t.dataset.snew) {
+      const [dk, sk] = t.dataset.snew.split('|');
+      const panel = $(`sadd-${dk}-${sk}`);
+      const wrap = panel?.querySelector('.alt-new-wrap');
+      if (!wrap) return;
+      if (!wrap.hidden) { wrap.hidden = true; return; }
+      wrap.innerHTML = `
       <div class="alt-new-row">
         <input type="text" class="an-link" placeholder="Dán link Google Maps">
         <button type="button" class="sm" data-anfetch>Đọc</button>
@@ -3612,223 +3833,223 @@ document.addEventListener('click', async e => {
         <input type="text" inputmode="numeric" class="an-price fmt-k" placeholder="Giá/người (k)">
       </div>
       <button type="button" class="sm pri" data-snewsave="${esc(dk)}|${sk}">Lưu & thêm vào buổi</button>`;
-    wrap.hidden = false;
-    return;
-  }
-  if (t.dataset.snewsave) {
-    if (!needMe()) return;
-    const [dk, sk] = t.dataset.snewsave.split('|');
-    if (planOf(dk).stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
-    const panel = t.closest('.alt-panel');
-    const stEl = panel?.querySelector('.alt-new-status');
-    const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
-    if (!panel._newPt && linkVal) {
-      try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
-    }
-    if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps hoặc toạ độ "lat, lng" rồi bấm Đọc.'; return; }
-    const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
-    if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
-    const cat = panel.querySelector('.an-cat')?.value || 'cafe';
-    const price = parseK(panel.querySelector('.an-price')?.value || '');
-    const pid = 'p' + Date.now().toString(36);
-    const okAdd = await put('places', pid, {
-      name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
-      link: okUrl(panel._newPt.url) ? panel._newPt.url.slice(0, 500) : '', note: '', by: me
-    });
-    if (!okAdd) return;
-    const pl = planOf(dk);
-    const w = defaultWindowForSession(sk, dk, {cat});
-    delete dayCache[dk];
-    await savePlan(dk, pl.stops.concat([{id: 'u-' + pid, w}]));
-    toast(`Đã thêm "${name}" vào ${SESSIONS[sk].label}`, 'ok');
-    return;
-  }
-  if (t.id === 'xls-add') {
-    if (!needMe()) return;
-    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-    const id = 'r' + Date.now().toString(36);
-    const ok = await put('sheet', id, {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()});
-    if (ok) {
-      const inp = document.querySelector(`#xls-table input[data-xid="${CSS.escape(id)}"][data-xcol="item"]`);
-      if (inp) {
-        inp.scrollIntoView({block: 'nearest'});
-        inp.focus();
-      }
-    }
-    return;
-  }
-  if (t.id === 'xls-split-toggle') {
-    const f = $('xls-split-form');
-    f.hidden = !f.hidden;
-    if (!f.hidden) updateSplitPreview();
-    return;
-  }
-  if (t.id === 'xls-split-cancel') {
-    $('xls-split-form').hidden = true;
-    return;
-  }
-  if (t.id === 'xs-all' || t.id === 'xs-none') {
-    document.querySelectorAll('#xs-for input[type=checkbox]').forEach(cb => { cb.checked = t.id === 'xs-all'; });
-    updateSplitPreview();
-    return;
-  }
-  if (t.id === 'xls-copy') { copySettlementSummary(); return; }
-  if (t.id === 'xls-preset') {
-    if (!needMe()) return;
-    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-    const existing = new Set(sheetRowsSorted().map(([, r]) => norm(r.item || '')));
-    const baseAt = Date.now();
-    const presets = [
-      {date: '11/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, note: '580k/người'},
-      {date: '12/1', item: 'Chỗ ở 2 đêm', vals: {}, note: 'Trần 400k/người'},
-      {date: '12/1', item: 'Thuê 3 xe máy (3 ngày)', vals: {}, note: '150k/xe/ngày'},
-      {date: '12/1', item: 'Xăng xe', vals: {}, note: '150k/xe'}
-    ].filter(p => !existing.has(norm(p.item)));
-    if (!presets.length) {
-      toast('4 mục cố định đã có sẵn trong bảng', '');
+      wrap.hidden = false;
       return;
     }
-    for (let i = 0; i < presets.length; i++) {
-      await put('sheet', 'r' + (baseAt + i).toString(36), {...presets[i], at: baseAt + i});
-    }
-    toast(`Đã thêm ${presets.length} mục cố định vào bảng`, 'ok');
-    return;
-  }
-  if (t.id === 'xls-export') { exportExcelCsv(); return; }
-  if (t.dataset.xdel) {
-    if (!needMe()) return;
-    if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-    const colId = t.dataset.xdel;
-    const backup = S.sheet[colId] ? {
-      ...S.sheet[colId],
-      vals: {...(S.sheet[colId].vals || {})},
-      paid: {...(S.sheet[colId].paid || {})},
-      actual: Number(S.sheet[colId].actual) || 0
-    } : null;
-    const label = backup?.item?.trim() || 'cột chi phí';
-    const ok = await del('sheet', colId);
-    if (ok) {
-      toast(`Đã xoá "${label}"`, 'ok', backup ? {
-        undo: async () => {
-          const restored = await put('sheet', colId, backup);
-          if (restored) toast(`Đã khôi phục "${label}"`, 'ok');
-        }
-      } : undefined);
-    }
-    return;
-  }
-  if (t.dataset.tclear) {
-    if (!needMe()) return;
-    const [dk, pi] = t.dataset.tclear.split('|');
-    const s = planOf(dk).stops.map(x => ({...x}));
-    if (s[+pi]) delete s[+pi].at;
-    delete dayCache[dk];
-    const ok = await savePlan(dk, s);
-    if (ok) toast('Đã trả về giờ tự động', 'ok');
-    return;
-  }
-  if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
-  if (t.dataset.altclose) {
-    const p = $(`alt-${t.dataset.altclose}`);
-    if (p) p.hidden = true;
-    return;
-  }
-  if (t.dataset.altmore) {
-    const [dk, pi, sid] = t.dataset.altmore.split('|');
-    fillAltPanel($(`alt-${dk}-${pi}`), dk, pi, sid, true);
-    return;
-  }
-  if (t.dataset.alt) {
-    const [dk, pi, sid] = t.dataset.alt.split('|');
-    const panel = $(`alt-${dk}-${pi}`);
-    if (!panel) return;
-    if (!panel.hidden) { panel.hidden = true; return; }
-    fillAltPanel(panel, dk, pi, sid, false);
-    return;
-  }
-  if (t.dataset.swap) {
-    if (!needMe()) return;
-    const [dk, pi, newId] = t.dataset.swap.split('|');
-    const newP = pmap()[newId];
-    if (!newP) return;
-    const stops = planOf(dk).stops.map(x => ({...x}));
-    if (!stops[+pi]) return;
-    if (t.hasAttribute('data-forcewarn') && !confirm(`"${newP.name}" làm đường đi xa/ngược tuyến hơn. Vẫn đổi?`)) return;
-    const oldId = stops[+pi].id;
-    stops[+pi].id = newId;
-    if (oldId && oldId !== newId) stops[+pi].alt = oldId;
-    delete stops[+pi].at;
-    const curW = R.WIN[stops[+pi].w] || R.WIN.day;
-    const newOp = R.parseOpenWindow(newP.open);
-    if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd1')) {
-      stops[+pi].w = (newP.w === 'dawn' && dk !== 'd1') ? 'day' : (newP.w || 'day');
-    }
-    delete dayCache[dk];
-    const ok = await savePlan(dk, stops);
-    if (ok) toast(`Đã thay bằng "${newP.name}" và tính lại đường đi`, 'ok');
-    return;
-  }
-  if (t.dataset.jump) {
-    document.querySelectorAll('.sess-pill.on').forEach(p => p.classList.remove('on'));
-    t.classList.add('on');
-    const target = $(t.dataset.jump);
-    if (target) target.scrollIntoView({behavior: 'smooth', block: 'start'});
-    return;
-  }
-  if (t.id === 'theme-toggle') {
-    const isDark = theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches);
-    theme = isDark ? 'light' : 'dark';
-    lsSet('dl27-theme', theme);
-    applyTheme(theme);
-    return;
-  }
-  if (t.id === 'sync-refresh') {
-    t.disabled = true;
-    t.classList.add('spinning');
-    const ok = await Store.refresh();
-    t.classList.remove('spinning');
-    t.disabled = false;
-    toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
-    return;
-  }
-  if (t.dataset.mapswap) {
-    const [dk, pi, sid] = t.dataset.mapswap.split('|');
-    if (map) map.closePopup();
-    const panel = $(`alt-${dk}-${pi}`);
-    if (panel) {
-      fillAltPanel(panel, dk, pi, sid, false);
-      panel.scrollIntoView({behavior: 'smooth', block: 'center'});
-    }
-    return;
-  }
-  if (t.dataset.maprm) {
-    if (!needMe()) return;
-    if (map) map.closePopup();
-    const [d, i] = t.dataset.maprm.split('|');
-    const prevStops = planOf(d).stops.map(x => ({...x}));
-    const s = prevStops.slice();
-    const removed = pmap()[s[+i]?.id];
-    s.splice(+i, 1);
-    const ok = await savePlan(d, s);
-    if (ok && removed) {
-      toast(`Đã bỏ "${removed.name}"`, 'ok', {
-        undo: async () => {
-          delete dayCache[d];
-          const restored = await savePlan(d, prevStops);
-          if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
-        }
+    if (t.dataset.snewsave) {
+      if (!needMe()) return;
+      const [dk, sk] = t.dataset.snewsave.split('|');
+      if (planOf(dk).stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
+      const panel = t.closest('.alt-panel');
+      const stEl = panel?.querySelector('.alt-new-status');
+      const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
+      if (!panel._newPt && linkVal) {
+        try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
+      }
+      if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps hoặc toạ độ "lat, lng" rồi bấm Đọc.'; return; }
+      const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
+      if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
+      const cat = panel.querySelector('.an-cat')?.value || 'cafe';
+      const price = parseK(panel.querySelector('.an-price')?.value || '');
+      const pid = 'p' + Date.now().toString(36);
+      const okAdd = await put('places', pid, {
+        name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
+        link: okUrl(panel._newPt.url) ? panel._newPt.url.slice(0, 500) : '', note: '', by: me
       });
+      if (!okAdd) return;
+      const pl = planOf(dk);
+      const w = defaultWindowForSession(sk, dk, { cat });
+      delete dayCache[dk];
+      await savePlan(dk, pl.stops.concat([{ id: 'u-' + pid, w }]));
+      toast(`Đã thêm "${name}" vào ${SESSIONS[sk].label}`, 'ok');
+      return;
     }
-    return;
-  }
-  if (t.dataset.altnew) {
-    const [dk, pi, sid] = t.dataset.altnew.split('|');
-    const panel = $(`alt-${dk}-${pi}`);
-    const wrap = panel?.querySelector('.alt-new-wrap');
-    if (!wrap) return;
-    if (!wrap.hidden) { wrap.hidden = true; return; }
-    const st = pmap()[sid];
-    wrap.innerHTML = `
+    if (t.id === 'xls-add') {
+      if (!needMe()) return;
+      if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
+      const id = 'r' + Date.now().toString(36);
+      const ok = await put('sheet', id, { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() });
+      if (ok) {
+        const inp = document.querySelector(`#xls-table input[data-xid="${CSS.escape(id)}"][data-xcol="item"]`);
+        if (inp) {
+          inp.scrollIntoView({ block: 'nearest' });
+          inp.focus();
+        }
+      }
+      return;
+    }
+    if (t.id === 'xls-split-toggle') {
+      const f = $('xls-split-form');
+      f.hidden = !f.hidden;
+      if (!f.hidden) updateSplitPreview();
+      return;
+    }
+    if (t.id === 'xls-split-cancel') {
+      $('xls-split-form').hidden = true;
+      return;
+    }
+    if (t.id === 'xs-all' || t.id === 'xs-none') {
+      document.querySelectorAll('#xs-for input[type=checkbox]').forEach(cb => { cb.checked = t.id === 'xs-all'; });
+      updateSplitPreview();
+      return;
+    }
+    if (t.id === 'xls-copy') { copySettlementSummary(); return; }
+    if (t.id === 'xls-preset') {
+      if (!needMe()) return;
+      if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
+      const existing = new Set(sheetRowsSorted().map(([, r]) => norm(r.item || '')));
+      const baseAt = Date.now();
+      const presets = [
+        { date: '11/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, note: '580k/người' },
+        { date: '12/1', item: 'Chỗ ở 2 đêm', vals: {}, note: 'Trần 400k/người' },
+        { date: '12/1', item: 'Thuê 3 xe máy (3 ngày)', vals: {}, note: '150k/xe/ngày' },
+        { date: '12/1', item: 'Xăng xe', vals: {}, note: '150k/xe' }
+      ].filter(p => !existing.has(norm(p.item)));
+      if (!presets.length) {
+        toast('4 mục cố định đã có sẵn trong bảng', '');
+        return;
+      }
+      for (let i = 0; i < presets.length; i++) {
+        await put('sheet', 'r' + (baseAt + i).toString(36), { ...presets[i], at: baseAt + i });
+      }
+      toast(`Đã thêm ${presets.length} mục cố định vào bảng`, 'ok');
+      return;
+    }
+    if (t.id === 'xls-export') { exportExcelCsv(); return; }
+    if (t.dataset.xdel) {
+      if (!needMe()) return;
+      if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
+      const colId = t.dataset.xdel;
+      const backup = S.sheet[colId] ? {
+        ...S.sheet[colId],
+        vals: { ...(S.sheet[colId].vals || {}) },
+        paid: { ...(S.sheet[colId].paid || {}) },
+        actual: Number(S.sheet[colId].actual) || 0
+      } : null;
+      const label = backup?.item?.trim() || 'cột chi phí';
+      const ok = await del('sheet', colId);
+      if (ok) {
+        toast(`Đã xoá "${label}"`, 'ok', backup ? {
+          undo: async () => {
+            const restored = await put('sheet', colId, backup);
+            if (restored) toast(`Đã khôi phục "${label}"`, 'ok');
+          }
+        } : undefined);
+      }
+      return;
+    }
+    if (t.dataset.tclear) {
+      if (!needMe()) return;
+      const [dk, pi] = t.dataset.tclear.split('|');
+      const s = planOf(dk).stops.map(x => ({ ...x }));
+      if (s[+pi]) delete s[+pi].at;
+      delete dayCache[dk];
+      const ok = await savePlan(dk, s);
+      if (ok) toast('Đã trả về giờ tự động', 'ok');
+      return;
+    }
+    if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
+    if (t.dataset.altclose) {
+      const p = $(`alt-${t.dataset.altclose}`);
+      if (p) p.hidden = true;
+      return;
+    }
+    if (t.dataset.altmore) {
+      const [dk, pi, sid] = t.dataset.altmore.split('|');
+      fillAltPanel($(`alt-${dk}-${pi}`), dk, pi, sid, true);
+      return;
+    }
+    if (t.dataset.alt) {
+      const [dk, pi, sid] = t.dataset.alt.split('|');
+      const panel = $(`alt-${dk}-${pi}`);
+      if (!panel) return;
+      if (!panel.hidden) { panel.hidden = true; return; }
+      fillAltPanel(panel, dk, pi, sid, false);
+      return;
+    }
+    if (t.dataset.swap) {
+      if (!needMe()) return;
+      const [dk, pi, newId] = t.dataset.swap.split('|');
+      const newP = pmap()[newId];
+      if (!newP) return;
+      const stops = planOf(dk).stops.map(x => ({ ...x }));
+      if (!stops[+pi]) return;
+      if (t.hasAttribute('data-forcewarn') && !confirm(`"${newP.name}" làm đường đi xa/ngược tuyến hơn. Vẫn đổi?`)) return;
+      const oldId = stops[+pi].id;
+      stops[+pi].id = newId;
+      if (oldId && oldId !== newId) stops[+pi].alt = oldId;
+      delete stops[+pi].at;
+      const curW = R.WIN[stops[+pi].w] || R.WIN.day;
+      const newOp = R.parseOpenWindow(newP.open);
+      if (Math.max(curW[0], newOp[0]) > Math.min(curW[1], newOp[1]) || (stops[+pi].w === 'dawn' && dk !== 'd1')) {
+        stops[+pi].w = (newP.w === 'dawn' && dk !== 'd1') ? 'day' : (newP.w || 'day');
+      }
+      delete dayCache[dk];
+      const ok = await savePlan(dk, stops);
+      if (ok) toast(`Đã thay bằng "${newP.name}" và tính lại đường đi`, 'ok');
+      return;
+    }
+    if (t.dataset.jump) {
+      document.querySelectorAll('.sess-pill.on').forEach(p => p.classList.remove('on'));
+      t.classList.add('on');
+      const target = $(t.dataset.jump);
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (t.id === 'theme-toggle') {
+      const isDark = theme === 'dark' || (!theme && matchMedia('(prefers-color-scheme: dark)').matches);
+      theme = isDark ? 'light' : 'dark';
+      lsSet('dl27-theme', theme);
+      applyTheme(theme);
+      return;
+    }
+    if (t.id === 'sync-refresh') {
+      t.disabled = true;
+      t.classList.add('spinning');
+      const ok = await Store.refresh();
+      t.classList.remove('spinning');
+      t.disabled = false;
+      toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
+      return;
+    }
+    if (t.dataset.mapswap) {
+      const [dk, pi, sid] = t.dataset.mapswap.split('|');
+      if (map) map.closePopup();
+      const panel = $(`alt-${dk}-${pi}`);
+      if (panel) {
+        fillAltPanel(panel, dk, pi, sid, false);
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      return;
+    }
+    if (t.dataset.maprm) {
+      if (!needMe()) return;
+      if (map) map.closePopup();
+      const [d, i] = t.dataset.maprm.split('|');
+      const prevStops = planOf(d).stops.map(x => ({ ...x }));
+      const s = prevStops.slice();
+      const removed = pmap()[s[+i]?.id];
+      s.splice(+i, 1);
+      const ok = await savePlan(d, s);
+      if (ok && removed) {
+        toast(`Đã bỏ "${removed.name}"`, 'ok', {
+          undo: async () => {
+            delete dayCache[d];
+            const restored = await savePlan(d, prevStops);
+            if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
+          }
+        });
+      }
+      return;
+    }
+    if (t.dataset.altnew) {
+      const [dk, pi, sid] = t.dataset.altnew.split('|');
+      const panel = $(`alt-${dk}-${pi}`);
+      const wrap = panel?.querySelector('.alt-new-wrap');
+      if (!wrap) return;
+      if (!wrap.hidden) { wrap.hidden = true; return; }
+      const st = pmap()[sid];
+      wrap.innerHTML = `
       <div class="alt-new-row">
         <input type="text" class="an-link" placeholder="Dán link Google Maps">
         <button type="button" class="sm" data-anfetch>Đọc</button>
@@ -3840,366 +4061,374 @@ document.addEventListener('click', async e => {
         <input type="text" inputmode="numeric" class="an-price fmt-k" placeholder="Giá/người (k)">
       </div>
       <button type="button" class="sm pri" data-ansave="${esc(dk)}|${pi}">Lưu & thay thế</button>`;
-    wrap.hidden = false;
-    return;
-  }
-  if (t.hasAttribute('data-anfetch')) {
-    const panel = t.closest('.alt-panel');
-    const link = panel?.querySelector('.an-link')?.value || '';
-    const stEl = panel?.querySelector('.alt-new-status');
-    if (!link.trim()) { if (stEl) stEl.textContent = 'Hãy dán link Google Maps.'; return; }
-    if (stEl) stEl.textContent = 'Đang đọc link…';
-    try {
-      const r = await resolveLink(link);
-      panel._newPt = r;
-      const nameInp = panel.querySelector('.an-name');
-      if (r.name && nameInp && !nameInp.value.trim()) nameInp.value = r.name;
-      if (stEl) stEl.textContent = `Đã lấy vị trí: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`;
-    } catch (err) {
-      panel._newPt = null;
-      if (stEl) stEl.textContent = err.message;
+      wrap.hidden = false;
+      return;
     }
-    return;
-  }
-  if (t.dataset.ansave) {
-    if (!needMe()) return;
-    const [dk, pi] = t.dataset.ansave.split('|');
-    const panel = t.closest('.alt-panel');
-    const stEl = panel?.querySelector('.alt-new-status');
-    const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
-    if (!panel._newPt && linkVal) {
-      try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
+    if (t.hasAttribute('data-anfetch')) {
+      const panel = t.closest('.alt-panel');
+      const link = panel?.querySelector('.an-link')?.value || '';
+      const stEl = panel?.querySelector('.alt-new-status');
+      if (!link.trim()) { if (stEl) stEl.textContent = 'Hãy dán link Google Maps.'; return; }
+      if (stEl) stEl.textContent = 'Đang đọc link…';
+      try {
+        const r = await resolveLink(link);
+        panel._newPt = r;
+        const nameInp = panel.querySelector('.an-name');
+        if (r.name && nameInp && !nameInp.value.trim()) nameInp.value = r.name;
+        if (stEl) stEl.textContent = `Đã lấy vị trí: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`;
+      } catch (err) {
+        panel._newPt = null;
+        if (stEl) stEl.textContent = err.message;
+      }
+      return;
     }
-    if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps rồi bấm Đọc.'; return; }
-    const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
-    if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
-    const cat = panel.querySelector('.an-cat')?.value || 'cafe';
-    const price = parseK(panel.querySelector('.an-price')?.value || '');
-    const pid = 'p' + Date.now().toString(36);
-    const okAdd = await put('places', pid, {
-      name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
-      link: okUrl(panel._newPt.url) ? panel._newPt.url.slice(0, 500) : '', note: '', by: me
-    });
-    if (!okAdd) return;
-    const stops = planOf(dk).stops.map(x => ({...x}));
-    if (stops[+pi]) {
-      const oldId = stops[+pi].id;
-      stops[+pi].id = 'u-' + pid;
-      if (oldId) stops[+pi].alt = oldId;
-      delete stops[+pi].at;
-      delete dayCache[dk];
-      await savePlan(dk, stops);
-      toast(`Đã thêm và thay thế "${name}"`, 'ok');
+    if (t.dataset.ansave) {
+      if (!needMe()) return;
+      const [dk, pi] = t.dataset.ansave.split('|');
+      const panel = t.closest('.alt-panel');
+      const stEl = panel?.querySelector('.alt-new-status');
+      const linkVal = panel?.querySelector('.an-link')?.value.trim() || '';
+      if (!panel._newPt && linkVal) {
+        try { panel._newPt = await resolveLink(linkVal); } catch (err) { if (stEl) stEl.textContent = err.message; return; }
+      }
+      if (!panel._newPt) { if (stEl) stEl.textContent = 'Cần dán link Google Maps rồi bấm Đọc.'; return; }
+      const name = panel.querySelector('.an-name')?.value.trim() || panel._newPt.name || '';
+      if (!name) { if (stEl) stEl.textContent = 'Nhập tên quán mới.'; return; }
+      const cat = panel.querySelector('.an-cat')?.value || 'cafe';
+      const price = parseK(panel.querySelector('.an-price')?.value || '');
+      const pid = 'p' + Date.now().toString(36);
+      const okAdd = await put('places', pid, {
+        name: name.slice(0, 80), cat, lat: panel._newPt.lat, lng: panel._newPt.lng, price,
+        link: okUrl(panel._newPt.url) ? panel._newPt.url.slice(0, 500) : '', note: '', by: me
+      });
+      if (!okAdd) return;
+      const stops = planOf(dk).stops.map(x => ({ ...x }));
+      if (stops[+pi]) {
+        const oldId = stops[+pi].id;
+        stops[+pi].id = 'u-' + pid;
+        if (oldId) stops[+pi].alt = oldId;
+        delete stops[+pi].at;
+        delete dayCache[dk];
+        await savePlan(dk, stops);
+        toast(`Đã thêm và thay thế "${name}"`, 'ok');
+      }
+      return;
     }
-    return;
-  }
-  if (t.id === 'b-rain-plan') {
-    rainPlanMode = !rainPlanMode;
-    renderWeather();
-    await renderDay();
-    return;
-  }
-  if (t.dataset.gorain) {
-    filt = 'rain'; lsSet('dl27-filter', 'rain');
-    location.hash = '#dia-diem';
-    route();
-    renderPlaces();
-    toast('Đang lọc các địa điểm trong nhà tránh mưa', 'ok');
-    return;
-  }
-  if (t.id === 'b-copy-trip') { copyTripSummary(); return; }
-  if (t.id === 'b-build-route' || t.id === 'b-build-route-mob') { await buildRouteNow(); return; }
-  if (t.id === 'b-toggle-map') {
-    const isCollapsed = $('mapcol')?.classList.contains('collapsed');
-    setMapOpen(isCollapsed, {scroll: isCollapsed});
-    return;
-  }
-  if (t.dataset.me) {
-    gatePick = t.dataset.me;
-    showGateErr('');
-    if (authed) {
-      me = gatePick; lsSet('dl27-me', me);
-      renderGate(); renderAll();
-      toast('Đã đổi sang ' + mname(me), 'ok');
-    } else {
-      renderGate();
-    }
-    return;
-  }
-  if (t.dataset.gotoday) {
-    closePlaceModal();
-    const [dk, pid] = t.dataset.gotoday.split('|');
-    if (DAYS.includes(dk)) {
-      curDay = dk;
-      hlIdx = -1;
-      lsSet('dl27-day', curDay);
-      stopSim(true);
-      location.hash = '#lo-trinh';
-      route();
-      $('daylist').innerHTML = '';
+    if (t.id === 'b-rain-plan') {
+      rainPlanMode = !rainPlanMode;
+      renderWeather();
       await renderDay();
-      if (pid) {
-        const stopIdx = curRes?.seq
-          ? curRes.seq.findIndex((pt, idx) => idx > 0 && idx < curRes.seq.length - 1 && pt.key === pid) - 1
-          : planOf(dk).stops.findIndex(s => s.id === pid);
-        if (stopIdx >= 0) {
-          const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
-          if (card) {
-            card.classList.add('hl');
-            card.scrollIntoView({behavior: 'smooth', block: 'center'});
+      return;
+    }
+    if (t.dataset.gorain) {
+      filt = 'rain'; lsSet('dl27-filter', 'rain');
+      location.hash = '#dia-diem';
+      route();
+      renderPlaces();
+      toast('Đang lọc các địa điểm trong nhà tránh mưa', 'ok');
+      return;
+    }
+    if (t.id === 'b-copy-trip') { copyTripSummary(); return; }
+    if (t.id === 'b-build-route' || t.id === 'b-build-route-mob') { await buildRouteNow(); return; }
+    if (t.id === 'b-toggle-map') {
+      const isCollapsed = $('mapcol')?.classList.contains('collapsed');
+      setMapOpen(isCollapsed, { scroll: isCollapsed });
+      return;
+    }
+    if (t.dataset.me) {
+      gatePick = t.dataset.me;
+      showGateErr('');
+      if (authed) {
+        me = gatePick; lsSet('dl27-me', me);
+        renderGate(); renderAll();
+        toast('Đã đổi sang ' + mname(me), 'ok');
+      } else {
+        renderGate();
+      }
+      return;
+    }
+    if (t.dataset.gotoday) {
+      closePlaceModal();
+      const [dk, pid] = t.dataset.gotoday.split('|');
+      if (DAYS.includes(dk)) {
+        curDay = dk;
+        hlIdx = -1;
+        lsSet('dl27-day', curDay);
+        stopSim(true);
+        location.hash = '#lo-trinh';
+        route();
+        $('daylist').innerHTML = '';
+        await renderDay();
+        if (pid) {
+          const stopIdx = curRes?.seq
+            ? curRes.seq.findIndex((pt, idx) => idx > 0 && idx < curRes.seq.length - 1 && pt.key === pid) - 1
+            : planOf(dk).stops.findIndex(s => s.id === pid);
+          if (stopIdx >= 0) {
+            const card = document.querySelector(`.stop[data-hl="${stopIdx}"]`);
+            if (card) {
+              card.classList.add('hl');
+              card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
           }
         }
       }
-    }
-    return;
-  }
-  if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(true); $('daylist').innerHTML = ''; renderDay(); return; }
-  if (t.id === 'b-sim') return togglePlay();
-  if (t.id === 'b-prev-stop') return stepStop(-1);
-  if (t.id === 'b-next-stop') return stepStop(1);
-  if (t.id === 'b-me') return locateMe();
-  if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
-  if (t.id === 'who-logout') {
-    authed = false; passcode = ''; me = ''; gatePick = '';
-    lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
-    $('gate-code').value = '';
-    showGateErr('');
-    renderGate();
-    toast('Đã thoát', '');
-    return;
-  }
-  if (t.dataset.qadd) {
-    if (!needMe()) return;
-    const [id, dk] = t.dataset.qadd.split('|');
-    await addStopToDay(id, dk); return;
-  }
-  if (t.dataset.rm) {
-    if (!needMe()) return;
-    const [d, i] = t.dataset.rm.split('|');
-    const prevStops = planOf(d).stops.map(x => ({...x}));
-    const s = prevStops.slice();
-    const removed = pmap()[s[+i]?.id];
-    s.splice(+i, 1);
-    const ok = await savePlan(d, s);
-    if (ok && removed) {
-      toast(`Đã bỏ "${removed.name}"`, 'ok', {
-        undo: async () => {
-          delete dayCache[d];
-          const restored = await savePlan(d, prevStops);
-          if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
-        }
-      });
-    }
-    return;
-  }
-  if (t.dataset.vote) {
-    if (!needMe()) return; const [pid, v] = t.dataset.vote.split('|'), cur = Object.assign({}, S.votes[me]?.v || {});
-    if (cur[pid] === Number(v)) delete cur[pid]; else cur[pid] = Number(v);
-    await put('votes', me, {v: cur});
-    return;
-  }
-  if (t.dataset.f) { filt = t.dataset.f; lsSet('dl27-filter', filt); renderPlaces(); return; }
-  if (t.dataset.delplace) {
-    if (!needMe()) return;
-    const rawId = t.dataset.delplace, fullId = 'u-' + rawId;
-    const ok = await del('places', rawId);
-    if (ok) {
-      for (const dk of DAYS) {
-        const pl = planOf(dk);
-        if (pl.stops.some(s => s.id === fullId || s.alt === fullId)) {
-          const cleaned = pl.stops
-            .filter(s => s.id !== fullId)
-            .map(s => s.alt === fullId ? {...s, alt: undefined} : s);
-          delete dayCache[dk];
-          await savePlan(dk, cleaned);
-        }
-      }
-      if (cfgStay() === fullId) await put('cfg', 'stay', {v: null});
-      toast('Đã xoá địa điểm', 'ok');
-    }
-    return;
-  }
-  if (t.dataset.delexp) { if (!needMe()) return; const ok = await del('exp', t.dataset.delexp); if (ok) toast('Đã xoá khoản chi', 'ok'); return; }
-  if (t.dataset.stay) {
-    if (!needMe()) return;
-    const next = cfgStay() === t.dataset.stay ? null : t.dataset.stay;
-    const ok = await put('cfg', 'stay', {v: next});
-    if (ok) toast(next ? 'Đã chốt chỗ ở' : 'Đã bỏ chốt chỗ ở', 'ok');
-    return;
-  }
-  if (t.dataset.fix) {
-    if (!needMe()) return; const inp = $('fix-' + t.dataset.fix); if (!inp || !inp.value.trim()) return;
-    try {
-      const r = await resolveLink(inp.value);
-      const ok = await put('pos', t.dataset.fix, {lat: r.lat, lng: r.lng, by: me});
-      banner('');
-      if (ok) toast('Đã cập nhật vị trí', 'ok');
-    } catch (err) { banner(err.message); toast(err.message, 'err'); }
-    return;
-  }
-  if (t.id === 'np-fetch') {
-    $('np-status').textContent = 'Đang đọc link…';
-    try { const r = await resolveLink($('np-link').value); np = r; if (r.name && !$('np-name').value) $('np-name').value = r.name; $('np-status').textContent = `Đã lấy vị trí: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`; toast('Đã đọc link Maps', 'ok'); }
-    catch (err) { np = null; $('np-status').textContent = err.message; }
-    return;
-  }
-  if (t.id === 'np-search') {
-    await runNpSearch($('np-q').value);
-    return;
-  }
-  if (t.dataset.pick != null) { const x = searchRes[+t.dataset.pick]; np = {lat: +x.lat, lng: +x.lon, name: x.display_name.split(',')[0]}; $('np-name').value = np.name; $('np-status').textContent = `Đã chọn: ${np.lat.toFixed(5)}, ${np.lng.toFixed(5)}`; return; }
-});
-let np = null, searchRes = [];
-document.addEventListener('change', async e => {
-  const t = e.target;
-  if (t.dataset.xchk) {
-    if (!needMe()) return;
-    const [id, mid] = t.dataset.xchk.split('|');
-    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
-    if (t.checked) cur.paid[mid] = true;
-    else delete cur.paid[mid];
-    t.closest('.xls-mem-cell')?.classList.toggle('is-paid', !!t.checked);
-    await put('sheet', id, cur);
-    return;
-  }
-  if (t.dataset.xchkcol) {
-    if (!needMe()) return;
-    const id = t.dataset.xchkcol;
-    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
-    if (t.checked) members().forEach(m => { cur.paid[m.id] = true; });
-    else cur.paid = {};
-    await put('sheet', id, cur);
-    return;
-  }
-  if (t.dataset.xid && t.dataset.xcol) {
-    if (!needMe()) return;
-    const id = t.dataset.xid, col = t.dataset.xcol;
-    const cur = S.sheet[id] ? {...S.sheet[id], vals: {...(S.sheet[id].vals || {})}, paid: {...(S.sheet[id].paid || {})}} : {date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now()};
-    if (col === 'actual') {
-      const raw = t.value.trim();
-      const val = parseK(raw);
-      cur.actual = val;
-      if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
-      t.value = fmtKInput(val);
-    } else if (col.startsWith('m:')) {
-      const mid = col.slice(2);
-      const raw = t.value.trim();
-      const val = parseK(raw);
-      if (val === 0) delete cur.vals[mid];
-      else cur.vals[mid] = Math.round(val * 10) / 10;
-      if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
-      t.value = fmtKInput(val);
-    } else {
-      // Giữ nguyên 100% text (chữ x trong tên mục / ngày không bao giờ bị biến thành phép nhân)
-      cur[col] = t.value.trim().slice(0, 120);
-    }
-    await put('sheet', id, cur);
-    return;
-  }
-  if (t.dataset.startt) {
-    if (!needMe()) return;
-    const dk = t.dataset.startt, m = fromHHMM(t.value);
-    if (m == null) return;
-    const pl = planOf(dk);
-    delete dayCache[dk];
-    const ok = await put('plan', dk, {start: pl.start, startT: m, stops: pl.stops});
-    if (ok) toast('Đã đổi giờ xuất phát', 'ok');
-  } else if (t.dataset.tarr) {
-    if (!needMe()) return;
-    const [dk, i] = t.dataset.tarr.split('|');
-    const s = planOf(dk).stops.map(x => ({...x}));
-    if (!s[+i]) return;
-    const m = fromHHMM(t.value);
-    if (m == null) delete s[+i].at; else s[+i].at = m;
-    delete dayCache[dk];
-    const ok = await savePlan(dk, s);
-    if (ok) toast('Đã cập nhật giờ đến', 'ok');
-  } else if (t.dataset.tstay) {
-    if (!needMe()) return;
-    const [dk, i] = t.dataset.tstay.split('|');
-    const s = planOf(dk).stops.map(x => ({...x}));
-    if (!s[+i]) return;
-    s[+i].stay = Number(t.value) || 60;
-    delete dayCache[dk];
-    const ok = await savePlan(dk, s);
-    if (ok) toast('Đã cập nhật thời lượng', 'ok');
-  } else if (t.dataset.w) {
-    if (!needMe()) return;
-    const [d, i] = t.dataset.w.split('|'), s = planOf(d).stops.map(x => ({...x}));
-    s[+i].w = t.value;
-    const ok = await savePlan(d, s);
-    if (ok) toast('Đã đổi khung giờ', 'ok');
-  } else if (t.closest?.('#xs-for')) {
-    updateSplitPreview();
-  }
-});
-$('addplace').addEventListener('submit', async e => {
-  e.preventDefault(); if (!needMe()) return;
-  const linkVal = $('np-link').value.trim();
-  if (!np && linkVal) {
-    $('np-status').textContent = 'Đang đọc link…';
-    try { np = await resolveLink(linkVal); } catch (err) { $('np-status').textContent = err.message; toast(err.message, 'err'); return; }
-  }
-  if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps, nhập "lat, lng" hoặc tìm theo tên.'; return; }
-  const name = $('np-name').value.trim() || np.name || ''; if (!name) return;
-  const ok = await put('places', 'p' + Date.now().toString(36), {name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: parseK($('np-price').value),
-    link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me});
-  if (ok) {
-    e.target.reset(); np = null; $('np-results').innerHTML = '';
-    $('np-status').textContent = 'Đã thêm. Có thể bấm +N1/+N2/+N3 để đưa vào lộ trình.';
-    toast('Đã thêm địa điểm mới', 'ok');
-  }
-});
-$('xls-split-form').addEventListener('submit', async e => {
-  e.preventDefault(); if (!needMe()) return;
-  const amt = parseK($('xs-amt').value); if (!(amt > 0)) return;
-  const act = parseK($('xs-actual')?.value || '');
-  const forIds = [...$('xs-for').querySelectorAll('input:checked')].map(x => x.value);
-  if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
-  const share = Math.round((amt / forIds.length) * 10) / 10;
-  const vals = {};
-  for (const id of forIds) vals[id] = share;
-  const ok = await put('sheet', 'r' + Date.now().toString(36), {
-    date: $('xs-date').value.trim().slice(0, 16),
-    item: $('xs-item').value.trim().slice(0, 80),
-    vals,
-    paid: {},
-    actual: act > 0 ? Math.round(act * 10) / 10 : 0,
-    note: ($('xs-note')?.value?.trim() || `Chia đều ${forIds.length} người (${k(share)}/người)`).slice(0, 120),
-    at: Date.now()
-  });
-  if (ok) {
-    e.target.reset();
-    e.target.hidden = true;
-    toast('Đã thêm vào bảng tính', 'ok');
-  }
-});
-
-// ---------- khởi động ----------
-(async function boot() {
-  $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
-  renderApiPop();
-  if (window.innerWidth <= 960) setMapOpen(false);
-  else setMapOpen(true);
-  route();
-  renderGate();
-  loadWeather();
-  if (passcode) {
-    const authRes = await verifyPasscode(passcode);
-    if (authRes.ok) {
-      authed = true;
-      passcode = authRes.passcode;
-      await startStore(authRes);
-      renderGate();
       return;
     }
-    passcode = '';
-    lsSet('dl27-passcode', '');
+    if (t.dataset.day) { curDay = t.dataset.day; hlIdx = -1; lsSet('dl27-day', curDay); stopSim(true); $('daylist').innerHTML = ''; renderDay(); return; }
+    if (t.id === 'b-sim') return togglePlay();
+    if (t.id === 'b-prev-stop') return stepStop(-1);
+    if (t.id === 'b-next-stop') return stepStop(1);
+    if (t.id === 'b-me') return locateMe();
+    if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
+    if (t.id === 'who-logout') {
+      authed = false; passcode = ''; me = ''; gatePick = '';
+      lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
+      $('gate-code').value = '';
+      showGateErr('');
+      renderGate();
+      toast('Đã thoát', '');
+      return;
+    }
+    if (t.dataset.qadd) {
+      if (!needMe()) return;
+      const [id, dk] = t.dataset.qadd.split('|');
+      await addStopToDay(id, dk); return;
+    }
+    if (t.dataset.rm) {
+      if (!needMe()) return;
+      const [d, i] = t.dataset.rm.split('|');
+      const prevStops = planOf(d).stops.map(x => ({ ...x }));
+      const s = prevStops.slice();
+      const removed = pmap()[s[+i]?.id];
+      s.splice(+i, 1);
+      const ok = await savePlan(d, s);
+      if (ok && removed) {
+        toast(`Đã bỏ "${removed.name}"`, 'ok', {
+          undo: async () => {
+            delete dayCache[d];
+            const restored = await savePlan(d, prevStops);
+            if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
+          }
+        });
+      }
+      return;
+    }
+    if (t.dataset.vote) {
+      if (!needMe()) return; const [pid, v] = t.dataset.vote.split('|'), cur = Object.assign({}, S.votes[me]?.v || {});
+      if (cur[pid] === Number(v)) delete cur[pid]; else cur[pid] = Number(v);
+      await put('votes', me, { v: cur });
+      return;
+    }
+    if (t.dataset.f) { filt = t.dataset.f; lsSet('dl27-filter', filt); renderPlaces(); return; }
+    if (t.dataset.delplace) {
+      if (!needMe()) return;
+      const rawId = t.dataset.delplace, fullId = 'u-' + rawId;
+      const ok = await del('places', rawId);
+      if (ok) {
+        for (const dk of DAYS) {
+          const pl = planOf(dk);
+          if (pl.stops.some(s => s.id === fullId || s.alt === fullId)) {
+            const cleaned = pl.stops
+              .filter(s => s.id !== fullId)
+              .map(s => s.alt === fullId ? { ...s, alt: undefined } : s);
+            delete dayCache[dk];
+            await savePlan(dk, cleaned);
+          }
+        }
+        if (cfgStay() === fullId) await put('cfg', 'stay', { v: null });
+        toast('Đã xoá địa điểm', 'ok');
+      }
+      return;
+    }
+    if (t.dataset.delexp) { if (!needMe()) return; const ok = await del('exp', t.dataset.delexp); if (ok) toast('Đã xoá khoản chi', 'ok'); return; }
+    if (t.dataset.stay) {
+      if (!needMe()) return;
+      const next = cfgStay() === t.dataset.stay ? null : t.dataset.stay;
+      const ok = await put('cfg', 'stay', { v: next });
+      if (ok) toast(next ? 'Đã chốt chỗ ở' : 'Đã bỏ chốt chỗ ở', 'ok');
+      return;
+    }
+    if (t.dataset.fix) {
+      if (!needMe()) return; const inp = $('fix-' + t.dataset.fix); if (!inp || !inp.value.trim()) return;
+      try {
+        const r = await resolveLink(inp.value);
+        const ok = await put('pos', t.dataset.fix, { lat: r.lat, lng: r.lng, by: me });
+        banner('');
+        if (ok) toast('Đã cập nhật vị trí', 'ok');
+      } catch (err) { banner(err.message); toast(err.message, 'err'); }
+      return;
+    }
+    if (t.id === 'np-fetch') {
+      $('np-status').textContent = 'Đang đọc link…';
+      try { const r = await resolveLink($('np-link').value); np = r; if (r.name && !$('np-name').value) $('np-name').value = r.name; $('np-status').textContent = `Đã lấy vị trí: ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`; toast('Đã đọc link Maps', 'ok'); }
+      catch (err) { np = null; $('np-status').textContent = err.message; }
+      return;
+    }
+    if (t.id === 'np-search') {
+      await runNpSearch($('np-q').value);
+      return;
+    }
+    if (t.dataset.pick != null) { const x = searchRes[+t.dataset.pick]; np = { lat: +x.lat, lng: +x.lon, name: x.display_name.split(',')[0] }; $('np-name').value = np.name; $('np-status').textContent = `Đã chọn: ${np.lat.toFixed(5)}, ${np.lng.toFixed(5)}`; return; }
+  });
+  let np = null, searchRes = [];
+  document.addEventListener('change', async e => {
+    const t = e.target;
+    if (t.dataset.xchk) {
+      if (!needMe()) return;
+      const [id, mid] = t.dataset.xchk.split('|');
+      const cur = S.sheet[id] ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) } } : { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() };
+      if (t.checked) cur.paid[mid] = true;
+      else delete cur.paid[mid];
+      t.closest('.xls-mem-cell')?.classList.toggle('is-paid', !!t.checked);
+      await put('sheet', id, cur);
+      return;
+    }
+    if (t.dataset.xchkcol) {
+      if (!needMe()) return;
+      const id = t.dataset.xchkcol;
+      const cur = S.sheet[id] ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) } } : { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() };
+      if (t.checked) members().forEach(m => { cur.paid[m.id] = true; });
+      else cur.paid = {};
+      await put('sheet', id, cur);
+      return;
+    }
+    if (t.dataset.xid && t.dataset.xcol) {
+      if (!needMe()) return;
+      const id = t.dataset.xid, col = t.dataset.xcol;
+      const cur = S.sheet[id] ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) } } : { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() };
+      if (col === 'actual') {
+        const raw = t.value.trim();
+        const val = parseK(raw);
+        cur.actual = val;
+        if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
+        t.value = fmtKInput(val);
+      } else if (col.startsWith('m:')) {
+        const mid = col.slice(2);
+        const raw = t.value.trim();
+        const val = parseK(raw);
+        if (val === 0) delete cur.vals[mid];
+        else cur.vals[mid] = Math.round(val * 10) / 10;
+        if (hasMathOp(raw) && evalMoneyExpr(raw) !== null) t.title = `${raw} = ${k(val)}`;
+        t.value = fmtKInput(val);
+      } else {
+        // Giữ nguyên 100% text (chữ x trong tên mục / ngày không bao giờ bị biến thành phép nhân)
+        cur[col] = t.value.trim().slice(0, 120);
+      }
+      await put('sheet', id, cur);
+      return;
+    }
+    if (t.dataset.startt) {
+      if (!needMe()) return;
+      const dk = t.dataset.startt, m = fromHHMM(t.value);
+      if (m == null) return;
+      const pl = planOf(dk);
+      delete dayCache[dk];
+      const ok = await put('plan', dk, { start: pl.start, startT: m, stops: pl.stops });
+      if (ok) toast('Đã đổi giờ xuất phát', 'ok');
+    } else if (t.dataset.tarr) {
+      if (!needMe()) return;
+      const [dk, i] = t.dataset.tarr.split('|');
+      const s = planOf(dk).stops.map(x => ({ ...x }));
+      if (!s[+i]) return;
+      const m = fromHHMM(t.value);
+      if (m == null) delete s[+i].at; else s[+i].at = m;
+      delete dayCache[dk];
+      const ok = await savePlan(dk, s);
+      if (ok) toast('Đã cập nhật giờ đến', 'ok');
+    } else if (t.dataset.tstay) {
+      if (!needMe()) return;
+      const [dk, i] = t.dataset.tstay.split('|');
+      const s = planOf(dk).stops.map(x => ({ ...x }));
+      if (!s[+i]) return;
+      s[+i].stay = Number(t.value) || 60;
+      delete dayCache[dk];
+      const ok = await savePlan(dk, s);
+      if (ok) toast('Đã cập nhật thời lượng', 'ok');
+    } else if (t.dataset.w) {
+      if (!needMe()) return;
+      const [d, i] = t.dataset.w.split('|'), s = planOf(d).stops.map(x => ({ ...x }));
+      s[+i].w = t.value;
+      const ok = await savePlan(d, s);
+      if (ok) toast('Đã đổi khung giờ', 'ok');
+    } else if (t.closest?.('#xs-for')) {
+      updateSplitPreview();
+    }
+  });
+  $('addplace').addEventListener('submit', async e => {
+    e.preventDefault(); if (!needMe()) return;
+    const linkVal = $('np-link').value.trim();
+    if (!np && linkVal) {
+      $('np-status').textContent = 'Đang đọc link…';
+      try { np = await resolveLink(linkVal); } catch (err) { $('np-status').textContent = err.message; toast(err.message, 'err'); return; }
+    }
+    if (!np) { $('np-status').textContent = 'Cần có vị trí: dán link Google Maps, nhập "lat, lng" hoặc tìm theo tên.'; return; }
+    const name = $('np-name').value.trim() || np.name || ''; if (!name) return;
+    const ok = await put('places', 'p' + Date.now().toString(36), {
+      name: name.slice(0, 80), cat: $('np-cat').value, lat: np.lat, lng: np.lng, price: parseK($('np-price').value),
+      link: okUrl(np.url) ? np.url.slice(0, 500) : '', note: $('np-note').value.trim().slice(0, 300), by: me
+    });
+    if (ok) {
+      e.target.reset(); np = null; $('np-results').innerHTML = '';
+      $('np-status').textContent = 'Đã thêm. Có thể bấm +N1/+N2/+N3 để đưa vào lộ trình.';
+      toast('Đã thêm địa điểm mới', 'ok');
+    }
+  });
+  $('xls-split-form').addEventListener('submit', async e => {
+    e.preventDefault(); if (!needMe()) return;
+    const amt = parseK($('xs-amt').value); if (!(amt > 0)) return;
+    const act = parseK($('xs-actual')?.value || '');
+    const forIds = [...$('xs-for').querySelectorAll('input:checked')].map(x => x.value);
+    if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
+    const share = Math.round((amt / forIds.length) * 10) / 10;
+    const vals = {};
+    for (const id of forIds) vals[id] = share;
+    const ok = await put('sheet', 'r' + Date.now().toString(36), {
+      date: $('xs-date').value.trim().slice(0, 16),
+      item: $('xs-item').value.trim().slice(0, 80),
+      vals,
+      paid: {},
+      actual: act > 0 ? Math.round(act * 10) / 10 : 0,
+      note: ($('xs-note')?.value?.trim() || `Chia đều ${forIds.length} người (${k(share)}/người)`).slice(0, 120),
+      at: Date.now()
+    });
+    if (ok) {
+      e.target.reset();
+      e.target.hidden = true;
+      toast('Đã thêm vào bảng tính', 'ok');
+    }
+  });
+
+  // ---------- khởi động ----------
+  (async function boot() {
+    $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+    renderApiPop();
+    if (window.innerWidth <= 960) setMapOpen(false);
+    else setMapOpen(true);
+    route();
+    renderGate();
+    loadWeather();
+    if (passcode) {
+      const authRes = await verifyPasscode(passcode);
+      if (authRes.ok) {
+        authed = true;
+        passcode = authRes.passcode;
+        await startStore(authRes);
+        renderGate();
+        return;
+      }
+      passcode = '';
+      lsSet('dl27-passcode', '');
+    }
+    ready = true;
+    renderCommon();
+    setSyncStatus('local', '');
+    renderGate();
+  })();
+  const scrollTopBtn = $('scroll-top');
+  if (scrollTopBtn) {
+    const syncScrollTop = () => { scrollTopBtn.hidden = window.scrollY < 420; };
+    window.addEventListener('scroll', syncScrollTop, { passive: true });
+    syncScrollTop();
   }
-  ready = true;
-  renderCommon();
-  setSyncStatus('local', '');
-  renderGate();
-})();
-window.__dl = {S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, placeSearchBlob};
+  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, placeSearchBlob };
 }

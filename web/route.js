@@ -119,13 +119,36 @@
     return {fit, detourKm, opposite, spanAfter};
   }
 
+  // Kiểm tra độ khớp nối tiếp prev -> cand -> next (ưu tiên điểm nối gần điểm trước, không vòng xa rồi quay lại)
+  function bridgeFit(prevPt, cand, nextPt) {
+    if (!prevPt || !cand) return {kmPrev: 0, kmNext: 0, bridgeDetour: 0};
+    const kmPrev = hav(prevPt, cand);
+    const kmNext = nextPt ? hav(cand, nextPt) : 0;
+    const direct = nextPt ? hav(prevPt, nextPt) : 0;
+    const bridgeDetour = nextPt ? Math.max(0, kmPrev + kmNext - direct) : kmPrev;
+    return {kmPrev, kmNext, bridgeDetour};
+  }
+
+  // Kiểm tra có thể ghé stopC trước stopB (cùng hoặc giao khung giờ) thay vì nhảy qua C rồi vòng lại không
+  function canVisitBefore(stopB, stopC, arrB) {
+    if (!stopB || !stopC) return false;
+    if (typeof stopC.at === 'number' && stopC.at > arrB + 45) return false;
+    if (stopB.w === 'dawn' && stopC.w !== 'dawn') return false;
+    const opC = parseOpenWindow(stopC.open);
+    const wC = WIN[stopC.w] || WIN.day;
+    const minC = Math.max(opC[0], wC[0]);
+    if (minC > arrB + 90) return false;
+    return true;
+  }
+
   // Phạt góc quay gắt A -> B -> C:
   // - Miễn phạt tại điểm cuối C (apexIdx) vì C là điểm quay đầu
+  // - Bỏ qua chặng rất ngắn trong trung tâm (< 1.35 km) để không báo ngược đường giả
   // - Cho phép rẽ nhánh tại D -> E trên chiều về (chỉ phạt khi quay ngược > 135° giữa đường)
   function turnPenalty(pA, pB, pC, role) {
     if (!pA || !pB || !pC) return 0;
     const d1 = hav(pA, pB), d2 = hav(pB, pC);
-    if (d1 < 0.7 || d2 < 0.7) return 0;
+    if (d1 < 1.35 || d2 < 1.35) return 0;
     const v1x = pB.lng - pA.lng, v1y = pB.lat - pA.lat;
     const v2x = pC.lng - pB.lng, v2y = pC.lat - pB.lat;
     const n1 = Math.hypot(v1x, v1y), n2 = Math.hypot(v2x, v2y);
@@ -315,6 +338,8 @@
 
   function simulate(order, stops, M, endIdx, startT, pts) {
     let t = startT, cur = 0, prev = -1, cost = 0, bad = 0, softBad = 0, wait = 0, backtracks = 0, totalDistKm = 0, sched = [];
+    let seenNight = false, seenDayAfterBreakfast = false;
+    const hasDawn = stops.some(s => s.w === 'dawn' || s.w === 'early');
     const edges = [];
     const seqPts = pts ? [pts[0], ...order.map(i => pts[i + 1]), pts[endIdx]] : null;
     const geom = seqPts ? analyzeGeometry(seqPts) : {
@@ -357,7 +382,15 @@
       }
       wait += waited;
 
-      cost += distKm * 5.0 + (realSec / 60) * 2.0 + tm * 0.12;
+      // Ưu tiên tự nhiên: ăn sáng trước đi chơi (khi không săn mây sớm), ăn tối trước cà phê tối khi cùng khu vực
+      if (!hasDawn && !customAt) {
+        if (s.w === 'day') seenDayAfterBreakfast = true;
+        if (s.w === 'breakfast' && seenDayAfterBreakfast) cost += 28;
+      }
+      if (s.w === 'night' && !customAt) seenNight = true;
+      if (s.w === 'dinner' && seenNight && !customAt) cost += 10;
+
+      cost += distKm * 6.5 + (realSec / 60) * 2.0 + tm * 0.12;
       if (pts && prev >= 0) {
         const curSeqIdx = step;
         const role = curSeqIdx === geom.apexIdx ? 'apex'
@@ -381,7 +414,7 @@
     const back = roundTravel(backSec);
     const backKm = M.dist[cur][endIdx] / 1000;
     totalDistKm += backKm;
-    cost += backKm * 5.0 + (backSec / 60) * 2.0 + back * 0.12;
+    cost += backKm * 6.5 + (backSec / 60) * 2.0 + back * 0.12;
     if (pts && prev >= 0) {
       const curSeqIdx = order.length;
       const role = curSeqIdx === geom.apexIdx ? 'apex' : 'mid';
@@ -390,6 +423,34 @@
       if (tp >= 24) backtracks++;
     }
     edges.push([cur, endIdx]);
+
+    // Quy luật nối điểm gần nhau (chặn 2 -> 3 xa rồi vòng lại 4 trong khi 4 gần 2 hơn)
+    let skipLoopbacks = 0;
+    const badSkipSet = new Set();
+    for (let s1 = 0; s1 < order.length - 1; s1++) {
+      const idxA = order[s1] + 1;
+      const idxB = order[s1 + 1] + 1;
+      const stopB = stops[order[s1 + 1]];
+      const arrB = sched[s1 + 1].arr;
+      const dAB = M.dist[idxA][idxB] / 1000;
+      for (let s2 = s1 + 2; s2 < order.length; s2++) {
+        const idxC = order[s2] + 1;
+        const stopC = stops[order[s2]];
+        if (!canVisitBefore(stopB, stopC, arrB)) continue;
+        const dAC = M.dist[idxA][idxC] / 1000;
+        const dBC = M.dist[idxB][idxC] / 1000;
+        const gap = dAB - dAC;
+        if (s2 === s1 + 2) {
+          if (gap > 0.65) {
+            skipLoopbacks++;
+            badSkipSet.add(s1 + 2);
+            cost += 38 + gap * 18 + (dAC + 0.35 < dBC ? 20 : 0);
+          }
+        } else if (gap > 1.2) {
+          cost += 18 + gap * 10;
+        }
+      }
+    }
 
     // Chỉ phạt cắt chéo giữa 2 đoạn thuộc CÙNG chiều đi hoặc CÙNG chiều về
     // (không phạt khi chiều về đi trùng hoặc bắt ngang nhẹ trên chính hành lang chiều đi A-B-C)
@@ -421,7 +482,8 @@
 
     t = up15(t + back);
     const over = Math.max(0, t - 1380);
-    const grade = (geom.outboundBacktracks > 0 || geom.returnTowardApex > 0 || geom.extraSpikes > 0 || geom.returnRevisits > 0 || crossings > 0 || backtracks > 1)
+    const badAll = [...new Set([...geom.badStopSeqIdxs, ...badSkipSet])];
+    const grade = (geom.outboundBacktracks > 0 || geom.returnTowardApex > 0 || geom.extraSpikes > 0 || geom.returnRevisits > 0 || skipLoopbacks > 0 || crossings > 0 || backtracks > 1)
       ? 'zigzag'
       : (geom.branchUsed || backtracks === 1) ? 'branch' : 'clean';
 
@@ -431,13 +493,14 @@
       bad, over, crossings, backtracks,
       oscillations,
       revisits,
+      skipLoopbacks,
       outboundBacktracks: geom.outboundBacktracks,
       returnTowardApex: geom.returnTowardApex,
       extraSpikes: geom.extraSpikes,
       branchUsed: geom.branchUsed,
       apexSeqIdx: geom.apexIdx,
       angularSpan: Math.round(geom.angularSpan),
-      badStopSeqIdxs: geom.badStopSeqIdxs,
+      badStopSeqIdxs: badAll,
       totalDistKm: Math.round(totalDistKm * 10) / 10,
       grade
     };
@@ -457,8 +520,8 @@
       return {
         sched: [], back: 0, end: startT, cost: 0, bad: 0, order: [], startT,
         grade: 'clean', crossings: 0, backtracks: 0, oscillations: 0, revisits: 0,
-        outboundBacktracks: 0, returnTowardApex: 0, extraSpikes: 0, branchUsed: false,
-        apexSeqIdx: -1, angularSpan: 0, badStopSeqIdxs: [], totalDistKm: 0
+        skipLoopbacks: 0, outboundBacktracks: 0, returnTowardApex: 0, extraSpikes: 0,
+        branchUsed: false, apexSeqIdx: -1, angularSpan: 0, badStopSeqIdxs: [], totalDistKm: 0
       };
     }
     let best = null;
@@ -490,9 +553,29 @@
     return best;
   }
 
+  // Sắp xếp nối tiếp điểm gần nhau trong cùng buổi (từ điểm neo trước đó, không nhảy cóc rồi vòng lại)
+  function chainByProximity(anchor, items, getPt) {
+    if (!items || items.length <= 1) return (items || []).slice();
+    const left = items.slice();
+    const out = [];
+    let cur = anchor;
+    while (left.length) {
+      let bi = 0, bd = Infinity;
+      for (let i = 0; i < left.length; i++) {
+        const pt = getPt(left[i]);
+        const d = (cur && pt) ? hav(cur, pt) : 0;
+        if (d < bd) { bd = d; bi = i; }
+      }
+      const pick = left.splice(bi, 1)[0];
+      out.push(pick);
+      cur = getPt(pick) || cur;
+    }
+    return out;
+  }
+
   window.Route = {
     FACTOR, STAY, WIN, WLABEL,
-    parseOpenWindow, segmentsCross, insertionDetourKm, corridorCheck, angularSpanDeg,
-    roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav, bearing
+    parseOpenWindow, segmentsCross, insertionDetourKm, corridorCheck, bridgeFit, canVisitBefore,
+    chainByProximity, angularSpanDeg, roundTravel, fmtDur, fmtTime, matrix, leg, solve, hav, bearing
   };
 })();

@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=50">
+  <link rel="stylesheet" href="styles.css?v=51">
 </head>
 
 <body>
@@ -59,7 +59,10 @@
               <path d="M12 18v4" />
             </svg>
           </span>
-          <h1>Đà Lạt 2027</h1>
+          <div class="brand-text">
+            <h1>Đà Lạt 2027</h1>
+            <span class="brand-sub">12–14/01 · 3N2Đ</span>
+          </div>
         </div>
         <div class="topbar-r">
           <div class="api-anchor">
@@ -252,8 +255,14 @@
       </div>
       <div class="places-toolbar">
         <div class="search-bar">
-          <input type="search" id="place-search" placeholder="Tìm quán, món ăn trong menu, giá vé, view, khu vực…"
-            aria-label="Tìm nhanh địa điểm">
+          <div class="search-field">
+            <svg class="search-ico" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input type="search" id="place-search" placeholder="Tìm quán, món ăn trong menu, giá vé, view, khu vực…"
+              aria-label="Tìm nhanh địa điểm">
+          </div>
           <select id="place-sort" aria-label="Sắp xếp địa điểm">
             <option value="rec">Đề xuất &amp; Bình chọn</option>
             <option value="price-asc">Giá thấp → cao</option>
@@ -401,15 +410,23 @@
     </div>
   </div>
 
+  <button type="button" id="scroll-top" class="scroll-top" aria-label="Lên đầu trang" title="Lên đầu trang" hidden>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
+      stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 19V5" />
+      <path d="M5 12l7-7 7 7" />
+    </svg>
+  </button>
+
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=50"></script>
-  <script src="data.js?v=50"></script>
-  <script src="route.js?v=50"></script>
-  <script src="store.js?v=50"></script>
-  <script src="app.js?v=50"></script>
+  <script src="config.js?v=51"></script>
+  <script src="data.js?v=51"></script>
+  <script src="route.js?v=51"></script>
+  <script src="store.js?v=51"></script>
+  <script src="app.js?v=51"></script>
 </body>
 
 </html>
