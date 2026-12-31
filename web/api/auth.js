@@ -39,7 +39,6 @@ module.exports = async (req, res) => {
   const expected = String(process.env.GROUP_PASSCODE || '').trim().toLowerCase();
   const supabaseUrl = String(process.env.SUPABASE_URL || '').trim();
   const supabaseAnonKey = String(process.env.SUPABASE_ANON_KEY || '').trim();
-  const privateSheetUrl = String(process.env.PRIVATE_SHEET_URL || process.env.GOOGLE_SHEET_URL || '').trim();
   const hasCloud = Boolean(supabaseUrl && supabaseAnonKey);
 
   if (!expected) {
@@ -67,7 +66,6 @@ module.exports = async (req, res) => {
     passcode,
     hasCloud,
     supabaseUrl,
-    supabaseAnonKey,
-    privateSheetUrl
+    supabaseAnonKey
   });
 };

@@ -40,6 +40,7 @@ const loadedEnvs = loadEnvFiles();
 const authHandler = require(path.join(WEB, 'api', 'auth.js'));
 const resolveHandler = require(path.join(WEB, 'api', 'resolve.js'));
 const weatherHandler = require(path.join(WEB, 'api', 'weather.js'));
+const sheetHandler = require(path.join(WEB, 'api', 'sheet.js'));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -77,6 +78,9 @@ const server = http.createServer(async (req, res) => {
   }
   if (u.pathname === '/api/weather') {
     return weatherHandler(req, res);
+  }
+  if (u.pathname === '/api/sheet') {
+    return sheetHandler(req, res);
   }
 
   const rel = u.pathname === '/' ? 'index.html' : u.pathname.replace(/^\/+/, '');

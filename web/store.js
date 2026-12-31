@@ -26,11 +26,11 @@
 
   async function loadAllFromCloud() {
     const t0 = performance.now();
-    const { data, error } = await sb.from('kv').select('id,data');
+    const { data, error } = await sb.from('kv').select('id,data').neq('id', 'cfg:sheetUrl');
     emitApi('select kv', performance.now() - t0, !error);
     if (error) throw error;
     for (const k of Object.keys(rows)) delete rows[k];
-    data.forEach(r => rows[r.id] = r.data);
+    data.forEach(r => { if (r.id !== 'cfg:sheetUrl') rows[r.id] = r.data; });
   }
 
   async function init(cfg, cb, st) {
@@ -38,6 +38,7 @@
     status = st || status;
     for (const k of Object.keys(rows)) delete rows[k];
     try { Object.assign(rows, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
+    delete rows['cfg:sheetUrl'];
 
     if (channel && sb) {
       try { sb.removeChannel(channel); } catch {}
@@ -56,6 +57,8 @@
         mode = 'cloud';
         channel = sb.channel('kv-live')
           .on('postgres_changes', { event: '*', schema: 'public', table: 'kv' }, p => {
+            const changedId = (p.old && p.old.id) || (p.new && p.new.id) || '';
+            if (changedId === 'cfg:sheetUrl') return;
             if (p.eventType === 'DELETE') {
               if (p.old && p.old.id) delete rows[p.old.id];
             } else if (p.new && p.new.id) {

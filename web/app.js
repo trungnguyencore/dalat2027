@@ -74,12 +74,16 @@
   let rainPlanMode = false;
   let ready = false;
   let toastTimer = 0;
-  let envSheetUrl = '';
-  let sheetViewMode = lsGet('dl27-sheet-mode', 'preview') === 'edit' ? 'edit' : 'preview';
-  let sheetEditOpen = false;
+  let psData = null;
+  let psUpdatedAt = 0;
+  let psActiveSheet = 0;
+  let psZoom = 1;
+  let psZoomAutoFitted = false;
+  let psLoading = false;
+  let psErrorMsg = '';
   let sheetFullscreen = false;
-  let lastSheetEmbedSrc = '';
-  let psLoadTimer = 0;
+  let psGateMode = 'view';
+  let psFallbackGoUrl = '';
 
   // ---------- theo dõi tương tác & độ trễ API (ms) ----------
   const API_META = {
@@ -87,7 +91,8 @@
     supabase: { label: 'Supabase DB', sub: 'public.kv · Realtime' },
     osrm: { label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách' },
     weather: { label: 'Weather API', sub: '/api/weather · Edge cache' },
-    resolve: { label: 'Maps Resolver', sub: '/api/resolve' }
+    resolve: { label: 'Maps Resolver', sub: '/api/resolve' },
+    sheet: { label: 'Timeline Sheet', sub: '/api/sheet · Read-only proxy' }
   };
   const apiStats = {};
 
@@ -278,68 +283,17 @@
   function syncModalBodyLock() {
     const pmOpen = $('place-modal') && !$('place-modal').hidden;
     const cmOpen = $('confirm-modal') && !$('confirm-modal').hidden;
-    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen || sheetFullscreen));
+    const saOpen = $('sheet-auth-modal') && !$('sheet-auth-modal').hidden;
+    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen || saOpen || sheetFullscreen));
   }
 
-  function parseGoogleSheetUrl(raw) {
-    const s = String(raw || '').trim();
-    if (!s || !s.startsWith('https://docs.google.com/spreadsheets/d/')) {
-      return { ok: false, error: 'Link phải là Google Sheets hợp lệ (https://docs.google.com/spreadsheets/d/...).' };
-    }
-    const gm = s.match(/[?&#]gid=(\d+)/);
-    const gid = gm ? gm[1] : '';
-    const pub = s.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]{15,180})(?:\/([^?#]*))?(?:[?#].*)?$/);
-    if (pub) {
-      const id = pub[1];
-      const pubUrl = `https://docs.google.com/spreadsheets/d/e/${id}/pubhtml?widget=true&headers=false${gid ? `&gid=${gid}` : ''}`;
-      return { ok: true, id, gid, published: true, canonicalUrl: s, previewUrl: pubUrl, editEmbedUrl: pubUrl };
-    }
-    const std = s.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{15,120})(?:\/([^?#]*))?(?:[?#].*)?$/);
-    if (std) {
-      const id = std[1];
-      return {
-        ok: true,
-        id,
-        gid,
-        published: false,
-        canonicalUrl: `https://docs.google.com/spreadsheets/d/${id}/edit${gid ? `?gid=${gid}#gid=${gid}` : ''}`,
-        previewUrl: `https://docs.google.com/spreadsheets/d/${id}/preview${gid ? `?gid=${gid}` : ''}`,
-        editEmbedUrl: `https://docs.google.com/spreadsheets/d/${id}/edit?rm=minimal${gid ? `&gid=${gid}#gid=${gid}` : ''}`
-      };
-    }
-    return { ok: false, error: 'Link phải là Google Sheets hợp lệ (https://docs.google.com/spreadsheets/d/...).' };
-  }
-
-  function resolvedSheetState() {
-    const envOk = parseGoogleSheetUrl(envSheetUrl).ok;
-    const kv = S.cfg?.sheetUrl;
-    if (kv && typeof kv.url === 'string') {
-      const raw = kv.url.trim();
-      if (raw) {
-        return {
-          raw,
-          parsed: parseGoogleSheetUrl(raw),
-          title: String(kv.title || '').trim() || 'Timeline Đà Lạt 2027',
-          source: 'kv',
-          by: kv.by || '',
-          at: kv.at || 0,
-          hasEnv: envOk
-        };
-      }
-      return { raw: '', parsed: { ok: false }, title: '', source: 'cleared', by: kv.by || '', at: kv.at || 0, hasEnv: envOk };
-    }
-    if (envOk) {
-      return {
-        raw: envSheetUrl,
-        parsed: parseGoogleSheetUrl(envSheetUrl),
-        title: 'Timeline Đà Lạt 2027',
-        source: 'env',
-        by: '',
-        at: 0,
-        hasEnv: true
-      };
-    }
-    return { raw: '', parsed: { ok: false }, title: '', source: 'none', by: '', at: 0, hasEnv: false };
+  function hexLuma(hex) {
+    const h = String(hex || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+    const r = parseInt(h.slice(0, 2), 16) / 255;
+    const g = parseInt(h.slice(2, 4), 16) / 255;
+    const b = parseInt(h.slice(4, 6), 16) / 255;
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   }
 
   function setSheetFullscreen(on) {
@@ -347,83 +301,215 @@
     const stage = $('ps-stage');
     if (stage) stage.classList.toggle('is-fs', sheetFullscreen);
     const btn = $('ps-fs');
-    if (btn) btn.textContent = sheetFullscreen ? 'Thu nhỏ' : 'Phóng to';
+    if (btn) btn.textContent = sheetFullscreen ? 'Thu nhỏ' : 'Toàn màn hình';
     syncModalBodyLock();
+    if (sheetFullscreen) requestAnimationFrame(() => applySheetZoom(psZoom));
   }
 
-  function renderPrivateSheet(forceReload = false) {
+  function openSheetAuthModal(mode = 'view') {
+    const m = $('sheet-auth-modal');
+    if (!m) return;
+    psGateMode = mode === 'edit' ? 'edit' : 'view';
+    psFallbackGoUrl = '';
+    const title = $('sa-title'), desc = $('sa-desc'), sub = $('sa-submit'), err = $('sa-err'), fb = $('sa-fallback'), inp = $('sa-code');
+    if (psGateMode === 'edit') {
+      if (title) title.textContent = 'Yêu cầu chỉnh sửa Google Sheets';
+      if (desc) desc.textContent = 'Nhập lại mật khẩu nhóm để mở Google Sheets. Lưu ý: tài khoản Google của bạn cần có quyền Chỉnh sửa (Write) trên file gốc.';
+      if (sub) sub.textContent = 'Xác nhận & Mở chỉnh sửa';
+    } else {
+      if (title) title.textContent = 'Xác nhận mật khẩu nhóm';
+      if (desc) desc.textContent = 'Nhập lại mật khẩu nhóm để mở Google Sheets ở chế độ xem (link được ẩn hoàn toàn khỏi F12).';
+      if (sub) sub.textContent = 'Xác nhận & Mở xem';
+    }
+    if (err) { err.textContent = ''; err.hidden = true; }
+    if (fb) fb.hidden = true;
+    if (inp) inp.value = '';
+    m.hidden = false;
+    syncModalBodyLock();
+    setTimeout(() => inp?.focus(), 20);
+  }
+
+  function closeSheetAuthModal() {
+    const m = $('sheet-auth-modal');
+    if (!m || m.hidden) return false;
+    m.hidden = true;
+    psFallbackGoUrl = '';
+    if ($('sa-fallback')) $('sa-fallback').hidden = true;
+    if ($('sa-code')) $('sa-code').value = '';
+    syncModalBodyLock();
+    return true;
+  }
+
+  function applySheetZoom(nextZoom, anchorClientX, anchorClientY) {
+    const vp = $('ps-viewport'), canvas = $('ps-canvas');
+    const prev = psZoom;
+    psZoom = Math.max(0.45, Math.min(2.2, Number(nextZoom) || 1));
+    const pct = Math.round(psZoom * 100) + '%';
+    if ($('ps-zreset')) $('ps-zreset').textContent = pct;
+    if ($('ps-foot-zoom')) $('ps-foot-zoom').textContent = pct;
+    if ($('ps-fs-zoom')) $('ps-fs-zoom').textContent = pct;
+    if (!canvas) return;
+    const prevLeft = vp?.scrollLeft || 0;
+    const prevTop = vp?.scrollTop || 0;
+    let relX = 0, relY = 0;
+    if (vp && typeof anchorClientX === 'number' && typeof anchorClientY === 'number') {
+      const rect = vp.getBoundingClientRect();
+      relX = anchorClientX - rect.left;
+      relY = anchorClientY - rect.top;
+    }
+    canvas.style.zoom = '';
+    canvas.style.transform = `scale(${psZoom})`;
+    canvas.style.transformOrigin = '0 0';
+    const tbl = canvas.querySelector('table');
+    if (tbl) {
+      const baseW = tbl.offsetWidth + 28;
+      const baseH = tbl.offsetHeight + 28;
+      canvas.style.width = `${Math.ceil(baseW)}px`;
+      canvas.style.height = `${Math.ceil(baseH)}px`;
+      canvas.style.marginRight = `${Math.round(baseW * (psZoom - 1))}px`;
+      canvas.style.marginBottom = `${Math.round(baseH * (psZoom - 1))}px`;
+    }
+    if (vp && typeof anchorClientX === 'number' && prev > 0 && psZoom !== prev) {
+      const ratio = psZoom / prev;
+      vp.scrollLeft = Math.max(0, (prevLeft + relX) * ratio - relX);
+      vp.scrollTop = Math.max(0, (prevTop + relY) * ratio - relY);
+    }
+  }
+
+  function fitSheetZoom() {
+    const vp = $('ps-viewport'), tbl = $('ps-table-host')?.querySelector('table');
+    if (!vp || !tbl || !tbl.offsetWidth) { applySheetZoom(1); return; }
+    const availW = Math.max(240, vp.clientWidth - 32);
+    const fit = Math.min(1.15, Math.max(0.45, availW / (tbl.offsetWidth + 24)));
+    applySheetZoom(fit);
+    vp.scrollLeft = 0;
+    vp.scrollTop = 0;
+  }
+
+  async function loadPrivateSheet(forceRefresh = false) {
+    if (!authed || !passcode) {
+      psData = null;
+      psErrorMsg = 'Vui lòng nhập mật khẩu nhóm để xem Timeline.';
+      renderNativeSheetTable();
+      return;
+    }
+    if (psLoading) return;
+    psLoading = true;
+    psErrorMsg = '';
+    renderNativeSheetTable();
+    const t0 = performance.now();
+    try {
+      const r = await fetch(`/api/sheet?action=data${forceRefresh ? '&refresh=1' : ''}`, {
+        headers: { 'x-group-code': passcode }
+      });
+      const dt = performance.now() - t0;
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok) {
+        recordApi('sheet', `HTTP ${r.status}`, dt, false);
+        throw new Error(j.error || `Không tải được bảng tính (HTTP ${r.status}).`);
+      }
+      recordApi('sheet', j.cached ? `cache (srv ${j.ms || 1}ms)` : `sync (srv ${j.ms || 1}ms)`, dt, true, Boolean(j.cached));
+      psData = Array.isArray(j.sheets) ? j.sheets : [];
+      psUpdatedAt = j.updatedAt || Date.now();
+      if (psActiveSheet >= psData.length) psActiveSheet = 0;
+      psZoomAutoFitted = false;
+    } catch (err) {
+      psErrorMsg = err?.message || 'Không tải được dữ liệu Timeline.';
+    } finally {
+      psLoading = false;
+      renderNativeSheetTable();
+    }
+  }
+
+  function renderNativeSheetTable() {
     const sec = $('timeline');
     if (!sec) return;
-    const st = resolvedSheetState();
-    const hasValid = Boolean(authed && st.parsed.ok);
-    const bar = $('ps-bar'), stage = $('ps-stage'), form = $('ps-form');
-    const cancelBtn = $('ps-cancel'), useEnvBtn = $('ps-use-env'), badge = $('ps-badge');
-    if (bar) bar.hidden = !hasValid;
-    if (stage) stage.hidden = !hasValid;
-    if (form) form.hidden = hasValid && !sheetEditOpen;
-    if (cancelBtn) cancelBtn.hidden = !hasValid;
-    if (useEnvBtn) useEnvBtn.hidden = !(st.hasEnv && st.source !== 'env');
-    if (badge) {
-      badge.textContent = hasValid
-        ? (st.source === 'kv' ? 'Supabase · Khoá theo Mã nhóm' : 'Biến môi trường · Ẩn khỏi GitHub')
-        : 'Riêng tư · Không lưu GitHub';
+    const loading = $('ps-loading'), empty = $('ps-empty'), host = $('ps-table-host'), tabs = $('ps-tabs'), meta = $('ps-bar-meta');
+    if (loading) loading.hidden = !psLoading;
+    if (!psData || !psData.length) {
+      if (tabs) tabs.innerHTML = '';
+      if (host) host.innerHTML = '';
+      if (meta) meta.textContent = psLoading ? 'Đang tải…' : (psErrorMsg ? 'Chưa tải được' : 'Chưa đồng bộ');
+      if (empty) {
+        empty.hidden = psLoading;
+        if ($('ps-empty-title')) $('ps-empty-title').textContent = psErrorMsg ? 'Không tải được Timeline' : 'Chưa có dữ liệu bảng tính';
+        if ($('ps-empty-msg')) $('ps-empty-msg').textContent = psErrorMsg || 'Bấm Tải lại để đồng bộ bảng từ server.';
+      }
+      return;
     }
-    const typingForm = document.activeElement?.closest?.('#ps-form');
-    if (!typingForm && form && !form.hidden && !sheetEditOpen) {
-      const urlInp = $('ps-url'), titleInp = $('ps-title');
-      if (urlInp && !urlInp.value) urlInp.value = '';
-      if (titleInp && !titleInp.value) titleInp.value = '';
+    if (empty) empty.hidden = true;
+    if (tabs) {
+      tabs.innerHTML = psData.map((sh, idx) =>
+        `<button type="button" role="tab" aria-selected="${idx === psActiveSheet}" class="ps-tab-btn${idx === psActiveSheet ? ' on' : ''}" data-pstab="${idx}">${esc(sh.name || `Trang ${idx + 1}`)}</button>`
+      ).join('');
     }
-    if (hasValid) {
-      const titleTxt = st.title || 'Timeline Đà Lạt 2027';
-      if ($('ps-bar-title')) $('ps-bar-title').textContent = titleTxt;
-      if ($('ps-fs-title')) $('ps-fs-title').textContent = titleTxt;
-      const metaEl = $('ps-bar-meta');
-      if (metaEl) {
-        if (st.source === 'kv') {
-          const who = st.by ? mname(st.by) : '';
-          const time = st.at ? new Date(st.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
-          metaEl.textContent = [who ? `Cập nhật bởi ${who}` : 'Đồng bộ realtime', time].filter(Boolean).join(' · ');
-        } else {
-          metaEl.textContent = 'Cấu hình qua PRIVATE_SHEET_URL (.env / Vercel)';
+    const sh = psData[psActiveSheet] || psData[0];
+    if ($('ps-fs-title')) $('ps-fs-title').textContent = sh.name || 'Timeline nhóm';
+    if (meta) {
+      const tm = psUpdatedAt ? new Date(psUpdatedAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }) : '';
+      meta.textContent = `Chỉ xem · Đồng bộ ${tm || 'vừa xong'} · ${sh.cells.length} ô`;
+    }
+    if (!host) return;
+    if (!sh.maxRow || !sh.maxCol) {
+      host.innerHTML = '<div class="ps-sheet-empty">Trang này chưa có dữ liệu.</div>';
+      return;
+    }
+
+    const cellMap = new Map();
+    for (const cl of (sh.cells || [])) cellMap.set(`${cl.r}:${cl.c}`, cl);
+    const spanMap = new Map();
+    const covered = new Set();
+    for (const mg of (sh.merges || [])) {
+      if (mg.r1 >= sh.maxRow || mg.c1 >= sh.maxCol) continue;
+      const r2 = Math.min(mg.r2, sh.maxRow - 1);
+      const c2 = Math.min(mg.c2, sh.maxCol - 1);
+      spanMap.set(`${mg.r1}:${mg.c1}`, { rs: r2 - mg.r1 + 1, cs: c2 - mg.c1 + 1 });
+      for (let r = mg.r1; r <= r2; r++) {
+        for (let c = mg.c1; c <= c2; c++) {
+          if (r !== mg.r1 || c !== mg.c1) covered.add(`${r}:${c}`);
         }
       }
-      const editModeBtn = $('ps-mode-edit');
-      if (editModeBtn) editModeBtn.hidden = Boolean(st.parsed.published);
-      const effMode = st.parsed.published ? 'preview' : sheetViewMode;
-      document.querySelectorAll('[data-psmode]').forEach(b => {
-        b.classList.toggle('on', b.dataset.psmode === effMode);
+    }
+
+    const colgroup = `<colgroup>${Array.from({ length: sh.maxCol }, (_, c) => {
+      const w = sh.colWidths?.[c];
+      return `<col style="width:${w ? Math.max(76, Math.min(240, w)) : 112}px">`;
+    }).join('')}</colgroup>`;
+
+    let rowsHtml = '';
+    for (let r = 0; r < sh.maxRow; r++) {
+      let tds = '';
+      for (let c = 0; c < sh.maxCol; c++) {
+        const key = `${r}:${c}`;
+        if (covered.has(key)) continue;
+        const sp = spanMap.get(key);
+        const cl = cellMap.get(key);
+        const attrs = [];
+        if (sp?.rs > 1) attrs.push(`rowspan="${sp.rs}"`);
+        if (sp?.cs > 1) attrs.push(`colspan="${sp.cs}"`);
+        const st = [];
+        if (cl?.bg) {
+          st.push(`background:${cl.bg}`);
+          if (!cl.fg) st.push(`color:${hexLuma(cl.bg) < 0.44 ? '#FFFFFF' : '#111814'}`);
+        }
+        if (cl?.fg) st.push(`color:${cl.fg}`);
+        if (cl?.b) st.push('font-weight:800');
+        if (cl?.i) st.push('font-style:italic');
+        if (cl?.sz) st.push(`font-size:${Math.max(11, Math.min(19, Math.round(cl.sz * 0.85)))}px`);
+        if (cl?.ha === 'center' || cl?.ha === 'right' || cl?.ha === 'left') st.push(`text-align:${cl.ha}`);
+        else if (sp?.cs > 1 || sp?.rs > 1) st.push('text-align:center');
+        if (st.length) attrs.push(`style="${st.join(';')}"`);
+        const txt = cl?.v ? esc(cl.v).replace(/\r?\n/g, '<br>') : '';
+        tds += `<td${attrs.length ? ' ' + attrs.join(' ') : ''}>${txt}</td>`;
+      }
+      rowsHtml += `<tr>${tds}</tr>`;
+    }
+    host.innerHTML = `<table class="ps-sheet-tbl" aria-readonly="true">${colgroup}<tbody>${rowsHtml}</tbody></table>`;
+    if (sec.classList.contains('on')) {
+      requestAnimationFrame(() => {
+        if (!psZoomAutoFitted) { psZoomAutoFitted = true; fitSheetZoom(); }
+        else applySheetZoom(psZoom);
       });
-      if ($('ps-open')) $('ps-open').href = st.parsed.canonicalUrl;
-      if ($('ps-fs-open')) $('ps-fs-open').href = st.parsed.canonicalUrl;
-      if ($('ps-foot-mode')) {
-        $('ps-foot-mode').textContent = effMode === 'edit'
-          ? 'Chế độ chỉnh sửa trực tiếp (cần đăng nhập Google có quyền sửa)'
-          : 'Chế độ xem gọn (chuyển tab ở thanh dưới bảng)';
-      }
-      const targetSrc = effMode === 'edit' ? st.parsed.editEmbedUrl : st.parsed.previewUrl;
-      const tabVisible = sec.classList.contains('on');
-      const ifr = $('ps-iframe');
-      if (ifr && (tabVisible || lastSheetEmbedSrc) && (forceReload || targetSrc !== lastSheetEmbedSrc)) {
-        const loading = $('ps-loading');
-        if (loading) loading.hidden = false;
-        clearTimeout(psLoadTimer);
-        psLoadTimer = setTimeout(() => { if ($('ps-loading')) $('ps-loading').hidden = true; }, 6000);
-        if (forceReload && targetSrc === lastSheetEmbedSrc) {
-          ifr.src = 'about:blank';
-          requestAnimationFrame(() => { if ($('ps-iframe')) $('ps-iframe').src = targetSrc; });
-        } else {
-          ifr.src = targetSrc;
-        }
-        lastSheetEmbedSrc = targetSrc;
-      }
-    } else if (lastSheetEmbedSrc) {
-      const ifr = $('ps-iframe');
-      if (ifr) ifr.src = 'about:blank';
-      lastSheetEmbedSrc = '';
-      clearTimeout(psLoadTimer);
-      if ($('ps-loading')) $('ps-loading').hidden = true;
-      setSheetFullscreen(false);
     }
   }
 
@@ -1428,13 +1514,13 @@
 
   const TRIP_TEMPLATES = [
     {
-      id: 'classic', cat: 'early', rhythm: '03:00 – 21:30', badge: 'Tiêu chuẩn',
-      name: 'Mẫu 1 · Tiêu chuẩn Đà Lạt (Ăn + View tối)',
-      desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',
+      id: 'classic', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Tiêu chuẩn',
+      name: 'Mẫu 1 · Tiêu chuẩn Đà Lạt (Gọn gần phố)',
+      desc: 'Săn mây Hòn Bồ · Tuyền Lâm – Thiền viện · Ga Đà Lạt · Rừng thông gần trung tâm (≤ 7 km), tối 2 điểm (Ăn + View tối).',
       days: {
         d1: {
-          label: 'Ngày 1 · Cầu Đất – Nướng Cu Đức – Cà phê Tùng', startT: 180, stops: [
-            { id: 'may-caudat', alt: 'may-diengio', w: 'dawn' },
+          label: 'Ngày 1 · Hòn Bồ – Nướng Cu Đức – Cà phê Tùng', startT: 240, stops: [
+            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'dawn' },
             { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
             { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
             { id: 'an-banhcanle', alt: 'an-banhcancaybo', w: 'breakfast' },
@@ -1453,10 +1539,11 @@
           ]
         },
         d3: {
-          label: 'Ngày 3 · Tà Nung – Lẩu bò – Thông Ơi', startT: 450, stops: [
+          label: 'Ngày 3 · Ga Đà Lạt – In The Forest – Thông Ơi', startT: 480, stops: [
             { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
-            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
-            { id: 'an-ganuong', alt: 'cf-gach', w: 'lunch' },
+            { id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'cf-intheforest', alt: 'cf-laviet', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
             { id: 'nh-laubobatoa', alt: 'nh-laumuc', w: 'dinner' },
             { id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night' }
           ]
@@ -1464,13 +1551,13 @@
       }
     },
     {
-      id: 'chill', cat: 'cafe', rhythm: '03:00 – 22:00', badge: 'Chill & View',
+      id: 'chill', cat: 'cafe', rhythm: '04:30 – 22:00', badge: 'Chill & View',
       name: 'Mẫu 2 · Cà phê View Đồi & View Tối',
-      desc: 'Quán đẹp không seeding, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',
+      desc: 'Quán đẹp gần phố không đi xa, săn mây & thung lũng đèn buổi tối (Lời Của Gió, Mây Lang Thang, Góc của Tùng).',
       days: {
         d1: {
-          label: 'Ngày 1 · Cầu Gỗ – Ba Toa – Ô Cửa Mùa Đông', startT: 180, stops: [
-            { id: 'may-caugo', alt: 'may-binhminhoi', w: 'dawn' },
+          label: 'Ngày 1 · Bình Minh Ơi – Ba Toa – Ô Cửa Mùa Đông', startT: 270, stops: [
+            { id: 'may-binhminhoi', alt: 'may-xuongrong', w: 'dawn' },
             { id: 'cf-cheoveooo', alt: 'cf-tuimoto', w: 'day' },
             { id: 'ci-gadalat', alt: 'ci-vuonhoa', w: 'day' },
             { id: 'an-banhcan', alt: 'an-banhcanle', w: 'breakfast' },
@@ -1534,33 +1621,33 @@
       }
     },
     {
-      id: 'cloud-hunt', cat: 'early', rhythm: '02:45 – 21:30', badge: 'Full săn mây',
-      name: 'Mẫu 4 · Thợ Săn Mây (3 bình minh + view đèn)',
-      desc: 'Trọn 3 đồi săn mây sáng sớm (Cầu Đất, Hòn Bồ, Đa Phú) và tối ngắm thung lũng đèn.',
+      id: 'cloud-hunt', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Full săn mây',
+      name: 'Mẫu 4 · Thợ Săn Mây Gần Phố (3 bình minh)',
+      desc: 'Trọn 3 đồi săn mây gần trung tâm (Hòn Bồ, Đa Phú, Thiên Phúc Đức — ≤ 7 km) và tối ngắm thung lũng đèn.',
       days: {
         d1: {
-          label: 'Ngày 1 · Cầu Đất – Điện gió – Lời Của Gió', startT: 165, stops: [
-            { id: 'may-caugo', alt: 'may-diffhouse', w: 'dawn' },
-            { id: 'may-diengio', alt: 'may-giocaudat', w: 'early' },
+          label: 'Ngày 1 · Hòn Bồ – Linh Phước – Lời Của Gió', startT: 240, stops: [
+            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'dawn' },
             { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
             { id: 'an-banhcan', alt: 'an-xiumai', w: 'breakfast' },
             { id: 'nh-tiemnuongxomleo', alt: 'an-taongo', w: 'dinner' },
             { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
           ]
         },
         d2: {
-          label: 'Ngày 2 · Hòn Bồ – Túi Mơ To – Kong Coffee', startT: 270, stops: [
-            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'early' },
+          label: 'Ngày 2 · Đồi Đa Phú – Still – Kong Coffee', startT: 270, stops: [
+            { id: 'may-daphu', alt: 'may-xuongrong', w: 'early' },
             { id: 'an-banhuot', alt: 'an-banhcanh', w: 'breakfast' },
-            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
+            { id: 'cf-still', alt: 'cf-ancafe', w: 'day' },
             { id: 'ci-gadalat', alt: 'ci-chuatau', w: 'day' },
             { id: 'nh-laude', alt: 'an-lau668', w: 'dinner' },
             { id: 'cf-kong', alt: 'cf-maylangthang', w: 'night' }
           ]
         },
         d3: {
-          label: 'Ngày 3 · Đồi Đa Phú – Suối Vàng – Góc của Tùng', startT: 270, stops: [
-            { id: 'may-daphu', alt: 'may-dankia', w: 'early' },
+          label: 'Ngày 3 · Thiên Phúc Đức – Là Việt – Góc của Tùng', startT: 270, stops: [
+            { id: 'may-thienphucduc', alt: 'may-binhminhoi', w: 'early' },
             { id: 'an-bunbocong', alt: 'an-phobang', w: 'breakfast' },
             { id: 'cf-laviet', alt: 'cf-ancafe', w: 'day' },
             { id: 'nh-fungichingu', alt: 'nh-chodem', w: 'dinner' },
@@ -1639,15 +1726,15 @@
       }
     },
     {
-      id: 'east-deep', cat: 'early', rhythm: '03:15 – 21:30', badge: 'Trục Đông',
-      name: 'Mẫu 7 · Khám Phá Sâu Cầu Đất – Xóm Lèo',
-      desc: 'Dành trọn Ngày 1 cho cung QL20: Diff House, Điện gió, Linh Phước, Nướng & Lời Của Gió.',
+      id: 'east-deep', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Trục Đông',
+      name: 'Mẫu 7 · Trục Đông Gần: Hòn Bồ – Trại Mát – Xóm Lèo',
+      desc: 'Gọn gàng cung phía Đông gần phố (≤ 7 km): Hòn Bồ, Linh Phước, Túi Mơ To, Nướng & Lời Của Gió.',
       days: {
         d1: {
-          label: 'Ngày 1 · Diff House – Điện gió – Lời Của Gió', startT: 195, stops: [
-            { id: 'may-diffhouse', alt: 'may-caugo', w: 'dawn' },
-            { id: 'may-diengio', alt: 'may-caudat', w: 'early' },
-            { id: 'ci-linhphuoc', alt: 'cf-tuimoto', w: 'day' },
+          label: 'Ngày 1 · Hòn Bồ – Linh Phước – Lời Của Gió', startT: 240, stops: [
+            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'dawn' },
+            { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
+            { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
             { id: 'nh-tiemnuongxomleo', alt: 'an-lau668', w: 'dinner' },
             { id: 'cf-loicuagio', alt: 'cf-thunglungden', w: 'night' }
           ]
@@ -1706,16 +1793,16 @@
       }
     },
     {
-      id: 'west-tanung', cat: 'cafe', rhythm: '06:30 – 22:00', badge: 'Đèo Tà Nung',
-      name: 'Mẫu 9 · Cung Đèo Tà Nung & Thôn Quê',
-      desc: 'Đi trọn đèo Tà Nung: Mê Linh, Gạch 1988, Wilder-nest, Gà nướng cơm lam + view tối.',
+      id: 'pine-hills', cat: 'cafe', rhythm: '07:00 – 22:00', badge: 'Đồi thông',
+      name: 'Mẫu 9 · Đồi Thông & Cà Phê Rừng Quanh Phố',
+      desc: 'Đi gọn bán kính 6 km quanh trung tâm: In The Forest, Đợi Một Người, Tuyền Lâm, Trại Mát & view tối.',
       days: {
         d1: {
-          label: 'Ngày 1 · Tà Nung – Lẩu Mực – Ô Cửa Mùa Đông', startT: 390, stops: [
+          label: 'Ngày 1 · In The Forest – Lẩu Mực – Ô Cửa Mùa Đông', startT: 420, stops: [
             { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
-            { id: 'cf-wildernest', alt: 'cf-gach', w: 'day' },
-            { id: 'cf-melinh', alt: 'cf-doimotnguoi', w: 'day' },
-            { id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'cf-intheforest', alt: 'cf-doimotnguoi', w: 'day' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
             { id: 'nh-laumuc', alt: 'nh-laubobatoa', w: 'dinner' },
             { id: 'cf-ocuamuadong', alt: 'cf-thongoi', w: 'night' }
           ]
@@ -1741,13 +1828,13 @@
       }
     },
     {
-      id: 'north-mist', cat: 'early', rhythm: '04:00 – 21:30', badge: 'Trục Bắc',
-      name: 'Mẫu 10 · Suối Vàng & Thung Lũng Tình Yêu',
-      desc: 'Phía Bắc yên tĩnh: Đan Kia, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',
+      id: 'north-mist', cat: 'early', rhythm: '04:30 – 21:30', badge: 'Trục Bắc',
+      name: 'Mẫu 10 · Trục Bắc Gần: Đa Phú – Thiên Phúc Đức',
+      desc: 'Phía Bắc gần trung tâm (5–6 km): Đồi Đa Phú, Thung lũng Tình Yêu, Thiên Phúc Đức, tối về Bùi Thị Xuân.',
       days: {
         d1: {
-          label: 'Ngày 1 · Hồ Đan Kia – Thung lũng Tình Yêu', startT: 240, stops: [
-            { id: 'may-dankia', alt: 'may-daphu', w: 'dawn' },
+          label: 'Ngày 1 · Đồi Đa Phú – Thung lũng Tình Yêu', startT: 270, stops: [
+            { id: 'may-daphu', alt: 'may-thienphucduc', w: 'dawn' },
             { id: 'an-bunbocong', alt: 'an-phohieu', w: 'breakfast' },
             { id: 'ci-thunglungty', alt: 'ci-vuonhoa', w: 'day' },
             { id: 'nh-laubohanh', alt: 'nh-oc33', w: 'dinner' },
@@ -1855,7 +1942,7 @@
         },
         d2: {
           label: 'Ngày 2 · Thiên Phúc Đức – Chợ đêm – Cô Bông', startT: 300, stops: [
-            { id: 'may-thienphucduc', alt: 'may-dankia', w: 'early' },
+            { id: 'may-thienphucduc', alt: 'may-daphu', w: 'early' },
             { id: 'an-banhminga', alt: 'an-xiumai', w: 'breakfast' },
             { id: 'ci-cogiang', alt: 'ci-nhathoconga', w: 'day' },
             { id: 'nh-chodem', alt: 'an-chehe', w: 'dinner' },
@@ -1977,13 +2064,13 @@
       }
     },
     {
-      id: 'fast-packed', cat: 'early', rhythm: '03:00 – 22:00', badge: 'Năng suất',
+      id: 'fast-packed', cat: 'early', rhythm: '04:00 – 22:00', badge: 'Năng suất',
       name: 'Mẫu 17 · Đi Đầy Đủ Điểm Hot (Team khoẻ)',
-      desc: 'Lịch dày 6 điểm/ngày nhưng buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',
+      desc: 'Lịch dày 6 điểm/ngày gần trung tâm (≤ 7 km), buổi tối vẫn giữ gọn 2 điểm: Ăn tối + Cà phê view tối.',
       days: {
         d1: {
-          label: 'Ngày 1 · Cầu Đất – Linh Phước – Lời Của Gió', startT: 180, stops: [
-            { id: 'may-caudat', alt: 'may-diengio', w: 'dawn' },
+          label: 'Ngày 1 · Hòn Bồ – Linh Phước – Lời Của Gió', startT: 240, stops: [
+            { id: 'may-honbo', alt: 'may-binhminhoi', w: 'dawn' },
             { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
             { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
             { id: 'ci-gadalat', alt: 'ci-cogiang', w: 'day' },
@@ -2002,11 +2089,11 @@
           ]
         },
         d3: {
-          label: 'Ngày 3 · Tà Nung – Mê Linh – Chợ đêm – Thông Ơi', startT: 420, stops: [
+          label: 'Ngày 3 · Dinh III – In The Forest – Chợ đêm – Thông Ơi', startT: 450, stops: [
             { id: 'an-xiumaihd', alt: 'an-banhminga', w: 'breakfast' },
-            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
-            { id: 'an-ganuong', alt: 'cf-gach', w: 'lunch' },
-            { id: 'an-banhtrang', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'ci-dinh3', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'cf-intheforest', alt: 'cf-laviet', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
             { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
             { id: 'cf-thongoi', alt: 'cf-horizonview', w: 'night' }
           ]
@@ -2097,10 +2184,11 @@
           ]
         },
         d2: {
-          label: 'Ngày 2 · Mê Linh – Nướng ngói – Lululola', startT: 450, stops: [
+          label: 'Ngày 2 · Tuyền Lâm – Nướng ngói – Lululola', startT: 450, stops: [
             { id: 'an-xiumaihd', alt: 'an-banhcanh', w: 'breakfast' },
-            { id: 'cf-melinh', alt: 'cf-wildernest', w: 'day' },
-            { id: 'an-ganuong', alt: 'an-nembahung', w: 'lunch' },
+            { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
+            { id: 'cf-doimotnguoi', alt: 'cf-intheforest', w: 'day' },
+            { id: 'an-nembahung', alt: 'an-banhtrang', w: 'lunch' },
             { id: 'nh-cuduc', alt: 'nh-quanxua', w: 'dinner' },
             { id: 'cf-lululola', alt: 'cf-gocctung', w: 'night' }
           ]
@@ -2356,7 +2444,8 @@
       const sameCat = p.cat === stop.cat;
       const isSim = sim.includes(p.cat);
       const tier = (fit === 'bad' ? 30 : fit === 'ok' ? 2 : 0) + (isOpenAtTarget ? 0 : 10) + (sameCat ? 0 : isSim ? 1 : 2);
-      const score = tier * 100 + bridgeDetour * 2.6 + kmPrev * 1.8 + detourKm * 1.2 - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
+      const farPen = R.hav(H, p) > 8 ? 260 : 0;
+      const score = tier * 100 + farPen + bridgeDetour * 2.6 + kmPrev * 1.8 + detourKm * 1.2 - (p.trust || 1) * 0.4 - votesFor(p.id).net * 0.25;
       return { p, km: kmPrev, kmPrev, anchorName, detourKm, bridgeDetour, fit, opposite, score, sameCat, isOpenAtTarget };
     }).sort((a, b) => a.score - b.score);
   }
@@ -2467,7 +2556,8 @@
         || (sk === 'eve' && (p.nightView || p.cat === 'nhau' || p.w === 'dinner' || p.w === 'night'));
       const eveBoost = (sk === 'eve' && p.nightView) ? -18 : (sk === 'eve' && p.cat === 'nhau') ? -14 : 0;
       const fitRank = fit === 'good' ? 0 : fit === 'ok' ? 1 : 2;
-      const score = fitRank * 200 + (fits ? 0 : 65) + (catMatch ? 0 : 18) + eveBoost + kmPrev * 3.4 + detourKm * 1.6 - votesFor(p.id).net * 1.2 - (p.trust || 1);
+      const farPen = R.hav(homePoint(), p) > 8 ? 260 : 0;
+      const score = fitRank * 200 + farPen + (fits ? 0 : 65) + (catMatch ? 0 : 18) + eveBoost + kmPrev * 3.4 + detourKm * 1.6 - votesFor(p.id).net * 1.2 - (p.trust || 1);
       return { p, fits, fit, detourKm, kmPrev, anchorName, opposite, score };
     }).sort((a, b) => a.score - b.score);
 
@@ -2541,18 +2631,36 @@
       return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
     };
 
-    const dayBriefHtml = (routeDistKm) => {
+    const dayBriefHtml = (routeDistKm, bySessCounts, routeDurMin) => {
       const valid = pl.stops.filter(s => P[s.id]);
       if (!valid.length) return '';
       const estCost = Math.round(valid.reduce((acc, s) => acc + avgP(P[s.id]), 0));
       const altReady = valid.filter(s => s.alt && P[s.alt]).length;
       const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
-      return `<div class="day-brief" id="day-brief" aria-label="Tóm tắt nhanh trong ngày">
-      <span class="db-pill" data-db-cost="1" title="Ước tính ăn uống &amp; vé tham quan riêng Ngày ${di + 1} (chưa tính phòng/xe)">Dự kiến ~<b>${estCost ? k(estCost) : '0k'}</b>/ng</span>
-      ${typeof routeDistKm === 'number' && routeDistKm > 0 ? `<span class="db-pill" data-db-dist="1" title="Tổng quãng đường di chuyển dự kiến trong ngày">Quãng đường ~<b>${routeDistKm.toFixed(1)} km</b></span>` : ''}
-      <span class="db-pill${altReady === valid.length ? ' full' : ''}" data-db-alt="1" title="Số điểm đã gắn phương án dự phòng Plan phụ (X)">Phụ (X):&nbsp;<b>${altReady}/${valid.length}</b></span>
-      ${outCnt ? `<span class="db-pill warn" data-db-out="1">${outCnt} ngoài trời</span>` : ''}
-    </div>`;
+      const dtTxt = dayDate(di) ? dlabel(dayDate(di)) : '';
+      const mc = bySessCounts?.morn ?? 0, ac = bySessCounts?.aft ?? 0, ec = bySessCounts?.eve ?? 0;
+      const totSeg = Math.max(1, mc + ac + ec);
+      return `<div class="day-hero-card" id="day-brief" aria-label="Tổng quan lộ trình Ngày ${di + 1}">
+        <div class="dh-top">
+          <div class="dh-title-wrap">
+            <span class="dh-day">Ngày ${di + 1}</span>
+            ${dtTxt ? `<span class="dh-date">${esc(dtTxt)}</span>` : ''}
+            <span class="dh-start">Xuất phát ${toHHMM(pl.startT ?? 480)}</span>
+          </div>
+          <span class="dh-cnt">${valid.length} điểm</span>
+        </div>
+        <div class="dh-pills">
+          <span class="db-pill" data-db-cost="1" title="Ước tính ăn uống &amp; vé tham quan riêng Ngày ${di + 1}">Ăn chơi ~<b>${estCost ? k(estCost) : '0k'}</b>/ng</span>
+          ${typeof routeDistKm === 'number' && routeDistKm > 0 ? `<span class="db-pill" data-db-dist="1" title="Tổng quãng đường di chuyển trong ngày">~<b>${routeDistKm.toFixed(1)} km</b>${routeDurMin ? ` · ${R.fmtDur(routeDurMin)}` : ''}</span>` : ''}
+          <span class="db-pill${altReady === valid.length ? ' full' : ''}" data-db-alt="1" title="Số điểm đã gắn Plan phụ (X)">Phụ (X):&nbsp;<b>${altReady}/${valid.length}</b></span>
+          ${outCnt ? `<span class="db-pill warn" data-db-out="1">${outCnt} ngoài trời</span>` : ''}
+        </div>
+        <div class="dh-bar" aria-hidden="true" title="Phân bổ Sáng ${mc} · Chiều ${ac} · Tối ${ec}">
+          <i class="morn" style="width:${(mc / totSeg) * 100}%"></i>
+          <i class="aft" style="width:${(ac / totSeg) * 100}%"></i>
+          <i class="eve" style="width:${(ec / totSeg) * 100}%"></i>
+        </div>
+      </div>`;
     };
 
     const arrivalCardHtml = () => {
@@ -2584,7 +2692,7 @@
       const { bySess, flat: rawStops } = orderedRawStops(curDay);
 
       let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
-      h += dayBriefHtml();
+      h += dayBriefHtml(undefined, { morn: bySess.morn.length, aft: bySess.aft.length, eve: bySess.eve.length });
       h += arrivalCardHtml();
       h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
       <div class="sub">${H.masked ? (di === 0 ? 'Nhóm 1 tới ~3h sáng 12/1 hội quân cùng xe từ Home phụ sang cất đồ → đi săn mây' : 'Home chính (đã ẩn vị trí chính xác · khu trung tâm)') : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
@@ -2655,8 +2763,9 @@
     const bySess = { morn: [], aft: [], eve: [] };
     best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({ s, idx }));
 
+    const totalTravelMin = best.sched.reduce((a, s) => a + (Number(s.travel) || 0), 0) + (Number(best.back) || 0);
     let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
-    h += dayBriefHtml(best.totalDistKm);
+    h += dayBriefHtml(best.totalDistKm, { morn: bySess.morn.length, aft: bySess.aft.length, eve: bySess.eve.length }, totalTravelMin);
     const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
     if (best.sched.length) {
       const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
@@ -2715,7 +2824,7 @@
         const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
         const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
         const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km <span class="leg-live">Đang đi</span> <a class="btn sm" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="btn sm leg-dir" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
         h += `<div class="node"><div class="tm">
           <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
@@ -2744,7 +2853,7 @@
     const lastL = legs[legs.length - 1];
     const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
     if (best.sched.length) {
-      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km <span class="leg-live">Đang về</span> <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường</span></a></div></div>`;
+      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km</span><span class="leg-live">Đang về</span><a class="btn sm maps-btn leg-dir" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường ↗</span></a></div></div>`;
     }
     h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
     h += corridorBoxHtml(curDay);
@@ -2846,6 +2955,7 @@
             ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
             ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
             ${dayNum ? `<button type="button" class="tag inplan tag-jump" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}" title="Xem trên Lộ trình Ngày ${dayNum}">Ngày ${dayNum} ↗</button>` : ''}
+            ${R.hav(homePoint(), p) > 8 ? `<span class="tag ap" title="Điểm ngoài trung tâm Đà Lạt">Xa trung tâm (~${Math.round(R.hav(homePoint(), p) * 1.45)} km)</span>` : ''}
             ${p.approx ? '<span class="tag ap">Gần đúng</span>' : ''}
             ${p.custom ? `<span class="tag">${esc(mname(p.by))} thêm</span>` : ''}
           </div>
@@ -3060,15 +3170,13 @@
     await persistRowOrder(rows);
     toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang vị trí ${ins + 1}`, 'ok');
   }
-  async function moveSheetRow(rowId, delta) {
+  async function reorderSheetRowByIndex(fromIdx, toIdx) {
     const rows = sheetRowsSorted();
-    const idx = rows.findIndex(([id]) => id === rowId);
-    const target = idx + delta;
-    if (idx < 0 || target < 0 || target >= rows.length) return;
-    const [moved] = rows.splice(idx, 1);
-    rows.splice(target, 0, moved);
+    if (fromIdx < 0 || toIdx < 0 || fromIdx >= rows.length || toIdx >= rows.length || fromIdx === toIdx) return;
+    const [moved] = rows.splice(fromIdx, 1);
+    rows.splice(toIdx, 0, moved);
     await persistRowOrder(rows);
-    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang vị trí ${target + 1}`, 'ok');
+    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang vị trí ${toIdx + 1}`, 'ok');
   }
   function computeSheetTotals(ms, rows) {
     const bal = {}, colSums = {}, colActuals = {}, colSurplus = {};
@@ -3431,7 +3539,7 @@
         return `<tr data-xrow="${esc(id)}" class="${allPaid ? 'is-all-paid' : ''}">
           <td class="c-item">
             <div class="xls-row-top">
-              <span class="drag-handle" draggable="true" data-xdrag="${esc(id)}" title="Kéo để đổi thứ tự hàng" aria-label="Kéo hàng ${rIdx + 1}">⋮⋮</span>
+              <span class="drag-handle" title="Nắm kéo nguyên hàng để đổi thứ tự" aria-hidden="true">⋮⋮</span>
               <button type="button" class="row-st-btn${allPaid ? ' full' : ''}" data-xstall="${esc(id)}" title="Bấm để đánh dấu Đủ / Chưa cả dòng (giữ nguyên ai đang Không cần)">${allPaid ? 'Đủ ✓' : `${pc}/${rc}`}</button>
               <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
               <button type="button" class="xls-del" data-xdel="${esc(id)}" title="Xoá mục chi này" aria-label="Xoá mục">×</button>
@@ -3439,10 +3547,6 @@
             <div class="xls-row-meta">
               <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày" aria-label="Ngày">
               <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng / số người cần đóng">${pc}/${rc} Đủ</span>
-              <div class="row-mv-group">
-                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|-1"${rIdx === 0 ? ' disabled' : ''} title="Đẩy lên" aria-label="Đẩy hàng ${rIdx + 1} lên">↑</button>
-                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|1"${rIdx === cols.length - 1 ? ' disabled' : ''} title="Đẩy xuống" aria-label="Đẩy hàng ${rIdx + 1} xuống">↓</button>
-              </div>
             </div>
             <div class="xls-row-note">
               <input type="text" class="xls-cell xls-note-inp" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" title="${esc(r.note || '')}" placeholder="Ghi chú…" aria-label="Ghi chú ${esc(r.item || '')}">
@@ -3611,6 +3715,85 @@
     });
     return lines.join('\n');
   }
+  async function buildTripExportPayload() {
+    const P = pmap(), H = homePoint(), b = budget(), nMem = members().length;
+    const daysOut = [];
+    for (let di = 0; di < DAYS.length; di++) {
+      const dk = DAYS[di];
+      const pl = planOf(dk);
+      const dt = dayDate(di);
+      let res = null;
+      try {
+        if (pl.stops.length && isRouteBuilt(dk)) res = await computeDay(dk);
+      } catch {}
+      const stopsOut = [];
+      if (res && res.best && res.best.sched?.length) {
+        res.best.sched.forEach((sc, idx) => {
+          const st = res.stops[sc.i];
+          const cfgS = pl.stops.find(x => x.id === st.key);
+          const altP = cfgS?.alt ? P[cfgS.alt] : null;
+          const leg = res.legs[idx];
+          stopsOut.push({
+            session: SESSIONS[sessionOf(sc.arr)]?.short || '',
+            arrMin: sc.arr,
+            stay: sc.stay || R.STAY[st.cat] || 60,
+            name: st.name,
+            cat: CATS[st.cat] || st.cat,
+            zone: D.zones[st.zone] || '',
+            avgCost: Math.round(avgP(st)),
+            legKm: leg ? Math.round((leg.dist / 1000) * 10) / 10 : 0,
+            legMin: Math.round(sc.travel || 0),
+            altName: altP ? altP.name : '',
+            open: st.open || '',
+            addr: st.addr || '',
+            note: st.note || '',
+            mapsUrl: gmPlace(st)
+          });
+        });
+      } else {
+        const { flat } = orderedRawStops(dk);
+        flat.forEach(({ s, st }) => {
+          const altP = s.alt ? P[s.alt] : null;
+          const sk = sessionOfWindow(effW(s, dk));
+          stopsOut.push({
+            session: SESSIONS[sk]?.short || '',
+            arrMin: typeof s.at === 'number' ? s.at : null,
+            stay: Number(s.stay) > 0 ? Number(s.stay) : (R.STAY[st.cat] || 60),
+            name: st.name,
+            cat: CATS[st.cat] || st.cat,
+            zone: D.zones[st.zone] || '',
+            avgCost: Math.round(avgP(st)),
+            legKm: 0,
+            legMin: 0,
+            altName: altP ? altP.name : '',
+            open: st.open || '',
+            addr: st.addr || '',
+            note: st.note || '',
+            mapsUrl: gmPlace(st)
+          });
+        });
+      }
+      daysOut.push({
+        key: dk,
+        num: di + 1,
+        date: dt,
+        dateLabel: dt ? dlabel(dt) : '',
+        startMin: pl.startT ?? 480,
+        startTime: toHHMM(res?.best?.startT ?? pl.startT ?? 480),
+        totalDistKm: res?.best?.totalDistKm ?? null,
+        stops: stopsOut
+      });
+    }
+    return {
+      title: 'Đà Lạt 2027 (3N2Đ)',
+      homeName: H.name,
+      homeSubName: D.homeSub?.name || "L'amie Hotel & Studio, 38/5 Trần Phú, Đà Lạt",
+      memberCount: nMem,
+      logistics: D.tripLogistics || {},
+      budget: { total: Math.round(b.total), items: b.items, bufferRate: D.fixed.buffer },
+      days: daysOut
+    };
+  }
   function copyTripSummary() {
     const text = buildTripSummaryText();
     if (navigator.clipboard?.writeText) {
@@ -3664,7 +3847,7 @@
     renderBudget();
     if (!typingSheet) renderExcel();
     setCostSub(curCostSub);
-    renderPrivateSheet();
+    renderNativeSheetTable();
     if (activeModalPid && $('place-modal') && !$('place-modal').hidden) {
       if (pmap()[activeModalPid]) openPlaceModal(activeModalPid);
       else closePlaceModal();
@@ -3701,14 +3884,13 @@
         ok: true,
         passcode: j.passcode || code,
         supabaseUrl: j.supabaseUrl || '',
-        supabaseAnonKey: j.supabaseAnonKey || '',
-        privateSheetUrl: String(j.privateSheetUrl || '').trim()
+        supabaseAnonKey: j.supabaseAnonKey || ''
       };
     } catch (e) {
       const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
       if (code === localCode) {
         recordApi('auth', 'local', 0, true, true);
-        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', privateSheetUrl: '', localFallback: true };
+        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true };
       }
       recordApi('auth', 'sai mã', performance.now() - t0, false);
       return { ok: false, error: 'Sai mã nhóm (chế độ local).' };
@@ -3728,7 +3910,6 @@
   }
 
   async function startStore(authRes) {
-    envSheetUrl = String(authRes.privateSheetUrl || '').trim();
     const c = window.CONFIG || {};
     await Store.init({
       SUPABASE_URL: authRes.supabaseUrl || c.SUPABASE_URL || '',
@@ -3754,7 +3935,10 @@
     for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
     if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
-    if (r === 'timeline') renderPrivateSheet();
+    if (r === 'timeline') {
+      if (psData && psData.length) renderNativeSheetTable();
+      else loadPrivateSheet(false);
+    }
     if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
   }
   addEventListener('hashchange', route);
@@ -3922,6 +4106,7 @@
   function closeFloatingPanels() {
     let closed = 0;
     if (closeConfirmModal(false)) return { closed: 1, closedApi: false };
+    if (closeSheetAuthModal()) return { closed: 1, closedApi: false };
     if (closePlaceModal()) closed++;
     if (sheetFullscreen) { setSheetFullscreen(false); return { closed: 1, closedApi: false }; }
     const pop = $('api-popover');
@@ -3936,6 +4121,12 @@
     if (expMenu && !expMenu.hidden) {
       expMenu.hidden = true;
       $('xls-export-toggle')?.setAttribute('aria-expanded', 'false');
+      closed++;
+    }
+    const tripMenu = $('trip-export-menu');
+    if (tripMenu && !tripMenu.hidden) {
+      tripMenu.hidden = true;
+      $('trip-export-toggle')?.setAttribute('aria-expanded', 'false');
       closed++;
     }
     document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
@@ -4171,6 +4362,11 @@
       if (em && !em.hidden) {
         em.hidden = true;
         $('xls-export-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+      const tm = $('trip-export-menu');
+      if (tm && !tm.hidden) {
+        tm.hidden = true;
+        $('trip-export-toggle')?.setAttribute('aria-expanded', 'false');
       }
     }
     if (!t) {
@@ -4512,12 +4708,6 @@
       }
       return;
     }
-    if (t.dataset.xmove) {
-      if (!needMe()) return;
-      const [id, delta] = t.dataset.xmove.split('|');
-      await moveSheetRow(id, Number(delta));
-      return;
-    }
     if (t.dataset.xst) {
       if (!needMe()) return;
       const [id, mid] = t.dataset.xst.split('|');
@@ -4565,27 +4755,27 @@
       return;
     }
     if (t.id === 'xls-copy') { copySettlementSummary(); return; }
-    if (t.id === 'xls-preset') {
-      if (!needMe()) return;
-      if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-      const rows = sheetRowsSorted();
-      const existing = new Set(rows.map(([, r]) => norm(r.item || '')));
-      let nextOrd = rows.reduce((mx, [, r]) => Math.max(mx, typeof r.ord === 'number' ? r.ord : 0), -100) + 100;
-      const baseAt = Date.now();
-      const presets = [
-        { date: '11/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, status: { xaobo: 'skip', trunk: 'skip' }, note: 'Nhóm 1 đi 20h tối 11/1 · Xào Bò (Thạch) & Trunk lên trước (Không cần)' },
-        { date: '12/1', item: 'Home chính (2 đêm)', vals: {}, status: {}, note: 'Home chính khu trung tâm (ẩn vị trí)' },
-        { date: '12/1', item: 'Thuê xe máy (3 ngày)', vals: {}, status: {}, note: 'Nhóm 2 thuê sẵn 11/1 từ Home phụ' },
-        { date: '12/1', item: 'Xăng xe', vals: {}, status: {}, note: 'Chia theo xe' }
-      ].filter(p => !existing.has(norm(p.item)));
-      if (!presets.length) {
-        toast('4 mục cố định đã có sẵn trong bảng', '');
-        return;
+    if (t.id === 'trip-export-toggle') {
+      const tm = $('trip-export-menu');
+      if (tm) {
+        tm.hidden = !tm.hidden;
+        t.setAttribute('aria-expanded', String(!tm.hidden));
       }
-      for (let i = 0; i < presets.length; i++) {
-        await put('sheet', 'r' + (baseAt + i).toString(36), { ...presets[i], paid: {}, actual: 0, ord: nextOrd + i * 100, at: baseAt + i });
-      }
-      toast(`Đã thêm ${presets.length} mục cố định vào bảng`, 'ok');
+      return;
+    }
+    if (t.dataset.tripexport) {
+      const fmt = t.dataset.tripexport;
+      const tm = $('trip-export-menu');
+      if (tm) tm.hidden = true;
+      $('trip-export-toggle')?.setAttribute('aria-expanded', 'false');
+      if (fmt === 'zalo') { copyTripSummary(); return; }
+      const payload = await buildTripExportPayload();
+      if (!window.TripExport) { toast('Chưa tải module xuất lịch', 'err'); return; }
+      if (fmt === 'xlsx') { window.TripExport.downloadTripXlsx(payload); toast('Đã xuất dalat2027-lichtrinh.xlsx (2 sheet)', 'ok'); }
+      else if (fmt === 'html') { window.TripExport.downloadTripHtml(payload); toast('Đã xuất dalat2027-lichtrinh.html (in / PDF)', 'ok'); }
+      else if (fmt === 'ics') { window.TripExport.downloadTripIcs(payload); toast('Đã xuất dalat2027-lichtrinh.ics (Lịch)', 'ok'); }
+      else if (fmt === 'json') { window.TripExport.downloadTripJson(payload); toast('Đã xuất dalat2027-lichtrinh.json', 'ok'); }
+      else if (fmt === 'csv') { window.TripExport.downloadTripCsv(payload); toast('Đã xuất dalat2027-lichtrinh.csv', 'ok'); }
       return;
     }
     if (t.id === 'xls-export-toggle') {
@@ -4838,7 +5028,6 @@
       toast('Đang lọc các địa điểm trong nhà tránh mưa', 'ok');
       return;
     }
-    if (t.id === 'b-copy-trip') { copyTripSummary(); return; }
     if (t.id === 'b-build-route' || t.id === 'b-build-route-mob') { await buildRouteNow(); return; }
     if (t.id === 'b-toggle-map') {
       const isCollapsed = $('mapcol')?.classList.contains('collapsed');
@@ -4892,9 +5081,11 @@
     if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
     if (t.id === 'who-logout') {
       authed = false; passcode = ''; me = ''; gatePick = '';
-      envSheetUrl = ''; lastSheetEmbedSrc = ''; sheetEditOpen = false;
+      psData = null; psActiveSheet = 0; psErrorMsg = ''; psUpdatedAt = 0; psZoomAutoFitted = false;
+      closeSheetAuthModal();
       setSheetFullscreen(false);
-      const ifr = $('ps-iframe'); if (ifr) ifr.src = 'about:blank';
+      if ($('ps-table-host')) $('ps-table-host').innerHTML = '';
+      if ($('ps-tabs')) $('ps-tabs').innerHTML = '';
       lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
       $('gate-code').value = '';
       showGateErr('');
@@ -4902,72 +5093,34 @@
       toast('Đã thoát', '');
       return;
     }
-    if (t.dataset.psmode) {
-      sheetViewMode = t.dataset.psmode === 'edit' ? 'edit' : 'preview';
-      lsSet('dl27-sheet-mode', sheetViewMode);
-      renderPrivateSheet();
+    if (t.dataset.pstab !== undefined) {
+      psActiveSheet = Math.max(0, Number(t.dataset.pstab) || 0);
+      psZoomAutoFitted = false;
+      renderNativeSheetTable();
       return;
     }
-    if (t.id === 'ps-reload') {
-      renderPrivateSheet(true);
-      toast('Đang tải lại Google Sheets…', '');
+    if (t.id === 'ps-zout') { applySheetZoom(psZoom / 1.15); return; }
+    if (t.id === 'ps-zin') { applySheetZoom(psZoom * 1.15); return; }
+    if (t.id === 'ps-zreset') { applySheetZoom(1); return; }
+    if (t.id === 'ps-zfit' || t.id === 'ps-fs-fit') { fitSheetZoom(); return; }
+    if (t.id === 'ps-reload' || t.id === 'ps-retry') {
+      await loadPrivateSheet(true);
+      toast(psErrorMsg ? 'Không tải được Timeline' : 'Đã cập nhật Timeline mới nhất', psErrorMsg ? 'err' : 'ok');
       return;
     }
-    if (t.id === 'ps-fs') {
-      setSheetFullscreen(!sheetFullscreen);
+    if (t.id === 'ps-fs') { setSheetFullscreen(!sheetFullscreen); return; }
+    if (t.id === 'ps-fs-exit') { setSheetFullscreen(false); return; }
+    if (t.dataset.psgate) {
+      if (!authed) { renderGate(); return; }
+      openSheetAuthModal(t.dataset.psgate);
       return;
     }
-    if (t.id === 'ps-fs-exit') {
-      setSheetFullscreen(false);
-      return;
-    }
-    if (t.id === 'ps-edit-btn') {
-      sheetEditOpen = !sheetEditOpen;
-      if ($('ps-err')) $('ps-err').hidden = true;
-      if (sheetEditOpen) {
-        const st = resolvedSheetState();
-        if ($('ps-url')) $('ps-url').value = st.raw || '';
-        if ($('ps-title')) $('ps-title').value = st.title || '';
+    if (t.dataset.saclose) { closeSheetAuthModal(); return; }
+    if (t.id === 'sa-fallback') {
+      if (psFallbackGoUrl) {
+        window.open(psFallbackGoUrl, '_blank', 'noopener,noreferrer');
       }
-      renderPrivateSheet();
-      if (sheetEditOpen) $('ps-url')?.focus();
-      return;
-    }
-    if (t.id === 'ps-cancel') {
-      sheetEditOpen = false;
-      if ($('ps-err')) $('ps-err').hidden = true;
-      renderPrivateSheet();
-      return;
-    }
-    if (t.id === 'ps-use-env') {
-      if (!needMe()) return;
-      const ok = await del('cfg', 'sheetUrl');
-      if (ok) {
-        sheetEditOpen = false;
-        renderPrivateSheet();
-        toast('Đã khôi phục link từ .env', 'ok');
-      }
-      return;
-    }
-    if (t.id === 'ps-remove') {
-      if (!needMe()) return;
-      const st = resolvedSheetState();
-      const yes = await askConfirm({
-        title: 'Gỡ link Google Sheet khỏi trang?',
-        message: 'Link sẽ bị ẩn khỏi giao diện của cả nhóm (file gốc trên Google Drive không bị xoá).',
-        target: st.title || 'Google Sheet nhóm',
-        meta: st.hasEnv ? 'Có thể khôi phục lại link từ .env bất cứ lúc nào.' : 'Có thể dán lại link mới bất cứ lúc nào.',
-        confirmLabel: 'Gỡ link',
-        cancelLabel: 'Giữ lại',
-        tone: 'danger'
-      });
-      if (!yes) return;
-      const ok = await put('cfg', 'sheetUrl', { url: '', title: '', by: me, at: Date.now() });
-      if (ok) {
-        sheetEditOpen = false;
-        setSheetFullscreen(false);
-        toast('Đã gỡ link Google Sheet', 'ok');
-      }
+      closeSheetAuthModal();
       return;
     }
     if (t.dataset.qadd) {
@@ -5206,37 +5359,72 @@
     }
   });
 
-  $('ps-form')?.addEventListener('submit', async e => {
+  $('sa-form')?.addEventListener('submit', async e => {
     e.preventDefault();
-    if (!needMe()) return;
-    const raw = $('ps-url')?.value || '';
-    const parsed = parseGoogleSheetUrl(raw);
-    const errEl = $('ps-err');
-    if (!parsed.ok) {
-      if (errEl) { errEl.textContent = parsed.error; errEl.hidden = false; }
-      return;
-    }
+    const errEl = $('sa-err'), btn = $('sa-submit'), fb = $('sa-fallback');
+    const code = ($('sa-code')?.value || '').trim();
+    if (!code) return;
+    if (btn) btn.disabled = true;
     if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
-    const title = ($('ps-title')?.value || '').trim().slice(0, 80) || 'Timeline Đà Lạt 2027';
-    const ok = await put('cfg', 'sheetUrl', {
-      url: parsed.canonicalUrl,
-      title,
-      by: me,
-      at: Date.now()
-    });
-    if (ok) {
-      sheetEditOpen = false;
-      renderPrivateSheet();
-      toast('Đã lưu link Google Sheet cho cả nhóm (ẩn khỏi GitHub)', 'ok');
+    if (fb) fb.hidden = true;
+    try {
+      const r = await fetch('/api/sheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'ticket', passcode: code, mode: psGateMode })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok || !j.ok || !j.ticket) {
+        if (errEl) { errEl.textContent = j.error || 'Sai mật khẩu nhóm hoặc chưa cấu hình Sheet.'; errEl.hidden = false; }
+        return;
+      }
+      const goUrl = `/api/sheet?action=go&mode=${encodeURIComponent(psGateMode)}&ticket=${encodeURIComponent(j.ticket)}`;
+      const win = window.open(goUrl, '_blank', 'noopener,noreferrer');
+      if (!win) {
+        psFallbackGoUrl = goUrl;
+        if (fb) fb.hidden = false;
+        toast('Trình duyệt chặn tab mới — bấm nút để mở', '');
+      } else {
+        closeSheetAuthModal();
+        toast(psGateMode === 'edit' ? 'Đã mở Google Sheets (cần quyền Write trên Drive)' : 'Đã mở Google Sheets', 'ok');
+      }
+    } catch {
+      if (errEl) { errEl.textContent = 'Không kết nối được server /api/sheet.'; errEl.hidden = false; }
+    } finally {
+      if (btn) btn.disabled = false;
     }
   });
 
   // ---------- khởi động ----------
   (async function boot() {
-    $('ps-iframe')?.addEventListener('load', () => {
-      clearTimeout(psLoadTimer);
-      if ($('ps-loading')) $('ps-loading').hidden = true;
-    });
+    // Lăn chuột để phóng to / thu nhỏ + kéo để di chuyển bảng Timeline
+    const psVp = $('ps-viewport');
+    if (psVp) {
+      psVp.addEventListener('wheel', e => {
+        if (!psData || !psData.length) return;
+        e.preventDefault();
+        const factor = e.deltaY < 0 ? 1.1 : 1 / 1.1;
+        applySheetZoom(psZoom * factor, e.clientX, e.clientY);
+      }, { passive: false });
+      let panState = null;
+      psVp.addEventListener('pointerdown', e => {
+        if (e.button !== 0 || e.target.closest('button,a,input')) return;
+        panState = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: psVp.scrollLeft, st: psVp.scrollTop, moved: false };
+      });
+      psVp.addEventListener('pointermove', e => {
+        if (!panState || e.pointerId !== panState.id) return;
+        const dx = e.clientX - panState.x, dy = e.clientY - panState.y;
+        if (!panState.moved && Math.hypot(dx, dy) < 4) return;
+        panState.moved = true;
+        psVp.classList.add('panning');
+        psVp.scrollLeft = panState.sl - dx;
+        psVp.scrollTop = panState.st - dy;
+      });
+      const endPan = () => { panState = null; psVp.classList.remove('panning'); };
+      psVp.addEventListener('pointerup', endPan);
+      psVp.addEventListener('pointercancel', endPan);
+      psVp.addEventListener('pointerleave', endPan);
+    }
     $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
     renderApiPop();
     if (window.innerWidth <= 960) setMapOpen(false);
@@ -5267,55 +5455,104 @@
     window.addEventListener('scroll', syncScrollTop, { passive: true });
     syncScrollTop();
   }
-  // Kéo-thả đổi thứ tự hàng trong bảng chi phí (chỉ kích hoạt từ tay nắm ⋮⋮)
-  let dragRowId = null;
+  // Nắm kéo nguyên 1 hàng trong khuôn tbody của bảng chi phí (Pointer Events: mượt trên cả PC & Mobile)
   const xlsTbl = $('xls-table');
   if (xlsTbl) {
-    xlsTbl.addEventListener('dragstart', e => {
-      const handle = e.target.closest?.('.drag-handle[data-xdrag]');
-      if (!handle) { e.preventDefault(); return; }
-      dragRowId = handle.dataset.xdrag;
-      const tr = handle.closest('tr[data-xrow]');
-      if (tr) {
-        tr.classList.add('dragging');
-        if (e.dataTransfer) {
-          e.dataTransfer.effectAllowed = 'move';
-          e.dataTransfer.setData('text/plain', dragRowId);
-          try { e.dataTransfer.setDragImage(tr, 24, 24); } catch {}
-        }
+    let rowDrag = null;
+    const resetRowDragDom = () => {
+      const tbody = xlsTbl.querySelector('tbody');
+      if (tbody) tbody.classList.remove('is-reordering');
+      xlsTbl.querySelectorAll('tbody tr[data-xrow]').forEach(tr => {
+        tr.classList.remove('row-dragging', 'row-shift');
+        tr.style.transform = '';
+      });
+    };
+    xlsTbl.addEventListener('pointerdown', e => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      const tr = e.target.closest?.('tbody tr[data-xrow]');
+      if (!tr) return;
+      const isHandle = Boolean(e.target.closest?.('.drag-handle'));
+      if (!isHandle && e.target.closest?.('input, button, select, textarea, a, label')) return;
+      const tbody = tr.parentElement;
+      const rows = [...tbody.querySelectorAll('tr[data-xrow]')];
+      if (rows.length < 2) return;
+      const fromIdx = rows.indexOf(tr);
+      const tbodyRect = tbody.getBoundingClientRect();
+      const trRect = tr.getBoundingClientRect();
+      rowDrag = {
+        pointerId: e.pointerId,
+        pointerType: e.pointerType,
+        startX: e.clientX,
+        startY: e.clientY,
+        active: false,
+        tbody,
+        rows,
+        tr,
+        fromIdx,
+        toIdx: fromIdx,
+        dragH: trRect.height,
+        minDy: tbodyRect.top - trRect.top,
+        maxDy: tbodyRect.bottom - trRect.bottom,
+        mids: rows.map(el => { const rc = el.getBoundingClientRect(); return rc.top + rc.height / 2; })
+      };
+      if (isHandle && tr.setPointerCapture) {
+        try { tr.setPointerCapture(e.pointerId); } catch {}
       }
     });
-    xlsTbl.addEventListener('dragover', e => {
-      if (!dragRowId) return;
-      const tr = e.target.closest?.('tbody tr[data-xrow]');
-      if (!tr || tr.dataset.xrow === dragRowId) return;
+    window.addEventListener('pointermove', e => {
+      if (!rowDrag || e.pointerId !== rowDrag.pointerId) return;
+      const dx = e.clientX - rowDrag.startX;
+      const dyRaw = e.clientY - rowDrag.startY;
+      if (!rowDrag.active) {
+        if (Math.hypot(dx, dyRaw) < 6) return;
+        if (rowDrag.pointerType !== 'mouse' && Math.abs(dyRaw) < Math.abs(dx)) {
+          rowDrag = null;
+          return;
+        }
+        rowDrag.active = true;
+        rowDrag.tbody.classList.add('is-reordering');
+        rowDrag.tr.classList.add('row-dragging');
+        rowDrag.rows.forEach(el => { if (el !== rowDrag.tr) el.classList.add('row-shift'); });
+      }
       e.preventDefault();
-      xlsTbl.querySelectorAll('.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bot'));
-      const rect = tr.getBoundingClientRect();
-      const after = (e.clientY - rect.top) > rect.height / 2;
-      tr.classList.add(after ? 'drag-over-bot' : 'drag-over-top');
-    });
-    xlsTbl.addEventListener('dragleave', e => {
-      const tr = e.target.closest?.('tbody tr[data-xrow]');
-      if (tr && !tr.contains(e.relatedTarget)) tr.classList.remove('drag-over-top', 'drag-over-bot');
-    });
-    xlsTbl.addEventListener('drop', async e => {
-      if (!dragRowId) return;
-      const tr = e.target.closest?.('tbody tr[data-xrow]');
-      const fromId = dragRowId;
-      dragRowId = null;
-      const after = tr?.classList.contains('drag-over-bot') || false;
-      xlsTbl.querySelectorAll('.dragging,.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
-      if (!tr || tr.dataset.xrow === fromId) return;
-      e.preventDefault();
-      if (!needMe()) return;
-      await reorderSheetRow(fromId, tr.dataset.xrow, after);
-    });
-    xlsTbl.addEventListener('dragend', () => {
-      dragRowId = null;
-      xlsTbl.querySelectorAll('.dragging,.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
-    });
+      // Giới hạn chặt trong khuôn tbody (không bao giờ kéo lên header hay ra khỏi bảng)
+      const dy = Math.max(rowDrag.minDy, Math.min(rowDrag.maxDy, dyRaw));
+      rowDrag.tr.style.transform = `translate3d(0, ${dy}px, 0)`;
+
+      const dragCenter = rowDrag.mids[rowDrag.fromIdx] + dy;
+      let targetIdx = rowDrag.fromIdx;
+      for (let i = 0; i < rowDrag.mids.length; i++) {
+        if (i < rowDrag.fromIdx && dragCenter < rowDrag.mids[i]) { targetIdx = i; break; }
+      }
+      if (targetIdx === rowDrag.fromIdx) {
+        for (let i = rowDrag.mids.length - 1; i > rowDrag.fromIdx; i--) {
+          if (dragCenter > rowDrag.mids[i]) { targetIdx = i; break; }
+        }
+      }
+      if (targetIdx !== rowDrag.toIdx) {
+        rowDrag.toIdx = targetIdx;
+        rowDrag.rows.forEach((el, i) => {
+          if (i === rowDrag.fromIdx) return;
+          let shift = 0;
+          if (rowDrag.fromIdx < targetIdx && i > rowDrag.fromIdx && i <= targetIdx) shift = -rowDrag.dragH;
+          else if (rowDrag.fromIdx > targetIdx && i >= targetIdx && i < rowDrag.fromIdx) shift = rowDrag.dragH;
+          el.style.transform = shift ? `translate3d(0, ${shift}px, 0)` : '';
+        });
+      }
+    }, { passive: false });
+    const finishRowDrag = async e => {
+      if (!rowDrag || (e && e.pointerId !== rowDrag.pointerId)) return;
+      const d = rowDrag;
+      rowDrag = null;
+      resetRowDragDom();
+      if (d.active && d.fromIdx !== d.toIdx) {
+        if (!needMe()) return;
+        await reorderSheetRowByIndex(d.fromIdx, d.toIdx);
+      }
+    };
+    window.addEventListener('pointerup', finishRowDrag);
+    window.addEventListener('pointercancel', finishRowDrag);
   }
 
-  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, sheetExportPayload, buildTripSummaryText, evalMoneyExpr, getCellStatus, reorderSheetRow, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob, parseGoogleSheetUrl, resolvedSheetState };
+  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, sheetExportPayload, buildTripSummaryText, buildTripExportPayload, evalMoneyExpr, getCellStatus, reorderSheetRow, reorderSheetRowByIndex, loadPrivateSheet, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob };
 }

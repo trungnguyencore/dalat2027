@@ -590,4 +590,450 @@
     downloadJson: (payload, filename = 'dalat2027-chiphi.json') =>
       downloadBlob(buildJsonReport(payload), filename, 'application/json;charset=utf-8')
   };
+
+  // ========== XUẤT TOÀN BỘ LỊCH TRÌNH (XLSX, HTML/PDF, ICS, JSON, CSV) ==========
+  const fmtHHMM = min => {
+    const m = Math.max(0, Math.min(1439, Math.round(Number(min) || 0)));
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  };
+  const fmtDurShort = min => {
+    const m = Math.max(0, Math.round(Number(min) || 0));
+    if (m < 60) return `${m}p`;
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? `${h}g${r}p` : `${h}g`;
+  };
+  const icsEsc = s => String(s ?? '').replace(/\\/g, '\\\\').replace(/\r?\n/g, '\\n').replace(/,/g, '\\,').replace(/;/g, '\\;');
+  const icsStamp = (dateStr, min) => {
+    const d = String(dateStr || '').replace(/-/g, '');
+    const m = Math.max(0, Math.min(1439, Math.round(Number(min) || 0)));
+    return `${d}T${String(Math.floor(m / 60)).padStart(2, '0')}${String(m % 60).padStart(2, '0')}00`;
+  };
+
+  function flattenTripRows(payload) {
+    const rows = [];
+    for (const day of (payload.days || [])) {
+      (day.stops || []).forEach((s, idx) => {
+        rows.push({
+          dayKey: day.key,
+          dayNum: day.num,
+          dayTitle: `Ngày ${day.num}${day.dateLabel ? ' (' + day.dateLabel + ')' : ''}`,
+          date: day.date,
+          session: s.session || '',
+          idx: idx + 1,
+          arrMin: typeof s.arrMin === 'number' ? s.arrMin : null,
+          arr: typeof s.arrMin === 'number' ? fmtHHMM(s.arrMin) : '—',
+          stay: Number(s.stay) || 60,
+          name: s.name || '',
+          cat: s.cat || '',
+          zone: s.zone || '',
+          avgCost: Math.round(Number(s.avgCost) || 0),
+          legKm: typeof s.legKm === 'number' ? Math.round(s.legKm * 10) / 10 : 0,
+          legMin: Math.round(Number(s.legMin) || 0),
+          altName: s.altName || '',
+          open: s.open || '',
+          addr: s.addr || '',
+          note: s.note || '',
+          mapsUrl: s.mapsUrl || ''
+        });
+      });
+    }
+    return rows;
+  }
+
+  function buildTripStylesXml() {
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.##"/></numFmts>
+  <fonts count="6">
+    <font><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/></font>
+    <font><b/><sz val="13"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><i/><sz val="10"/><color rgb="FF354A40"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF141A17"/><name val="Calibri"/></font>
+    <font><b/><sz val="11"/><color rgb="FF1E4D3B"/><name val="Calibri"/></font>
+  </fonts>
+  <fills count="5">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E4D3B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFE7F1EC"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF4F8F6"/></patternFill></fill>
+  </fills>
+  <borders count="3">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFD0DBD5"/></left>
+      <right style="thin"><color rgb="FFD0DBD5"/></right>
+      <top style="thin"><color rgb="FFD0DBD5"/></top>
+      <bottom style="thin"><color rgb="FFD0DBD5"/></bottom>
+    </border>
+    <border>
+      <left style="thin"><color rgb="FFB7C9C0"/></left>
+      <right style="thin"><color rgb="FFB7C9C0"/></right>
+      <top style="medium"><color rgb="FF1E4D3B"/></top>
+      <bottom style="medium"><color rgb="FF1E4D3B"/></bottom>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="14">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="3" borderId="2" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="5" fillId="3" borderId="2" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="4" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+  </cellXfs>
+</styleSheet>`;
+  }
+
+  function buildTripXlsxBytes(payload) {
+    const flat = flattenTripRows(payload);
+    const days = payload.days || [];
+    const nMem = Math.max(1, Number(payload.memberCount) || 6);
+    const lg = payload.logistics || {};
+
+    const s1 = [];
+    s1.push(`<row r="1" ht="28" customHeight="1">${cellStr('A1', 'LỊCH TRÌNH ĐÀ LẠT 2027 — TOÀN BỘ 3N2Đ (12–14/01/2027)', 1)}</row>`);
+    const g2Txt = lg.group2 ? `${lg.group2.title}: ${lg.group2.members} — ${lg.group2.note}` : '11/1: Nhóm 2 lên trước nhận Home phụ & thuê xe';
+    const g1Txt = lg.group1 ? `${lg.group1.title}: ${lg.group1.members} — ${lg.group1.note}` : '11/1 tối: Nhóm 1 tới ~3h sáng 12/1 hội quân tại Home chính';
+    s1.push(`<row r="2" ht="20" customHeight="1">${cellStr('A2', g2Txt, 2)}</row>`);
+    s1.push(`<row r="3" ht="20" customHeight="1">${cellStr('A3', g1Txt, 2)}</row>`);
+
+    const hdr = ['Ngày', 'Buổi', 'STT', 'Giờ đến', 'Thời lượng', 'Địa điểm', 'Loại', 'Khu vực', 'Chi phí TB (k)', 'Quãng đường (km)', 'Di chuyển (phút)', 'Plan phụ (X)', 'Giờ mở cửa', 'Địa chỉ / Ghi chú'];
+    s1.push(`<row r="4" ht="26" customHeight="1">${hdr.map((h, i) => cellStr(colLetter(i) + '4', h, 3)).join('')}</row>`);
+
+    const startR = 5;
+    const data = flat.length ? flat : [{ dayTitle: '—', session: '—', idx: 1, arr: '—', stay: 0, name: '(Chưa có lịch)', cat: '', zone: '', avgCost: 0, legKm: 0, legMin: 0, altName: '', open: '', addr: '', note: '' }];
+    let sumCost = 0, sumKm = 0, sumMin = 0;
+    data.forEach((r, i) => {
+      const rn = startR + i;
+      const isAlt = i % 2 === 1;
+      const stTxt = isAlt ? 11 : 6;
+      const stCtr = isAlt ? 12 : 5;
+      const stNum = isAlt ? 13 : 4;
+      sumCost += r.avgCost;
+      sumKm += r.legKm;
+      sumMin += r.legMin;
+      const memo = [r.addr, r.note].filter(Boolean).join(' · ');
+      const cells = [
+        cellStr('A' + rn, r.dayTitle, stCtr),
+        cellStr('B' + rn, r.session, stCtr),
+        cellNum('C' + rn, r.idx, stCtr),
+        cellStr('D' + rn, r.arr, stCtr),
+        cellStr('E' + rn, r.stay ? fmtDurShort(r.stay) : '—', stCtr),
+        cellStr('F' + rn, r.name, stTxt),
+        cellStr('G' + rn, r.cat, stCtr),
+        cellStr('H' + rn, r.zone, stTxt),
+        cellNum('I' + rn, r.avgCost, stNum),
+        cellNum('J' + rn, r.legKm, stNum),
+        cellNum('K' + rn, r.legMin, stNum),
+        cellStr('L' + rn, r.altName, stTxt),
+        cellStr('M' + rn, r.open, stCtr),
+        cellStr('N' + rn, memo, stTxt)
+      ];
+      s1.push(`<row r="${rn}" ht="22" customHeight="1">${cells.join('')}</row>`);
+    });
+
+    const endR = startR + data.length - 1;
+    const totR = endR + 1;
+    s1.push(`<row r="${totR}" ht="25" customHeight="1">${[
+      cellStr('A' + totR, 'TỔNG CỘNG', 7),
+      cellEmpty('B' + totR, 7), cellEmpty('C' + totR, 7), cellEmpty('D' + totR, 7), cellEmpty('E' + totR, 7),
+      cellStr('F' + totR, `${flat.length} điểm tham quan / ăn uống`, 7),
+      cellEmpty('G' + totR, 7), cellEmpty('H' + totR, 7),
+      cellFormula('I' + totR, `SUM(I${startR}:I${endR})`, sumCost, 8),
+      cellFormula('J' + totR, `SUM(J${startR}:J${endR})`, Math.round(sumKm * 10) / 10, 8),
+      cellFormula('K' + totR, `SUM(K${startR}:K${endR})`, sumMin, 8),
+      cellEmpty('L' + totR, 7), cellEmpty('M' + totR, 7), cellEmpty('N' + totR, 7)
+    ].join('')}</row>`);
+
+    const s1Cols = `<cols>${[
+      [1, 18], [2, 10], [3, 6], [4, 10], [5, 11], [6, 30], [7, 13], [8, 22], [9, 14], [10, 14], [11, 14], [12, 24], [13, 18], [14, 38]
+    ].map(([i, w]) => `<col min="${i}" max="${i}" width="${w}" customWidth="1"/>`).join('')}</cols>`;
+    const lastColL = colLetter(hdr.length - 1);
+    const s1Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews><sheetView workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+  ${s1Cols}
+  <sheetData>${s1.join('')}</sheetData>
+  <mergeCells count="3">
+    <mergeCell ref="A1:${lastColL}1"/>
+    <mergeCell ref="A2:${lastColL}2"/>
+    <mergeCell ref="A3:${lastColL}3"/>
+  </mergeCells>
+  <pageSetup orientation="landscape" paperSize="9" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+
+    // Sheet 2: Tổng quan & Dự trù
+    const s2 = [];
+    s2.push(`<row r="1" ht="28" customHeight="1">${cellStr('A1', 'TỔNG QUAN & DỰ TRÙ CHI PHÍ ĐÀ LẠT 2027', 1)}</row>`);
+    s2.push(`<row r="2" ht="24" customHeight="1">${['Ngày', 'Số điểm', 'Quãng đường (km)', 'Ăn chơi dự kiến/người (k)', 'Chỗ ở / Ghi chú'].map((h, i) => cellStr(colLetter(i) + '2', h, 3)).join('')}</row>`);
+    days.forEach((d, idx) => {
+      const rn = 3 + idx;
+      const dCost = (d.stops || []).reduce((a, s) => a + Math.round(Number(s.avgCost) || 0), 0);
+      const dKm = typeof d.totalDistKm === 'number' ? Math.round(d.totalDistKm * 10) / 10 : (d.stops || []).reduce((a, s) => a + (Number(s.legKm) || 0), 0);
+      s2.push(`<row r="${rn}" ht="22" customHeight="1">${[
+        cellStr('A' + rn, `Ngày ${d.num}${d.dateLabel ? ' (' + d.dateLabel + ')' : ''}`, 6),
+        cellNum('B' + rn, (d.stops || []).length, 5),
+        cellNum('C' + rn, Math.round(dKm * 10) / 10, 4),
+        cellNum('D' + rn, dCost, 4),
+        cellStr('E' + rn, d.startTime ? `Xuất phát ${d.startTime}` : '', 6)
+      ].join('')}</row>`);
+    });
+    const dEnd = 2 + days.length;
+    const dTot = dEnd + 1;
+    const totStops = days.reduce((a, d) => a + (d.stops || []).length, 0);
+    const totKm = days.reduce((a, d) => a + (typeof d.totalDistKm === 'number' ? d.totalDistKm : 0), 0);
+    const totEat = days.reduce((a, d) => a + (d.stops || []).reduce((x, s) => x + Math.round(Number(s.avgCost) || 0), 0), 0);
+    s2.push(`<row r="${dTot}" ht="24" customHeight="1">${[
+      cellStr('A' + dTot, 'CỘNG 3 NGÀY', 7),
+      cellFormula('B' + dTot, `SUM(B3:B${dEnd})`, totStops, 7),
+      cellFormula('C' + dTot, `SUM(C3:C${dEnd})`, Math.round(totKm * 10) / 10, 8),
+      cellFormula('D' + dTot, `SUM(D3:D${dEnd})`, totEat, 8),
+      cellStr('E' + dTot, payload.homeName || '', 7)
+    ].join('')}</row>`);
+
+    const bStart = dTot + 2;
+    s2.push(`<row r="${bStart}" ht="24" customHeight="1">${[
+      cellStr('A' + bStart, 'Hạng mục dự trù', 3),
+      cellStr('B' + bStart, '1 người (k)', 3),
+      cellStr('C' + bStart, `${nMem} người (k)`, 3),
+      cellStr('D' + bStart, 'Ghi chú', 3),
+      cellEmpty('E' + bStart, 3)
+    ].join('')}</row>`);
+    const bItems = (payload.budget?.items || []).filter(([label]) => !/dự phòng/i.test(label));
+    let br = bStart + 1;
+    let bSub = 0;
+    const bFirst = br;
+    bItems.forEach(([label, val]) => {
+      const v = Math.round(Number(val) || 0);
+      bSub += v;
+      s2.push(`<row r="${br}" ht="21" customHeight="1">${[
+        cellStr('A' + br, label, 6),
+        cellNum('B' + br, v, 4),
+        cellFormula('C' + br, `B${br}*${nMem}`, v * nMem, 4),
+        cellStr('D' + br, '', 6), cellEmpty('E' + br, 6)
+      ].join('')}</row>`);
+      br++;
+    });
+    const bLast = br - 1;
+    const bufRate = Number(payload.budget?.bufferRate ?? 0.1);
+    const bufVal = Math.round(bSub * bufRate);
+    const bufR = br++;
+    s2.push(`<row r="${bufR}" ht="21" customHeight="1">${[
+      cellStr('A' + bufR, `Dự phòng (${Math.round(bufRate * 100)}%)`, 6),
+      cellFormula('B' + bufR, `SUM(B${bFirst}:B${bLast})*${bufRate}`, bufVal, 4),
+      cellFormula('C' + bufR, `B${bufR}*${nMem}`, bufVal * nMem, 4),
+      cellStr('D' + bufR, 'Phát sinh nhẹ', 6), cellEmpty('E' + bufR, 6)
+    ].join('')}</row>`);
+    const grandR = br;
+    const gPer = bSub + bufVal;
+    s2.push(`<row r="${grandR}" ht="25" customHeight="1">${[
+      cellStr('A' + grandR, 'TỔNG DỰ TRÙ', 7),
+      cellFormula('B' + grandR, `SUM(B${bFirst}:B${bufR})`, gPer, 8),
+      cellFormula('C' + grandR, `B${grandR}*${nMem}`, gPer * nMem, 8),
+      cellStr('D' + grandR, 'Đơn vị: nghìn đồng (k)', 7), cellEmpty('E' + grandR, 7)
+    ].join('')}</row>`);
+
+    const s2Xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="32" customWidth="1"/>
+    <col min="2" max="2" width="14" customWidth="1"/>
+    <col min="3" max="3" width="18" customWidth="1"/>
+    <col min="4" max="4" width="24" customWidth="1"/>
+    <col min="5" max="5" width="30" customWidth="1"/>
+  </cols>
+  <sheetData>${s2.join('')}</sheetData>
+  <mergeCells count="1"><mergeCell ref="A1:E1"/></mergeCells>
+  <pageSetup orientation="portrait" paperSize="9" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+
+    const contentTypes = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+    const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+    const wbXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Lịch trình 3N2Đ" sheetId="1" r:id="rId1"/>
+    <sheet name="Tổng quan &amp; Dự trù" sheetId="2" r:id="rId2"/>
+  </sheets>
+  <calcPr calcId="191029" fullCalcOnLoad="1"/>
+</workbook>`;
+    const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>
+  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+    return makeZip([
+      { name: '[Content_Types].xml', content: contentTypes },
+      { name: '_rels/.rels', content: rootRels },
+      { name: 'xl/workbook.xml', content: wbXml },
+      { name: 'xl/_rels/workbook.xml.rels', content: wbRels },
+      { name: 'xl/styles.xml', content: buildTripStylesXml() },
+      { name: 'xl/worksheets/sheet1.xml', content: s1Xml },
+      { name: 'xl/worksheets/sheet2.xml', content: s2Xml }
+    ]);
+  }
+
+  function buildTripHtml(payload) {
+    const nowStr = new Date().toLocaleString('vi-VN');
+    const lg = payload.logistics || {};
+    const nMem = Math.max(1, Number(payload.memberCount) || 6);
+    const totalPer = Math.round(Number(payload.budget?.total) || 0);
+    const dayCards = (payload.days || []).map(d => {
+      const stopsHtml = (d.stops || []).map((s, idx) => {
+        const legTxt = s.legKm ? `<div class="leg">Di chuyển ${fmtDurShort(s.legMin)} · ${s.legKm.toFixed(1)} km</div>` : '';
+        const altTxt = s.altName ? `<div class="alt">Plan phụ (X): <b>${escHtml(s.altName)}</b></div>` : '';
+        const mapLink = s.mapsUrl ? `<a class="ml" href="${escHtml(s.mapsUrl)}" target="_blank" rel="noopener">Maps ↗</a>` : '';
+        return `${legTxt}<div class="st">
+          <div class="tm">${typeof s.arrMin === 'number' ? fmtHHMM(s.arrMin) : '—'}<small>${s.stay ? fmtDurShort(s.stay) : ''}</small></div>
+          <div class="bd">
+            <div class="sh"><strong>${idx + 1}. ${escHtml(s.name)}</strong><span class="pr">${s.avgCost ? Math.round(s.avgCost).toLocaleString('vi-VN') + 'k' : 'Miễn phí'}</span></div>
+            <div class="mt">${escHtml(s.session)} · ${escHtml(s.cat)}${s.zone ? ' · ' + escHtml(s.zone) : ''}${s.open ? ' · Mở: ' + escHtml(s.open) : ''} ${mapLink}</div>
+            ${s.addr ? `<div class="ad">${escHtml(s.addr)}</div>` : ''}
+            ${altTxt}
+          </div>
+        </div>`;
+      }).join('');
+      return `<section class="day">
+        <div class="dh"><h2>Ngày ${d.num}${d.dateLabel ? ' · ' + escHtml(d.dateLabel) : ''}</h2><span>Xuất phát ${escHtml(d.startTime || '—')} · ${(d.stops || []).length} điểm${typeof d.totalDistKm === 'number' && d.totalDistKm > 0 ? ' · ~' + d.totalDistKm.toFixed(1) + ' km' : ''}</span></div>
+        ${stopsHtml || '<p class="empty">Chưa có địa điểm.</p>'}
+      </section>`;
+    }).join('');
+    return `<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lịch trình Đà Lạt 2027</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;padding:24px;font-family:"Be Vietnam Pro",system-ui,-apple-system,sans-serif;background:#eef3f0;color:#141a17}
+  .doc{max-width:920px;margin:0 auto;display:grid;gap:16px}
+  .hero,.day,.lg{background:#fff;border:1px solid #d5e2db;border-radius:16px;padding:18px 20px;box-shadow:0 6px 20px rgba(24,60,44,.07)}
+  .hero{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:linear-gradient(135deg,#1e4d3b,#2c6e54);color:#fff}
+  .hero h1{margin:0 0 4px;font-size:22px}.hero p{margin:0;opacity:.9;font-size:13px}
+  .btn{background:#fff;color:#1e4d3b;border:none;border-radius:10px;padding:9px 15px;font-weight:700;cursor:pointer}
+  .lg{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+  .lg div{background:#f3f7f5;border:1px solid #d9e5de;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45}
+  .dh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border-bottom:2px solid #1e4d3b;padding-bottom:8px;margin-bottom:10px}
+  .dh h2{margin:0;font-size:18px;color:#1e4d3b}.dh span{font-size:12.5px;color:#525f58;font-weight:600}
+  .leg{font-size:12px;color:#1e4d3b;font-weight:700;padding:4px 0 4px 78px}
+  .st{display:grid;grid-template-columns:68px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px dashed #d5e2db}
+  .st:last-child{border-bottom:none}
+  .tm{text-align:center;font-weight:800;font-size:14px;color:#1e4d3b;background:#edf5f1;border-radius:9px;padding:6px 4px;align-self:start}
+  .tm small{display:block;font-size:11px;font-weight:600;color:#525f58;margin-top:2px}
+  .sh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+  .pr{font-size:12px;font-weight:800;color:#1e4d3b;background:#edf5f1;border-radius:99px;padding:2px 8px;white-space:nowrap}
+  .mt{font-size:12.5px;color:#525f58;margin-top:3px}.ad{font-size:12px;color:#68746d;margin-top:2px}
+  .alt{font-size:12px;color:#1e4d3b;margin-top:3px}.ml{color:#1e4d3b;font-weight:700;text-decoration:none;margin-left:6px}
+  @media print{body{background:#fff;padding:0}.btn{display:none}.hero,.day,.lg{box-shadow:none;break-inside:avoid}}
+</style></head><body><div class="doc">
+  <div class="hero">
+    <div><h1>Lịch trình Đà Lạt 2027 · 3N2Đ</h1><p>Chỗ ở: ${escHtml(payload.homeName || 'Home chính (khu trung tâm)')} · Dự trù ~${totalPer.toLocaleString('vi-VN')}k/người (${nMem} người) · Xuất ${escHtml(nowStr)}</p></div>
+    <button class="btn" onclick="window.print()">In / Lưu PDF</button>
+  </div>
+  ${(lg.group2 || lg.group1) ? `<div class="lg">
+    ${lg.group2 ? `<div><strong>${escHtml(lg.group2.title)}</strong><br>${escHtml(lg.group2.members)}<br>${escHtml(lg.group2.note)}</div>` : ''}
+    ${lg.group1 ? `<div><strong>${escHtml(lg.group1.title)}</strong><br>${escHtml(lg.group1.members)}<br>${escHtml(lg.group1.note)}</div>` : ''}
+  </div>` : ''}
+  ${dayCards}
+</div></body></html>`;
+  }
+
+  function buildTripIcs(payload) {
+    const lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//DaLat2027//Trip Planner//VI',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
+      'X-WR-CALNAME:Đà Lạt 2027',
+      'X-WR-TIMEZONE:Asia/Ho_Chi_Minh'
+    ];
+    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
+    const pushEv = (uid, startDate, startMin, endDate, endMin, summary, loc, desc) => {
+      lines.push(
+        'BEGIN:VEVENT',
+        `UID:${uid}@dalat2027`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;TZID=Asia/Ho_Chi_Minh:${icsStamp(startDate, startMin)}`,
+        `DTEND;TZID=Asia/Ho_Chi_Minh:${icsStamp(endDate, endMin)}`,
+        `SUMMARY:${icsEsc(summary)}`,
+        loc ? `LOCATION:${icsEsc(loc)}` : '',
+        desc ? `DESCRIPTION:${icsEsc(desc)}` : '',
+        'END:VEVENT'
+      );
+    };
+    const lg = payload.logistics || {};
+    if (lg.group2) {
+      pushEv('g2-arrive', '2027-01-11', 720, '2027-01-11', 1439, 'Nhóm 2 lên trước · Check-in Home phụ & thuê xe', payload.homeSubName || '38/5 Trần Phú, Đà Lạt', `${lg.group2.members} — ${lg.group2.note}`);
+    }
+    if (lg.group1) {
+      pushEv('g1-arrive', '2027-01-11', 1200, '2027-01-12', 180, 'Nhóm 1 di chuyển lên Đà Lạt', payload.homeName || 'Trung tâm Đà Lạt', `${lg.group1.members} — ${lg.group1.note}`);
+    }
+    for (const d of (payload.days || [])) {
+      if (!d.date) continue;
+      let cursor = typeof d.startMin === 'number' ? d.startMin : 480;
+      (d.stops || []).forEach((s, idx) => {
+        const startM = typeof s.arrMin === 'number' ? s.arrMin : cursor;
+        const stayM = Math.max(30, Number(s.stay) || 60);
+        const endM = Math.min(1439, startM + stayM);
+        cursor = endM + 15;
+        const desc = [s.cat, s.zone, s.open ? 'Mở: ' + s.open : '', s.altName ? 'Plan phụ: ' + s.altName : '', s.mapsUrl || ''].filter(Boolean).join(' · ');
+        pushEv(`d${d.num}-s${idx + 1}`, d.date, startM, d.date, endM, `[N${d.num}] ${s.name}`, s.addr || 'Đà Lạt, Lâm Đồng', desc);
+      });
+    }
+    lines.push('END:VCALENDAR');
+    return lines.filter(Boolean).join('\r\n');
+  }
+
+  function buildTripCsv(payload) {
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const head = ['Ngày', 'Buổi', 'STT', 'Giờ đến', 'Thời lượng', 'Địa điểm', 'Loại', 'Khu vực', 'Chi phí TB (k)', 'Quãng đường (km)', 'Di chuyển (phút)', 'Plan phụ (X)', 'Giờ mở cửa', 'Địa chỉ / Ghi chú'];
+    const lines = [head.map(q).join(',')];
+    for (const r of flattenTripRows(payload)) {
+      lines.push([r.dayTitle, r.session, r.idx, r.arr, r.stay ? fmtDurShort(r.stay) : '', r.name, r.cat, r.zone, r.avgCost, r.legKm, r.legMin, r.altName, r.open, [r.addr, r.note].filter(Boolean).join(' · ')].map(q).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n');
+  }
+
+  function buildTripJson(payload) {
+    return JSON.stringify({ exportedAt: new Date().toISOString(), ...payload }, null, 2);
+  }
+
+  window.TripExport = {
+    buildTripXlsxBytes,
+    buildTripHtml,
+    buildTripIcs,
+    buildTripCsv,
+    buildTripJson,
+    downloadTripXlsx: (payload, fn = 'dalat2027-lichtrinh.xlsx') =>
+      downloadBlob(buildTripXlsxBytes(payload), fn, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'),
+    downloadTripHtml: (payload, fn = 'dalat2027-lichtrinh.html') =>
+      downloadBlob(buildTripHtml(payload), fn, 'text/html;charset=utf-8'),
+    downloadTripIcs: (payload, fn = 'dalat2027-lichtrinh.ics') =>
+      downloadBlob(buildTripIcs(payload), fn, 'text/calendar;charset=utf-8'),
+    downloadTripCsv: (payload, fn = 'dalat2027-lichtrinh.csv') =>
+      downloadBlob(buildTripCsv(payload), fn, 'text/csv;charset=utf-8'),
+    downloadTripJson: (payload, fn = 'dalat2027-lichtrinh.json') =>
+      downloadBlob(buildTripJson(payload), fn, 'application/json;charset=utf-8')
+  };
 })();

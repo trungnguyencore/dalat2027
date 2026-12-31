@@ -3814,19 +3814,22 @@ window.DATA = {
  "plan": {
   "d1": {
    "start": "home",
-   "startT": 180,
+   "startT": 240,
    "stops": [
     {
-     "id": "may-caudat",
-     "w": "dawn"
+     "id": "may-honbo",
+     "w": "dawn",
+     "alt": "may-binhminhoi"
     },
     {
      "id": "cf-tuimoto",
-     "w": "day"
+     "w": "day",
+     "alt": "cf-cheoveooo"
     },
     {
      "id": "an-banhcanle",
-     "w": "breakfast"
+     "w": "breakfast",
+     "alt": "an-banhcancaybo"
     },
     {
      "id": "nh-cuduc",
@@ -3846,15 +3849,18 @@ window.DATA = {
    "stops": [
     {
      "id": "an-banhcanh",
-     "w": "breakfast"
+     "w": "breakfast",
+     "alt": "an-banhuotthao"
     },
     {
      "id": "ci-truclamview",
-     "w": "day"
+     "w": "day",
+     "alt": "ci-robin"
     },
     {
      "id": "ci-tuyenlam",
-     "w": "day"
+     "w": "day",
+     "alt": "cf-doimotnguoi"
     },
     {
      "id": "nh-laude",
@@ -3874,23 +3880,33 @@ window.DATA = {
    "stops": [
     {
      "id": "an-xiumaihd",
-     "w": "breakfast"
+     "w": "breakfast",
+     "alt": "an-banhminga"
     },
     {
-     "id": "cf-melinh",
-     "w": "day"
+     "id": "ci-gadalat",
+     "w": "day",
+     "alt": "ci-nhathoconga"
     },
     {
-     "id": "an-ganuong",
-     "w": "lunch"
+     "id": "cf-intheforest",
+     "w": "day",
+     "alt": "cf-laviet"
+    },
+    {
+     "id": "an-nembahung",
+     "w": "lunch",
+     "alt": "an-banhtrang"
     },
     {
      "id": "nh-laubobatoa",
-     "w": "dinner"
+     "w": "dinner",
+     "alt": "nh-laubohanh"
     },
     {
      "id": "cf-lululola",
-     "w": "night"
+     "w": "night",
+     "alt": "cf-thongoi"
     }
    ]
   }

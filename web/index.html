@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=57">
+  <link rel="stylesheet" href="styles.css?v=58">
 </head>
 
 <body>
@@ -169,14 +169,43 @@
               <span id="build-route-mob-lbl">Tạo đường đi</span>
             </button>
           </div>
-          <button id="b-copy-trip" class="sm copy-trip-btn" type="button" aria-label="Sao chép lịch 3 ngày" title="Sao chép tóm tắt lịch 3 ngày để dán Zalo">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <rect x="9" y="9" width="13" height="13" rx="2" />
-              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-            </svg>
-            <span class="copy-trip-lbl">Sao chép lịch</span>
-          </button>
+          <div class="export-anchor">
+            <button id="trip-export-toggle" class="sm pri-soft copy-trip-btn" type="button" aria-expanded="false" aria-controls="trip-export-menu" aria-label="Xuất toàn bộ lịch trình">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="7 10 12 15 17 10" />
+                <line x1="12" y1="15" x2="12" y2="3" />
+              </svg>
+              <span class="copy-trip-lbl">Xuất lịch ▾</span>
+            </button>
+            <div id="trip-export-menu" class="export-pop" role="menu" aria-label="Chọn định dạng xuất lịch trình" hidden>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="xlsx">
+                <span class="eo-badge xlsx">XLSX</span>
+                <span class="eo-txt"><strong>Excel lịch trình (.xlsx)</strong><small>2 sheet · Có =SUM &amp; dự trù</small></span>
+              </button>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="html">
+                <span class="eo-badge html">HTML</span>
+                <span class="eo-txt"><strong>Trang in / PDF (.html)</strong><small>Mở đẹp, in hoặc lưu PDF</small></span>
+              </button>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="ics">
+                <span class="eo-badge json">ICS</span>
+                <span class="eo-txt"><strong>Thêm vào Lịch (.ics)</strong><small>Google / Apple Calendar</small></span>
+              </button>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="json">
+                <span class="eo-badge json">JSON</span>
+                <span class="eo-txt"><strong>Sao lưu JSON (.json)</strong><small>Toàn bộ lịch 3 ngày</small></span>
+              </button>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="csv">
+                <span class="eo-badge csv">CSV</span>
+                <span class="eo-txt"><strong>Bảng CSV (.csv)</strong><small>Tương thích cơ bản</small></span>
+              </button>
+              <button type="button" role="menuitem" class="export-opt" data-tripexport="zalo">
+                <span class="eo-badge xlsx">COPY</span>
+                <span class="eo-txt"><strong>Sao chép dán Zalo</strong><small>Bản tóm tắt gọn</small></span>
+              </button>
+            </div>
+          </div>
         </div>
       </div>
       <div id="weather-strip" class="wx-strip" aria-live="polite"></div>
@@ -253,74 +282,61 @@
       </div>
     </section>
 
-    <!-- TAB TIMELINE: GOOGLE SHEETS RIÊNG TƯ -->
+    <!-- TAB TIMELINE: GOOGLE SHEETS CHỈ XEM (NATIVE PROXY · ẨN LINK) -->
     <section id="timeline">
       <div class="ps-head">
         <div>
           <h2>Timeline nhóm</h2>
-          <p class="lead" style="margin:0">Bảng kế hoạch Google Sheets riêng tư của nhóm.</p>
+          <p class="lead" style="margin:0">Bảng tổng hợp chỉ xem · Lăn chuột để phóng to / thu nhỏ.</p>
         </div>
-        <span id="ps-badge" class="ps-priv-badge">Riêng tư · Không lưu GitHub</span>
+        <span id="ps-badge" class="ps-priv-badge">Chỉ xem · Ẩn link khỏi F12 &amp; GitHub</span>
       </div>
 
-      <div id="ps-bar" class="card ps-bar" hidden>
+      <div id="ps-bar" class="card ps-bar">
         <div class="ps-bar-info">
-          <strong id="ps-bar-title">Timeline Đà Lạt 2027</strong>
-          <span id="ps-bar-meta" class="note"></span>
+          <div id="ps-tabs" class="ps-tabs" role="tablist" aria-label="Các trang tính"></div>
+          <span id="ps-bar-meta" class="note">Chưa tải dữ liệu</span>
         </div>
         <div class="ps-bar-acts">
-          <div class="ps-mode-seg" role="group" aria-label="Chế độ hiển thị Google Sheets">
-            <button type="button" class="sm on" data-psmode="preview">Xem gọn</button>
-            <button type="button" class="sm" data-psmode="edit" id="ps-mode-edit">Chỉnh sửa</button>
+          <div class="ps-zoom-grp" role="group" aria-label="Thu phóng bảng tính">
+            <button type="button" id="ps-zout" class="sm" aria-label="Thu nhỏ">−</button>
+            <button type="button" id="ps-zreset" class="sm" title="Đặt lại 100%">100%</button>
+            <button type="button" id="ps-zin" class="sm" aria-label="Phóng to">+</button>
+            <button type="button" id="ps-zfit" class="sm" title="Vừa chiều ngang khung xem">Vừa khung</button>
           </div>
-          <button type="button" id="ps-reload" class="sm" title="Tải lại bảng">Tải lại</button>
-          <button type="button" id="ps-fs" class="sm" title="Phóng to toàn màn hình">Phóng to</button>
-          <a id="ps-open" class="btn sm pri-soft" target="_blank" rel="noopener noreferrer">Mở Sheets ↗</a>
-          <button type="button" id="ps-edit-btn" class="sm">Đổi link</button>
-          <button type="button" id="ps-remove" class="sm btn-del">Gỡ link</button>
+          <button type="button" id="ps-reload" class="sm" title="Đồng bộ lại từ Google Sheets">Tải lại</button>
+          <button type="button" id="ps-fs" class="sm" title="Phóng to toàn màn hình">Toàn màn hình</button>
+          <button type="button" id="ps-open-btn" class="sm pri-soft" data-psgate="view">Mở Sheets ↗</button>
+          <button type="button" id="ps-edit-req-btn" class="sm" data-psgate="edit">Chỉnh sửa (Quyền Write)</button>
         </div>
       </div>
 
-      <form id="ps-form" class="card ps-form" autocomplete="off">
-        <div class="ps-sec-note">
-          Link Google Sheets <strong>không lưu trong mã nguồn GitHub</strong>. Khi bạn bấm lưu, link chỉ được đồng bộ trong Supabase (khóa <code>cfg:sheetUrl</code>, bảo vệ bởi Mã nhóm) hoặc đọc từ biến môi trường <code>PRIVATE_SHEET_URL</code> trên server.
-        </div>
-        <div class="ps-form-grid">
-          <div class="fld">
-            <label for="ps-url">Link Google Sheets</label>
-            <input type="url" id="ps-url" placeholder="https://docs.google.com/spreadsheets/d/..." required>
-          </div>
-          <div class="fld">
-            <label for="ps-title">Tên hiển thị (tuỳ chọn)</label>
-            <input type="text" id="ps-title" placeholder="vd: Timeline Đà Lạt 2027 (11–15/01)" maxlength="80">
-          </div>
-        </div>
-        <div id="ps-err" class="gate-err" role="alert" hidden></div>
-        <div class="ps-form-acts">
-          <button type="submit" id="ps-save" class="pri sm">Lưu link cho cả nhóm</button>
-          <button type="button" id="ps-use-env" class="sm" hidden>Dùng lại link .env</button>
-          <button type="button" id="ps-cancel" class="sm" hidden>Huỷ</button>
-        </div>
-      </form>
-
-      <div id="ps-stage" class="card ps-stage" hidden>
+      <div id="ps-stage" class="card ps-stage">
         <div class="ps-fs-bar">
-          <strong id="ps-fs-title">Timeline Đà Lạt 2027</strong>
+          <strong id="ps-fs-title">Timeline nhóm</strong>
           <div class="row" style="gap:6px">
-            <a id="ps-fs-open" class="btn sm" target="_blank" rel="noopener noreferrer">Mở Sheets ↗</a>
+            <span id="ps-fs-zoom" class="ps-foot-mode">100%</span>
+            <button type="button" id="ps-fs-fit" class="sm">Vừa khung</button>
             <button type="button" id="ps-fs-exit" class="pri sm">Thu nhỏ (Esc)</button>
           </div>
         </div>
-        <div class="ps-iframe-wrap">
+        <div id="ps-viewport" class="ps-viewport" tabindex="0" aria-label="Khung xem bảng Timeline nhóm">
           <div id="ps-loading" class="ps-loading" hidden>
             <span class="ps-spinner" aria-hidden="true"></span>
-            <span>Đang tải Google Sheets…</span>
+            <span>Đang đồng bộ bảng tính từ server…</span>
           </div>
-          <iframe id="ps-iframe" class="ps-iframe" title="Google Sheets kế hoạch nhóm" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+          <div id="ps-empty" class="ps-empty" hidden>
+            <strong id="ps-empty-title">Chưa tải được dữ liệu Timeline</strong>
+            <p id="ps-empty-msg" class="note">Kiểm tra cấu hình server hoặc bấm Tải lại.</p>
+            <button type="button" id="ps-retry" class="pri sm">Thử tải lại</button>
+          </div>
+          <div id="ps-canvas" class="ps-canvas">
+            <div id="ps-table-host"></div>
+          </div>
         </div>
         <div class="ps-foot">
-          <span>Mẹo: Nếu bảng rộng trên điện thoại, bấm <b>Phóng to</b> hoặc <b>Mở Sheets ↗</b> để xem &amp; sửa mượt hơn.</span>
-          <span id="ps-foot-mode" class="ps-foot-mode"></span>
+          <span>Lăn chuột để phóng to / thu nhỏ · Kéo để di chuyển bảng · Chỉ xem (muốn sửa cần xác nhận mật khẩu nhóm &amp; có quyền Write trên Google Sheets).</span>
+          <span id="ps-foot-zoom" class="ps-foot-mode">100%</span>
         </div>
       </div>
     </section>
@@ -398,7 +414,6 @@
             <button type="button" id="xls-split-toggle" class="sm swap-trigger">Chia đều nhanh</button>
           </div>
           <div class="xls-bar-util">
-            <button type="button" id="xls-preset" class="sm">4 mục cố định</button>
             <button type="button" id="xls-copy" class="sm">Sao chép</button>
             <div class="export-anchor">
               <button type="button" id="xls-export-toggle" class="sm pri-soft" aria-expanded="false" aria-controls="xls-export-menu">Xuất file ▾</button>
@@ -465,7 +480,7 @@
 
         <div class="card xls-card">
           <div class="xls-head-strip">
-            <span class="xls-tip-inline">Kéo <b>⋮⋮</b> (hoặc <b>↑↓</b>) đổi thứ tự · Gõ <code>200x2</code>, <code>=500+300</code> · Bấm nút trạng thái <b>Đủ / Thiếu / Không cần</b></span>
+            <span class="xls-tip-inline">Nắm kéo nguyên 1 hàng để đổi thứ tự · Gõ <code>200x2</code>, <code>=500+300</code> · Bấm nút trạng thái <b>Đủ / Thiếu / Không cần</b></span>
             <span class="xls-scroll-hint" hidden>Vuốt ngang →</span>
           </div>
           <div class="xls-wrap">
@@ -474,7 +489,7 @@
         </div>
         <div class="xls-legend">
           <span id="xls-meta-note">Trạng thái linh hoạt: bấm nút dưới mỗi ô để xoay <b>Chưa → Đủ ✓ → Thiếu → Không cần</b>. Tiền không bắt buộc.</span>
-          <span class="xls-key-hint"><kbd>Enter</kbd> xuống ô · <kbd>↑</kbd><kbd>↓</kbd> đổi dòng</span>
+          <span class="xls-key-hint"><kbd>Enter</kbd> xuống ô · Nắm kéo nguyên hàng để sắp xếp</span>
         </div>
 
         <div id="xls-details" class="two xls-details" style="margin-top:14px">
@@ -549,6 +564,30 @@
     </div>
   </div>
 
+  <div id="sheet-auth-modal" class="cmodal tone-warn" hidden>
+    <div class="cmodal-backdrop" data-saclose="1"></div>
+    <div class="cmodal-box" role="dialog" aria-modal="true" aria-labelledby="sa-title" aria-describedby="sa-desc">
+      <div class="cm-ico" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1"
+          stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" />
+          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+        </svg>
+      </div>
+      <h3 class="cm-title" id="sa-title">Xác nhận mật khẩu nhóm</h3>
+      <p class="cm-msg" id="sa-desc">Nhập lại mật khẩu nhóm để mở Google Sheets.</p>
+      <form id="sa-form" class="sa-form" autocomplete="off">
+        <input type="password" id="sa-code" placeholder="Nhập mật khẩu nhóm" autocomplete="current-password" required>
+        <div id="sa-err" class="gate-err" role="alert" hidden></div>
+        <button type="button" id="sa-fallback" class="sm pri-soft sa-fallback" hidden>Trình duyệt chặn tab mới — Bấm để mở</button>
+        <div class="cm-acts">
+          <button type="button" class="cm-btn-cancel" data-saclose="1">Huỷ</button>
+          <button type="submit" id="sa-submit" class="cm-btn-ok">Xác nhận &amp; Mở</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <button type="button" id="scroll-top" class="scroll-top" aria-label="Lên đầu trang" title="Lên đầu trang" hidden>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -561,12 +600,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=57"></script>
-  <script src="data.js?v=57"></script>
-  <script src="route.js?v=57"></script>
-  <script src="store.js?v=57"></script>
-  <script src="export.js?v=57"></script>
-  <script src="app.js?v=57"></script>
+  <script src="config.js?v=58"></script>
+  <script src="data.js?v=58"></script>
+  <script src="route.js?v=58"></script>
+  <script src="store.js?v=58"></script>
+  <script src="export.js?v=58"></script>
+  <script src="app.js?v=58"></script>
 </body>
 
 </html>

@@ -1048,22 +1048,27 @@ data = {
     'places': out,
     'rain': src['rain'],
     'plan': {
-        'd1': {'start': 'home', 'startT': 180, 'stops': [
-            {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'cf-tuimoto', 'w': 'day'},
-            {'id': 'an-banhcanle', 'w': 'breakfast'},
+        'd1': {'start': 'home', 'startT': 240, 'stops': [
+            {'id': 'may-honbo', 'w': 'dawn', 'alt': 'may-binhminhoi'},
+            {'id': 'cf-tuimoto', 'w': 'day', 'alt': 'cf-cheoveooo'},
+            {'id': 'an-banhcanle', 'w': 'breakfast', 'alt': 'an-banhcancaybo'},
             {'id': 'nh-cuduc', 'w': 'dinner', 'alt': 'an-lau668'},
             {'id': 'cf-tung', 'w': 'night', 'alt': 'cf-gocctung'},
         ]},
         'd2': {'start': 'home', 'startT': 480, 'stops': [
-            {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-truclamview', 'w': 'day'},
-            {'id': 'ci-tuyenlam', 'w': 'day'},
+            {'id': 'an-banhcanh', 'w': 'breakfast', 'alt': 'an-banhuotthao'},
+            {'id': 'ci-truclamview', 'w': 'day', 'alt': 'ci-robin'},
+            {'id': 'ci-tuyenlam', 'w': 'day', 'alt': 'cf-doimotnguoi'},
             {'id': 'nh-laude', 'w': 'dinner', 'alt': 'nh-oc33'},
             {'id': 'cf-gocctung', 'w': 'night', 'alt': 'cf-lululola'},
         ]},
         'd3': {'start': 'home', 'startT': 480, 'stops': [
-            {'id': 'an-xiumaihd', 'w': 'breakfast'}, {'id': 'cf-melinh', 'w': 'day'},
-            {'id': 'an-ganuong', 'w': 'lunch'}, {'id': 'nh-laubobatoa', 'w': 'dinner'},
-            {'id': 'cf-lululola', 'w': 'night'},
+            {'id': 'an-xiumaihd', 'w': 'breakfast', 'alt': 'an-banhminga'},
+            {'id': 'ci-gadalat', 'w': 'day', 'alt': 'ci-nhathoconga'},
+            {'id': 'cf-intheforest', 'w': 'day', 'alt': 'cf-laviet'},
+            {'id': 'an-nembahung', 'w': 'lunch', 'alt': 'an-banhtrang'},
+            {'id': 'nh-laubobatoa', 'w': 'dinner', 'alt': 'nh-laubohanh'},
+            {'id': 'cf-lululola', 'w': 'night', 'alt': 'cf-thongoi'},
         ]},
     },
 }
