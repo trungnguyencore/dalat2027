@@ -89,7 +89,7 @@
   const stopKey = (dk, id) => `${dk}:${id}`;
 
   const TOP_PICKS = [
-    { id: 'nh-nabito', badge: 'Karaoke đêm', grp: 'nhau' },
+    { id: 'ci-phoco', badge: 'Check-in mới', grp: 'checkin' },
     { id: 'nh-tuytuulau', badge: 'Hot TikTok', grp: 'nhau' },
     { id: 'an-banhmichaoicolor', badge: 'Hot TikTok', grp: 'an' },
     { id: 'an-banhuotchong', badge: 'Hot Threads', grp: 'an' },
@@ -105,8 +105,9 @@
   const TOP_CATS = [
     { id: 'all', label: 'Tất cả' },
     { id: 'an', label: 'Ăn ngon' },
-    { id: 'nhau', label: 'Nhậu & Karaoke' },
-    { id: 'cafe', label: 'Cafe' }
+    { id: 'nhau', label: 'Nhậu & Nướng' },
+    { id: 'cafe', label: 'Cafe' },
+    { id: 'checkin', label: 'Check-in' }
   ];
 
   function renderTopPicks() {
@@ -127,7 +128,7 @@
       .slice(0, 3);
     for (const { p, net } of votedTop) {
       seen.add(p.id);
-      const grp = p.cat === 'nhau' ? 'nhau' : p.cat === 'cafe' ? 'cafe' : 'an';
+      const grp = p.cat === 'nhau' ? 'nhau' : p.cat === 'cafe' ? 'cafe' : (p.cat === 'checkin' || p.cat === 'may') ? 'checkin' : 'an';
       list.push({ p, badge: `Nhóm +${net}`, grp, voted: true });
     }
     for (const tp of TOP_PICKS) {
@@ -165,7 +166,7 @@
       <div class="top-b-head">
         <div class="top-b-title">
           <span class="top-b-badge">TOP ĐỀ XUẤT</span>
-          <strong>Quán ngon &amp; Karaoke gần trung tâm</strong>
+          <strong>Quán ngon &amp; điểm top gần trung tâm</strong>
         </div>
         <div class="top-b-r">
           <div class="top-cats" role="tablist" aria-label="Lọc quán top">${catHtml}</div>

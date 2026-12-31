@@ -3197,49 +3197,6 @@ window.DATA = {
    ]
   },
   {
-   "id": "nh-nabito",
-   "name": "Karaoke NABITO (Nguyễn Trãi – Yersin)",
-   "cat": "nhau",
-   "zone": "tt",
-   "open": "10:00 – 00:00",
-   "p": [
-    120,
-    220
-   ],
-   "new": null,
-   "trust": 3,
-   "rain": true,
-   "w": "night",
-   "nightView": true,
-   "lat": 11.941084,
-   "lng": 108.452121,
-   "approx": false,
-   "gmaps": "Karaoke NABITO, Nguyễn Trãi, Phường 10, Đà Lạt, Lâm Đồng",
-   "addr": "Khu giao Nguyễn Trãi – Yersin, Phường 10, Đà Lạt",
-   "link": "https://www.google.com/maps/place/Karaoke+NABITO/@11.9410844,108.4521209,17z/data=!4m6!3m5!1s0x31711318970fd261:0x67289d33c081326c!8m2!3d11.9410844!4d108.4521209!16s%2Fg%2F11gzx4hb1",
-   "note": "Quán karaoke giải trí buổi tối ngay khu trung tâm Nguyễn Trãi – Yersin (~1.9 km từ Home), hợp tăng 2 hát hò nhóm sau bữa tối. Nên gọi hỏi phòng & xác nhận giờ mở trước khi ghé.",
-   "src": "",
-   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Phòng hát nhóm (chia 6 người)",
-     "p": "200k – 350k/giờ"
-    },
-    {
-     "n": "Bia / nước ngọt / nước suối",
-     "p": "25k – 45k/lon"
-    },
-    {
-     "n": "Đĩa trái cây / đồ ăn vặt nhâm nhi",
-     "p": "90k – 180k"
-    }
-   ]
-  },
-  {
    "id": "nh-laubobatoa",
    "name": "Lẩu bò Ba Toa Quán Gỗ (29/1 Hoàng Diệu)",
    "cat": "nhau",
@@ -4196,6 +4153,44 @@ window.DATA = {
     },
     {
      "n": "Gửi xe máy",
+     "p": "5k – 10k"
+    }
+   ]
+  },
+  {
+   "id": "ci-phoco",
+   "name": "Phố Cổ Đà Lạt (Yersin · gần Ga Đà Lạt)",
+   "cat": "checkin",
+   "zone": "tt",
+   "open": "Tự do (đẹp sáng & chiều tối)",
+   "p": [
+    0,
+    0
+   ],
+   "new": null,
+   "trust": 3,
+   "w": "day",
+   "nightView": true,
+   "lat": 11.942338,
+   "lng": 108.452089,
+   "approx": false,
+   "gmaps": "Phố Cổ Đà Lạt, Yersin, Đà Lạt, Lâm Đồng",
+   "addr": "Đường Yersin, gần Ga Đà Lạt, Phường 10, Đà Lạt",
+   "link": "https://www.google.com/maps/place/Ph%E1%BB%91+C%E1%BB%95+%C4%90%C3%A0+L%E1%BA%A1t/@11.9423378,108.4520894,17z/data=!4m15!1m8!3m7!1s0x317113dc2fdeb421:0xbc5277bcde5290a8!2zUGjhu5EgQ-G7lSDEkMOgIEzhuqF0!8m2!3d11.9423378!4d108.4520894!10e9!16s%2Fg%2F11vy59_rjb!3m5!1s0x317113dc2fdeb421:0xbc5277bcde5290a8!8m2!3d11.9423378!4d108.4520894!16s%2Fg%2F11vy59_rjb",
+   "note": "Khu Phố Cổ Đà Lạt trên đường Yersin (~1.9 km từ Home), rất tiện ghép cùng Ga Đà Lạt, Still Cafe & Bánh mì xíu mại Hồng.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Tham quan dạo bộ & chụp ảnh",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Gửi xe máy gần khu vực",
      "p": "5k – 10k"
     }
    ]
