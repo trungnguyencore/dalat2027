@@ -3197,6 +3197,49 @@ window.DATA = {
    ]
   },
   {
+   "id": "nh-nabito",
+   "name": "Karaoke NABITO (Nguyễn Trãi – Yersin)",
+   "cat": "nhau",
+   "zone": "tt",
+   "open": "10:00 – 00:00",
+   "p": [
+    120,
+    220
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "night",
+   "nightView": true,
+   "lat": 11.941084,
+   "lng": 108.452121,
+   "approx": false,
+   "gmaps": "Karaoke NABITO, Nguyễn Trãi, Phường 10, Đà Lạt, Lâm Đồng",
+   "addr": "Khu giao Nguyễn Trãi – Yersin, Phường 10, Đà Lạt",
+   "link": "https://www.google.com/maps/place/Karaoke+NABITO/@11.9410844,108.4521209,17z/data=!4m6!3m5!1s0x31711318970fd261:0x67289d33c081326c!8m2!3d11.9410844!4d108.4521209!16s%2Fg%2F11gzx4hb1",
+   "note": "Quán karaoke giải trí buổi tối ngay khu trung tâm Nguyễn Trãi – Yersin (~1.9 km từ Home), hợp tăng 2 hát hò nhóm sau bữa tối. Nên gọi hỏi phòng & xác nhận giờ mở trước khi ghé.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Phòng hát nhóm (chia 6 người)",
+     "p": "200k – 350k/giờ"
+    },
+    {
+     "n": "Bia / nước ngọt / nước suối",
+     "p": "25k – 45k/lon"
+    },
+    {
+     "n": "Đĩa trái cây / đồ ăn vặt nhâm nhi",
+     "p": "90k – 180k"
+    }
+   ]
+  },
+  {
    "id": "nh-laubobatoa",
    "name": "Lẩu bò Ba Toa Quán Gỗ (29/1 Hoàng Diệu)",
    "cat": "nhau",

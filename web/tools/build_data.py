@@ -133,6 +133,7 @@ EXACT = {
     'nh-nuongchu': {'lat': 11.938182, 'lng': 108.435886},
     'cf-cacaooi': {'lat': 11.943999, 'lng': 108.436711},
     'cf-bluedream': {'lat': 11.963664, 'lng': 108.445698},
+    'nh-nabito': {'lat': 11.9410844, 'lng': 108.4521209},
 }
 
 # Lọc bỏ các điểm seeding TikTok khai trương, điểm thiếu xác thực (trust=1) và các điểm đã loại
@@ -396,6 +397,10 @@ add(id='cf-cacaooi', name='Ca Cao Ơi (4 Phan Bội Châu)', cat='cafe', zone='t
 add(id='cf-bluedream', name='Blue Dream Bread (14 Vạn Hạnh)', cat='cafe', zone='tt', open='7:30 – 21:00', p=[45, 85], new=None, trust=3, rain=True, w='day',
     gmaps='Blue Dream Bread, 14 Vạn Hạnh, Phường 8, Đà Lạt, Lâm Đồng',
     note='Tiệm bánh Âu thủ công & cafe sân vườn viral TikTok/Instagram: croissant bơ nướng mới mỗi sáng, bánh ngọt & trà nóng rất chill.', src='')
+add(id='nh-nabito', name='Karaoke NABITO (Nguyễn Trãi – Yersin)', cat='nhau', zone='tt', open='10:00 – 00:00', p=[120, 220], new=None, trust=3, rain=True, w='night', nightView=True,
+    gmaps='Karaoke NABITO, Nguyễn Trãi, Phường 10, Đà Lạt, Lâm Đồng',
+    link='https://www.google.com/maps/place/Karaoke+NABITO/@11.9410844,108.4521209,17z/data=!4m6!3m5!1s0x31711318970fd261:0x67289d33c081326c!8m2!3d11.9410844!4d108.4521209!16s%2Fg%2F11gzx4hb1',
+    note='Quán karaoke giải trí buổi tối ngay khu trung tâm Nguyễn Trãi – Yersin (~1.9 km từ Home), hợp tăng 2 hát hò nhóm sau bữa tối. Nên gọi hỏi phòng & xác nhận giờ mở trước khi ghé.', src='')
 
 # ---- Bổ sung v49: Check-in & Săn mây nổi bật ----
 add(id='ci-truclamview', name='Thiền viện Trúc Lâm (Hồ Tuyền Lâm)', cat='checkin', zone='tuyenlam', open='5:00 – 21:00', p=[0, 0], new=None, trust=3,
@@ -538,7 +543,7 @@ IMG_EXACT = {
     'an-banhmichaoicolor': 'banhmi1', 'an-bunbothientrang': 'pho1', 'an-nemhungvan': 'snack1',
     'an-yaourt48': 'dessert', 'an-kembonari': 'dessert', 'an-banhtrang46': 'snack2',
     'nh-tuytuulau': 'bbq2', 'nh-gatuktuk': 'bbq1', 'nh-cutkitbbq': 'bbq2', 'nh-nuongchu': 'bbq1',
-    'cf-cacaooi': 'cf_wood', 'cf-bluedream': 'cf_garden',
+    'cf-cacaooi': 'cf_wood', 'cf-bluedream': 'cf_garden', 'nh-nabito': 'cf_night4',
 }
 
 def _hidx(pid, n):
@@ -927,6 +932,11 @@ MENU_EXACT = {
         {'n': 'Croissant bơ / Pain au chocolat nướng nóng', 'p': '35k – 65k'},
         {'n': 'Bánh ngọt Âu / tart trái cây theo ngày', 'p': '55k – 85k'},
         {'n': 'Cà phê latte / trà hoa quả nóng', 'p': '45k – 65k'},
+    ],
+    'nh-nabito': [
+        {'n': 'Phòng hát nhóm (chia 6 người)', 'p': '200k – 350k/giờ'},
+        {'n': 'Bia / nước ngọt / nước suối', 'p': '25k – 45k/lon'},
+        {'n': 'Đĩa trái cây / đồ ăn vặt nhâm nhi', 'p': '90k – 180k'},
     ],
 }
 

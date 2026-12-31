@@ -2427,6 +2427,172 @@ form.f{display:grid;gap:10px}
   background:var(--pine-soft);
   white-space:nowrap;
 }
+
+/* Top Picks Spotlight Banner (Compact Horizontal Scroll-Snap Strip) */
+.top-banner{
+  margin-bottom:10px;
+  padding:9px 12px;
+  border-radius:14px;
+  background:linear-gradient(135deg,var(--card) 0%,var(--pine-soft) 100%);
+  border:1px solid var(--pine-bd);
+  box-shadow:var(--card-shadow);
+  display:grid;
+  gap:9px;
+}
+.top-b-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  flex-wrap:wrap;
+}
+.top-b-title{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  font-size:13.5px;
+  color:var(--ink);
+}
+.top-b-title strong{font-weight:800;letter-spacing:-.01em}
+.top-b-badge{
+  font-size:10.5px;
+  font-weight:800;
+  letter-spacing:.04em;
+  padding:3px 8px;
+  border-radius:99px;
+  background:var(--pine);
+  color:var(--pine-ink);
+  white-space:nowrap;
+  flex:none;
+}
+.top-b-r{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  flex-wrap:wrap;
+}
+.top-cats{
+  display:inline-flex;
+  gap:4px;
+  flex-wrap:wrap;
+}
+.top-cat{
+  min-height:28px!important;
+  padding:0 9px!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  border-radius:99px!important;
+  background:var(--card)!important;
+  border:1px solid var(--btn-border)!important;
+  color:var(--mute)!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+.top-cat:hover:not(:disabled){border-color:var(--pine)!important;color:var(--pine)!important;transform:none!important}
+.top-cat.on{background:var(--pine)!important;border-color:var(--pine)!important;color:var(--pine-ink)!important}
+.top-b-toggle{
+  min-height:28px!important;
+  padding:0 9px!important;
+  font-size:11.5px!important;
+  font-weight:700!important;
+  border-radius:99px!important;
+  background:var(--card)!important;
+  border:1px solid var(--pine-bd)!important;
+  color:var(--pine)!important;
+  box-shadow:none!important;
+}
+.top-strip{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  scroll-snap-type:x proximity;
+  padding:2px 2px 4px;
+  scrollbar-width:thin;
+  scrollbar-color:var(--line2) transparent;
+}
+.top-strip[hidden]{display:none!important}
+.top-card{
+  flex:0 0 228px;
+  scroll-snap-align:start;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:8px 9px;
+  border-radius:12px;
+  background:var(--card);
+  border:1px solid var(--card-bd);
+  box-shadow:var(--btn-shadow);
+  transition:border-color .16s ease,transform .16s var(--ease-spring);
+}
+.top-card:hover{border-color:var(--pine);transform:translateY(-1px)}
+.top-c-main{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  flex:1 1 auto;
+  cursor:pointer;
+}
+.top-thumb{
+  width:44px;
+  height:44px;
+  border-radius:9px;
+  object-fit:cover;
+  flex:none;
+  border:1px solid var(--line);
+  background:var(--surface);
+}
+.top-c-info{
+  display:grid;
+  gap:1px;
+  min-width:0;
+}
+.top-c-tag{
+  display:inline-block;
+  width:fit-content;
+  font-size:10px;
+  font-weight:800;
+  padding:1px 6px;
+  border-radius:5px;
+  background:var(--pine-soft);
+  color:var(--pine);
+  line-height:1.35;
+}
+.top-c-tag.voted{background:var(--warn-bg);color:var(--warn-ink)}
+.top-c-name{
+  font-size:13px;
+  font-weight:800;
+  color:var(--ink);
+  line-height:1.25;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.top-c-meta{
+  font-size:11px;
+  font-weight:600;
+  color:var(--mute);
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap;
+}
+.top-c-act{
+  min-height:28px!important;
+  padding:0 8px!important;
+  font-size:11.5px!important;
+  font-weight:800!important;
+  border-radius:8px!important;
+  background:var(--pine-soft)!important;
+  color:var(--pine)!important;
+  border:1px solid var(--pine-bd)!important;
+  box-shadow:none!important;
+  white-space:nowrap;
+  flex:none;
+}
+.top-c-act:hover:not(:disabled){background:var(--pine)!important;color:var(--pine-ink)!important;border-color:var(--pine)!important}
+.top-c-act.in{background:var(--pine)!important;color:var(--pine-ink)!important;border-color:var(--pine)!important}
 /* 20 Mẫu lịch trình 3N2Đ (đủ khung giờ + Plan phụ X từng điểm) */
 .tpl-toolbar{
   display:grid;
@@ -2755,6 +2921,12 @@ form.f{display:grid;gap:10px}
   .tpl-sum-full{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .trip-tpl-pill{font-size:11px;padding:2.5px 8px}
   .trip-tpl-hint{font-size:11.5px;padding:2.5px 8px;flex:none}
+  .top-banner{padding:8px 10px;gap:7px;margin-bottom:8px}
+  .top-b-title{font-size:12.5px}
+  .top-b-r{width:100%;justify-content:space-between}
+  .top-cats{overflow-x:auto;flex-wrap:nowrap;scrollbar-width:none;max-width:calc(100% - 82px)}
+  .top-cats::-webkit-scrollbar{display:none}
+  .top-card{flex:0 0 214px;padding:7px 8px}
   .toast{bottom:calc(86px + env(safe-area-inset-bottom))}
   #map{height:44vh;min-height:270px}
 

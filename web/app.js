@@ -83,8 +83,102 @@
   let wxData = null;
   let wxOpen = false;
   let rainPlanMode = false;
+  let topCat = 'all';
+  let topBannerOpen = true;
   const expandedStops = new Set();
   const stopKey = (dk, id) => `${dk}:${id}`;
+
+  const TOP_PICKS = [
+    { id: 'nh-nabito', badge: 'Karaoke đêm', grp: 'nhau' },
+    { id: 'nh-tuytuulau', badge: 'Hot TikTok', grp: 'nhau' },
+    { id: 'an-banhmichaoicolor', badge: 'Hot TikTok', grp: 'an' },
+    { id: 'an-banhuotchong', badge: 'Hot Threads', grp: 'an' },
+    { id: 'nh-laubobatoa', badge: 'Huyền thoại', grp: 'nhau' },
+    { id: 'nh-cuduc', badge: 'Top Nhậu', grp: 'nhau' },
+    { id: 'cf-tung', badge: 'Di sản', grp: 'cafe' },
+    { id: 'cf-gocctung', badge: 'View tối', grp: 'cafe' },
+    { id: 'an-comnieunhungoc', badge: 'Top Cơm', grp: 'an' },
+    { id: 'nh-cutkitbbq', badge: 'Top BBQ', grp: 'nhau' },
+    { id: 'cf-cacaooi', badge: 'Hot TikTok', grp: 'cafe' },
+    { id: 'an-kembonari', badge: 'Hot TikTok', grp: 'an' }
+  ];
+  const TOP_CATS = [
+    { id: 'all', label: 'Tất cả' },
+    { id: 'an', label: 'Ăn ngon' },
+    { id: 'nhau', label: 'Nhậu & Karaoke' },
+    { id: 'cafe', label: 'Cafe' }
+  ];
+
+  function renderTopPicks() {
+    const hosts = [$('top-picks-banner'), $('places-top-banner')].filter(Boolean);
+    if (!hosts.length) return;
+    const P = pmap(), H = homePoint(), di = DAYS.indexOf(curDay);
+    const inPlan = new Map();
+    DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, { dk: d, num: i + 1 })));
+
+    const seen = new Set();
+    const list = [];
+    // Đưa quán được nhóm vote cao lên trước (tối đa 3 quán)
+    const votedTop = allPlaces()
+      .filter(p => p.cat !== 'o')
+      .map(p => ({ p, net: votesFor(p.id).net }))
+      .filter(x => x.net >= 1)
+      .sort((a, b) => b.net - a.net)
+      .slice(0, 3);
+    for (const { p, net } of votedTop) {
+      seen.add(p.id);
+      const grp = p.cat === 'nhau' ? 'nhau' : p.cat === 'cafe' ? 'cafe' : 'an';
+      list.push({ p, badge: `Nhóm +${net}`, grp, voted: true });
+    }
+    for (const tp of TOP_PICKS) {
+      if (seen.has(tp.id) || !P[tp.id]) continue;
+      seen.add(tp.id);
+      list.push({ p: P[tp.id], badge: tp.badge, grp: tp.grp, voted: false });
+    }
+    const shown = topCat === 'all' ? list : list.filter(x => x.grp === topCat);
+
+    const catHtml = TOP_CATS.map(c =>
+      `<button type="button" class="top-cat${topCat === c.id ? ' on' : ''}" data-topcat="${c.id}">${esc(c.label)}</button>`
+    ).join('');
+
+    const cardsHtml = shown.map(({ p, badge, voted }) => {
+      const km = R.hav(H, p);
+      const priceTxt = p.p?.[1] ? '~' + k(avgP(p)) : 'Miễn phí';
+      const hit = inPlan.get(p.id);
+      const actBtn = hit
+        ? `<button type="button" class="sm top-c-act in" data-gotoday="${esc(hit.dk)}|${esc(p.id)}">N${hit.num} ↗</button>`
+        : `<button type="button" class="sm top-c-act" data-qadd="${esc(p.id)}|${esc(curDay)}" title="Thêm vào Ngày ${di + 1}">+ N${di + 1}</button>`;
+      return `<article class="top-card">
+        <div class="top-c-main" data-detail="${esc(p.id)}" role="button" tabindex="0" aria-label="Xem chi tiết ${esc(p.name)}">
+          <img class="top-thumb" src="${esc(placeImg(p))}" alt="${esc(p.name)}" width="44" height="44" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb">
+          <div class="top-c-info">
+            <span class="top-c-tag${voted ? ' voted' : ''}">${esc(badge)}</span>
+            <strong class="top-c-name">${esc(shortLabel(p.name))}</strong>
+            <span class="top-c-meta">${km.toFixed(1)} km · ${esc(priceTxt)}</span>
+          </div>
+        </div>
+        ${actBtn}
+      </article>`;
+    }).join('');
+
+    const html = `
+      <div class="top-b-head">
+        <div class="top-b-title">
+          <span class="top-b-badge">TOP ĐỀ XUẤT</span>
+          <strong>Quán ngon &amp; Karaoke gần trung tâm</strong>
+        </div>
+        <div class="top-b-r">
+          <div class="top-cats" role="tablist" aria-label="Lọc quán top">${catHtml}</div>
+          <button type="button" class="sm top-b-toggle" data-toptoggle="1" aria-expanded="${topBannerOpen ? 'true' : 'false'}">${topBannerOpen ? 'Thu gọn ▴' : 'Xem ▾'}</button>
+        </div>
+      </div>
+      <div class="top-strip"${topBannerOpen ? '' : ' hidden'}>${cardsHtml}</div>`;
+
+    for (const h of hosts) {
+      h.className = 'top-banner' + (topBannerOpen ? ' is-open' : '');
+      h.innerHTML = html;
+    }
+  }
   let ready = false;
   let toastTimer = 0;
   let psData = null;
@@ -2943,6 +3037,7 @@
     const built = isRouteBuilt(curDay);
     syncMapButtons();
     renderTripTemplates();
+    renderTopPicks();
 
     const altPairHtml = (stopCfg, pi) => {
       const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
@@ -3222,6 +3317,7 @@
     $('who-name').textContent = me ? 'Bạn: ' + mname(me) : 'Chưa chọn tên';
   }
   function renderPlaces() {
+    renderTopPicks();
     const list = allPlaces();
 
     const sortEl = $('place-sort');
@@ -4784,6 +4880,16 @@
     if (t.dataset.wxtoggle) {
       wxOpen = !wxOpen;
       renderWeather();
+      return;
+    }
+    if (t.dataset.topcat) {
+      topCat = t.dataset.topcat;
+      renderTopPicks();
+      return;
+    }
+    if (t.dataset.toptoggle) {
+      topBannerOpen = !topBannerOpen;
+      renderTopPicks();
       return;
     }
     if (t.dataset.expandall !== undefined) {
