@@ -278,6 +278,8 @@
   const ICO_WARN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
   let activeModalPid = '';
+  let placeModalPrevFocus = null;
+  let saPrevFocus = null;
   let confirmResolve = null;
   let confirmPrevFocus = null;
 
@@ -325,6 +327,7 @@
     if (err) { err.textContent = ''; err.hidden = true; }
     if (fb) fb.hidden = true;
     if (inp) inp.value = '';
+    if (m.hidden) saPrevFocus = document.activeElement;
     m.hidden = false;
     syncModalBodyLock();
     setTimeout(() => inp?.focus(), 20);
@@ -338,6 +341,11 @@
     if ($('sa-fallback')) $('sa-fallback').hidden = true;
     if ($('sa-code')) $('sa-code').value = '';
     syncModalBodyLock();
+    const prev = saPrevFocus;
+    saPrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      try { prev.focus(); } catch {}
+    }
     return true;
   }
 
@@ -568,12 +576,19 @@
     m.hidden = true;
     activeModalPid = '';
     syncModalBodyLock();
+    const prev = placeModalPrevFocus;
+    placeModalPrevFocus = null;
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      try { prev.focus(); } catch {}
+    }
     return true;
   }
   function openPlaceModal(pid) {
     const p = pmap()[pid];
     const modal = $('place-modal'), box = $('pm-content');
     if (!p || !modal || !box) return;
+    const wasHidden = modal.hidden;
+    if (wasHidden) placeModalPrevFocus = document.activeElement;
     activeModalPid = pid;
     const gal = Array.isArray(p.gallery) && p.gallery.length ? p.gallery.filter(okUrl) : [];
     const hero = gal[0] || placeImg(p);
@@ -684,6 +699,7 @@
 
     modal.hidden = false;
     syncModalBodyLock();
+    if (wasHidden) setTimeout(() => box.querySelector('.pm-close')?.focus(), 10);
   }
 
   function homePoint() {
@@ -3936,7 +3952,12 @@
     }
     const r = ROUTES.includes(h) ? h : 'lo-trinh';
     for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
-    for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
+    for (const a of document.querySelectorAll('nav a')) {
+      const on = a.getAttribute('href') === '#' + r;
+      a.classList.toggle('on', on);
+      if (on) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    }
     if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
     if (r === 'timeline') {
       if (psData && psData.length) renderNativeSheetTable();
@@ -4481,6 +4502,19 @@
       const tpl = TRIP_TEMPLATES.find(x => x.id === tplId);
       const dObj = tpl?.days?.[dk];
       if (!tpl || !dObj) return;
+      const dayNum = DAYS.indexOf(dk) + 1;
+      if (planOf(dk).stops.length > 0) {
+        const yes = await askConfirm({
+          tone: 'warn',
+          title: `Áp dụng mẫu cho Ngày ${dayNum}?`,
+          message: `Lịch trình hiện tại của Ngày ${dayNum} sẽ được thay bằng mẫu này kèm Plan phụ (X).`,
+          target: tpl.name,
+          meta: `Ngày ${dayNum} · ${dObj.stops.length} điểm`,
+          confirmLabel: `Áp dụng Ngày ${dayNum}`,
+          cancelLabel: 'Giữ lịch cũ'
+        });
+        if (!yes) return;
+      }
       const P = pmap();
       const stops = dObj.stops
         .filter(s => P[s.id])
@@ -4493,7 +4527,7 @@
         const det = $('trip-templates')?.querySelector('details');
         if (det) det.open = false;
         await renderDay();
-        toast(`Đã áp dụng Ngày ${DAYS.indexOf(dk) + 1} từ "${tpl.name}"`, 'ok');
+        toast(`Đã áp dụng Ngày ${dayNum} từ "${tpl.name}"`, 'ok');
       }
       return;
     }
@@ -4501,6 +4535,16 @@
       if (!needMe()) return;
       const tpl = TRIP_TEMPLATES.find(x => x.id === t.dataset.applytpl);
       if (!tpl) return;
+      const yes = await askConfirm({
+        tone: 'warn',
+        title: 'Áp dụng mẫu lịch trình cả 3 ngày?',
+        message: 'Lịch trình hiện tại của Ngày 1, Ngày 2 và Ngày 3 sẽ được thay bằng mẫu này kèm Plan phụ (X).',
+        target: tpl.name,
+        meta: `${tpl.tag || '3N2Đ'} · ${DAYS.reduce((a, dk) => a + (tpl.days?.[dk]?.stops?.length || 0), 0)} điểm`,
+        confirmLabel: 'Áp dụng cả 3 ngày',
+        cancelLabel: 'Huỷ'
+      });
+      if (!yes) return;
       t.disabled = true;
       const P = pmap();
       for (const dk of DAYS) {
@@ -4770,8 +4814,13 @@
     if (t.id === 'trip-export-toggle') {
       const tm = $('trip-export-menu');
       if (tm) {
-        tm.hidden = !tm.hidden;
-        t.setAttribute('aria-expanded', String(!tm.hidden));
+        const nextOpen = tm.hidden;
+        if (nextOpen) {
+          const ap = $('api-popover');
+          if (ap && !ap.hidden) { ap.hidden = true; $('api-toggle')?.setAttribute('aria-expanded', 'false'); }
+        }
+        tm.hidden = !nextOpen;
+        t.setAttribute('aria-expanded', String(nextOpen));
       }
       return;
     }
@@ -4793,8 +4842,13 @@
     if (t.id === 'xls-export-toggle') {
       const em = $('xls-export-menu');
       if (em) {
-        em.hidden = !em.hidden;
-        t.setAttribute('aria-expanded', String(!em.hidden));
+        const nextOpen = em.hidden;
+        if (nextOpen) {
+          const ap = $('api-popover');
+          if (ap && !ap.hidden) { ap.hidden = true; $('api-toggle')?.setAttribute('aria-expanded', 'false'); }
+        }
+        em.hidden = !nextOpen;
+        t.setAttribute('aria-expanded', String(nextOpen));
       }
       return;
     }

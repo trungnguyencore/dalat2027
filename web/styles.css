@@ -199,11 +199,13 @@ button.pri::before,.btn.pri::before,.swap-trigger::before,.daytabs button::befor
     transform:translateX(135%);
   }
 }
-button:hover:not(:disabled),.btn:hover{
-  border-color:var(--pine-bd);
-  background:var(--glass-btn-hover);
-  box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-rim);
-  transform:translateY(-1px);
+@media(hover:hover){
+  button:hover:not(:disabled),.btn:hover{
+    border-color:var(--pine-bd);
+    background:var(--glass-btn-hover);
+    box-shadow:var(--glass-shadow),inset 0 1px 0 var(--glass-rim);
+    transform:translateY(-1px);
+  }
 }
 button:active:not(:disabled),.btn:active{transform:scale(.972);transition-duration:.1s}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{
@@ -2505,7 +2507,8 @@ form.f{display:grid;gap:10px}
 .gate-box{
   background:var(--glass-strong);backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
   border:1px solid var(--glass-border);border-radius:22px;padding:24px;
-  max-width:420px;width:100%;box-shadow:var(--glass-shadow-hover);
+  max-width:420px;width:100%;max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;
+  box-shadow:var(--glass-shadow-hover);
   animation:panelIn .26s var(--ease-spring) both;
 }
 .gate-brand{display:flex;align-items:center;gap:12px}
@@ -3097,7 +3100,7 @@ form.f{display:grid;gap:10px}
     gap:6px;
   }
   .stop .acts select{grid-column:1/-1;width:100%;min-height:38px}
-  .stop .acts .btn.sm,.stop .acts button.sm{width:100%;min-height:36px;padding:0 6px;font-size:12.5px;white-space:nowrap}
+  .stop .acts .btn.sm,.stop .acts button.sm{width:100%;min-height:36px;padding:0 6px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stop.home .acts{display:flex}
   .stop.home .acts button.sm{width:auto;padding:0 12px}
 
@@ -3214,6 +3217,7 @@ body.modal-open{overflow:hidden}
 }
 .pm-gbtn img{width:62px;height:44px;object-fit:cover;display:block}
 .pm-gbtn.on{border-color:var(--pine)!important}
+.pm-gbtn:focus-visible{outline:2px solid var(--pine);outline-offset:2px}
 .pm-body{padding:14px 18px 18px;display:grid;gap:12px}
 .pm-tags{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .pm-title{margin:0;font-size:20px;font-weight:800;line-height:1.25;letter-spacing:-.02em}
@@ -3340,6 +3344,7 @@ body.modal-open{overflow:hidden}
 }
 .cmodal-box{
   position:relative;z-index:1;width:min(400px,100%);
+  max-height:calc(100dvh - 28px);overflow-y:auto;overscroll-behavior:contain;
   background:var(--glass-strong);
   backdrop-filter:blur(28px) saturate(195%);-webkit-backdrop-filter:blur(28px) saturate(195%);
   border:1px solid var(--glass-border);border-radius:22px;
