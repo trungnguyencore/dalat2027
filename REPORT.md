@@ -97,5 +97,16 @@ dalat2027/
 6. **Bảo mật API:** **PASS** — `auth.js` (`GET 200`, `POST 401`, brute-force `429`, headers chuẩn, không có `privateSheetUrl`), `sheet.js` (`401`, vé HMAC `200` không lộ URL, `302` redirect, brute-force `429`, parse chuẩn file `.xlsx` 2 sheet), `resolve.js` (`405` trên POST, chặn SSRF metadata IP, bỏ CORS `*`), `weather.js` (`405` trên POST, bỏ CORS `*`).
 7. **Xuất file (`web/export.js`):** **PASS** — round-trip parse lại được cả `SheetExport` (`14,848 B`, 2 sheet) và `TripExport` (`14,034 B`, 2 sheet).
 
-### Xác minh Production sau khi push (`https://dalat2027.vercel.app`)
-*(Sẽ cập nhật ngay sau khi push lên `main` và kiểm tra trực tiếp response từ Vercel.)*
+### Xác minh Production sau khi push (`https://dalat2027.vercel.app`, commit `ca10f1b`)
+- **`GET /`:** `HTTP 200 OK`, `HTML v=59: True`, `theme-color: True`, `sheet leak: False`.
+- **Security Headers live trên Production:**
+  - `X-Content-Type-Options: nosniff`
+  - `Referrer-Policy: no-referrer`
+  - `X-Frame-Options: DENY`
+  - `Permissions-Policy: camera=(), microphone=(), geolocation=(self)`
+  - `Strict-Transport-Security: max-age=63072000; includeSubDomains; preload`
+- **`GET /api/auth`:** `HTTP 200 OK`, `{"ok":true,"requirePasscode":true,"hasCloud":true,"ms":1}` (không lộ `privateSheetUrl`).
+- **`GET /api/sheet?action=data` (không có mã nhóm):** `HTTP 401 Unauthorized`, `{"ok":false,"error":"Cần xác thực mã nhóm.","ms":1}`.
+- **`POST /api/resolve`:** `HTTP 405 Method Not Allowed`, `{"error":"Method not allowed","ms":1}`.
+- **`GET /api/weather`:** `HTTP 200 OK` (Edge/RAM SWR cache hoạt động ổn định).
+- **Trạng thái Git sạch:** `web/supabase.sql`, `EOYT2024.xlsx` và `web/.env` được giữ an toàn trên local, hoàn toàn **không nằm trên GitHub**.
