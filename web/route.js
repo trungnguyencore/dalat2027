@@ -27,17 +27,17 @@
 
   function parseOpenWindow(openStr) {
     const s = String(openStr || '').toLowerCase().trim();
-    if (!s || /tự do|xuyên đêm|kiểm tra/.test(s)) return [0, 1440];
+    if (!s || /tự do|xuyên đêm|kiểm tra|24\/7|mở cả ngày|cả ngày/.test(s)) return [0, 1440];
     if (/săn mây/.test(s)) return [240, 420];
-    const mRange = s.match(/(\d{1,2}):(\d{2})\s*[–\-]\s*(\d{1,2}):(\d{2})/);
+    const mRange = s.match(/(\d{1,2})\s*[:h]\s*(\d{0,2})\s*[–\-~đến]+\s*(\d{1,2})\s*[:h]\s*(\d{0,2})/);
     if (mRange) {
-      const a = Number(mRange[1]) * 60 + Number(mRange[2]);
-      let b = Number(mRange[3]) * 60 + Number(mRange[4]);
+      const a = Number(mRange[1]) * 60 + Number(mRange[2] || 0);
+      let b = Number(mRange[3]) * 60 + Number(mRange[4] || 0);
       if (b <= a) b = 1440;
-      return [a, b];
+      return [Math.max(0, Math.min(1440, a)), Math.max(0, Math.min(1440, b))];
     }
-    const mFrom = s.match(/từ\s*(\d{1,2}):(\d{2})/);
-    if (mFrom) return [Number(mFrom[1]) * 60 + Number(mFrom[2]), 1380];
+    const mFrom = s.match(/từ\s*(\d{1,2})\s*[:h]\s*(\d{0,2})/);
+    if (mFrom) return [Math.max(0, Math.min(1440, Number(mFrom[1]) * 60 + Number(mFrom[2] || 0))), 1380];
     if (/sáng sớm/.test(s)) return [330, 600];
     if (/sáng\s*[–\-]\s*trưa/.test(s)) return [420, 840];
     if (/sáng\s*[–\-]\s*chiều/.test(s)) return [450, 1050];
@@ -283,13 +283,35 @@
     };
   }
 
+  const MAX_CACHE_ENTRIES = 160;
+  const OSRM_TIMEOUT_MS = 4500;
   const cache = new Map();
   try { const c = JSON.parse(localStorage.getItem('dl27-osrm') || '{}'); for (const k in c) cache.set(k, c[k]); } catch {}
-  const persist = () => { try { localStorage.setItem('dl27-osrm', JSON.stringify(Object.fromEntries(cache))); } catch {} };
+  const persist = () => {
+    try {
+      while (cache.size > MAX_CACHE_ENTRIES) {
+        const oldest = cache.keys().next().value;
+        if (oldest !== undefined) cache.delete(oldest);
+        else break;
+      }
+      localStorage.setItem('dl27-osrm', JSON.stringify(Object.fromEntries(cache)));
+    } catch {}
+  };
   const key = p => p.lng.toFixed(5) + ',' + p.lat.toFixed(5);
   const emitOsrm = (op, ms, ok, cached) => {
     try { window.dispatchEvent(new CustomEvent('dl:api', { detail: { service: 'osrm', op, ms: Math.round(ms), ok, cached: !!cached } })); } catch {}
   };
+  async function fetchJsonWithTimeout(url, ms = OSRM_TIMEOUT_MS) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : 0;
+    try {
+      const r = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+      if (!r.ok) return null;
+      return await r.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
 
   async function matrix(pts) {
     const ks = pts.map(key), id = 'M|' + ks.join(';');
@@ -298,9 +320,8 @@
     const t0 = performance.now();
     try {
       const url = 'https://router.project-osrm.org/table/v1/driving/' + ks.join(';') + '?annotations=duration,distance';
-      const r = await fetch(url);
-      const j = await r.json();
-      if (j.code === 'Ok' && j.durations.every(row => row.every(x => x != null))) res = {dur: j.durations, dist: j.distances, est: false};
+      const j = await fetchJsonWithTimeout(url);
+      if (j && j.code === 'Ok' && j.durations.every(row => row.every(x => x != null))) res = {dur: j.durations, dist: j.distances, est: false};
       emitOsrm('table', performance.now() - t0, !!res, false);
     } catch { emitOsrm('table', performance.now() - t0, false, false); }
     if (!res) {
@@ -324,9 +345,8 @@
     if (cache.has(id)) { emitOsrm('leg (cache)', 0, true, true); return cache.get(id); }
     const t0 = performance.now();
     try {
-      const r = await fetch('https://router.project-osrm.org/route/v1/driving/' + key(a) + ';' + key(b) + '?overview=full&geometries=geojson');
-      const j = await r.json();
-      if (j.code === 'Ok') {
+      const j = await fetchJsonWithTimeout('https://router.project-osrm.org/route/v1/driving/' + key(a) + ';' + key(b) + '?overview=full&geometries=geojson');
+      if (j && j.code === 'Ok') {
         const x = {coords: j.routes[0].geometry.coordinates.map(c => [c[1], c[0]]), dur: j.routes[0].duration, dist: j.routes[0].distance};
         emitOsrm('route', performance.now() - t0, true, false);
         cache.set(id, x); persist(); return x;
@@ -531,13 +551,46 @@
         if (!best || r.cost < best.cost) best = {...r, order: ord.slice()};
       });
     } else {
+      // Khởi tạo theo khung giờ mở cửa + điểm gần nhất, sau đó tinh chỉnh bằng 2-opt & relocate
       const left = new Set(stops.map((_, i) => i)), ord = []; let cur = 0;
       while (left.size) {
         let b = null;
         for (const i of left) if (b == null || M.dist[cur][i + 1] < M.dist[cur][b + 1]) b = i;
         ord.push(b); left.delete(b); cur = b + 1;
       }
-      best = {...simulate(ord, stops, M, endIdx, startT, pts), order: ord};
+      best = { ...simulate(ord, stops, M, endIdx, startT, pts), order: ord.slice() };
+      let curOrd = ord.slice();
+      for (let pass = 0; pass < 4; pass++) {
+        let improved = false;
+        // 2-opt reversal
+        for (let i = 0; i < n - 1; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const cand = curOrd.slice(0, i).concat(curOrd.slice(i, j + 1).reverse(), curOrd.slice(j + 1));
+            const r = simulate(cand, stops, M, endIdx, startT, pts);
+            if (r.cost + 0.01 < best.cost) {
+              best = { ...r, order: cand };
+              curOrd = cand;
+              improved = true;
+            }
+          }
+        }
+        // Single-stop relocate
+        for (let i = 0; i < n; i++) {
+          const item = curOrd[i];
+          const without = curOrd.slice(0, i).concat(curOrd.slice(i + 1));
+          for (let j = 0; j < n; j++) {
+            if (j === i) continue;
+            const cand = without.slice(0, j).concat([item], without.slice(j));
+            const r = simulate(cand, stops, M, endIdx, startT, pts);
+            if (r.cost + 0.01 < best.cost) {
+              best = { ...r, order: cand };
+              curOrd = cand;
+              improved = true;
+            }
+          }
+        }
+        if (!improved) break;
+      }
     }
     best.startT = startT;
     if (auto) {

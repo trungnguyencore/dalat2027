@@ -7,8 +7,50 @@ const zlib = require('node:zlib');
 
 const CACHE_TTL_MS = 60 * 1000;
 const TICKET_TTL_MS = 45 * 1000;
+const FETCH_TIMEOUT_MS = 8000;
+const MAX_XLSX_BYTES = 5 * 1024 * 1024;
+const RATE_WINDOW_MS = 5 * 60 * 1000;
+const RATE_MAX_FAILS = 12;
+const failMap = new Map();
 let sheetMetaCache = { meta: null, at: 0 };
 let workbookCache = { id: '', parsed: null, at: 0 };
+
+function clientIp(req) {
+  const xf = req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip']);
+  if (xf) return String(xf).split(',')[0].trim().slice(0, 64);
+  return String(req.socket?.remoteAddress || 'local').slice(0, 64);
+}
+
+function checkRateLimit(ip) {
+  const now = Date.now();
+  const rec = failMap.get(ip);
+  if (!rec) return { blocked: false, retrySec: 0 };
+  const fresh = rec.filter(ts => now - ts < RATE_WINDOW_MS);
+  if (fresh.length) failMap.set(ip, fresh);
+  else failMap.delete(ip);
+  return { blocked: fresh.length >= RATE_MAX_FAILS, retrySec: fresh.length ? Math.ceil((RATE_WINDOW_MS - (now - fresh[0])) / 1000) : 0 };
+}
+
+function recordFail(ip) {
+  const now = Date.now();
+  const list = (failMap.get(ip) || []).filter(ts => now - ts < RATE_WINDOW_MS);
+  list.push(now);
+  failMap.set(ip, list);
+  if (failMap.size > 500) {
+    const firstKey = failMap.keys().next().value;
+    if (firstKey) failMap.delete(firstKey);
+  }
+}
+
+async function fetchWithTimeout(url, opts = {}, ms = FETCH_TIMEOUT_MS) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    return await fetch(url, { ...opts, signal: ctrl.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function readBody(req) {
   return new Promise(resolve => {
@@ -56,7 +98,7 @@ async function resolveServerSheetMeta(expectedPasscode, forceRefresh = false) {
   const supaKey = String(process.env.SUPABASE_ANON_KEY || '').trim();
   if (!supaUrl || !supaKey || !expectedPasscode) return null;
 
-  const r = await fetch(`${supaUrl}/rest/v1/kv?id=eq.cfg%3AsheetUrl&select=data`, {
+  const r = await fetchWithTimeout(`${supaUrl}/rest/v1/kv?id=eq.cfg%3AsheetUrl&select=data`, {
     headers: {
       apikey: supaKey,
       Authorization: `Bearer ${supaKey}`,
@@ -466,9 +508,12 @@ async function fetchParsedWorkbook(meta, forceRefresh = false) {
     return { parsed: workbookCache.parsed, cached: true, updatedAt: workbookCache.at };
   }
   const exportUrl = `https://docs.google.com/spreadsheets/d/${meta.id}/export?format=xlsx`;
-  const r = await fetch(exportUrl, { redirect: 'follow' });
+  const r = await fetchWithTimeout(exportUrl, { redirect: 'follow' });
   if (!r.ok) throw new Error(`Không tải được Google Sheets (HTTP ${r.status}). Kiểm tra quyền chia sẻ.`);
+  const cl = Number(r.headers.get('content-length') || 0);
+  if (cl > MAX_XLSX_BYTES) throw new Error('File Google Sheets vượt quá giới hạn 5 MB.');
   const arr = await r.arrayBuffer();
+  if (arr.byteLength > MAX_XLSX_BYTES) throw new Error('File Google Sheets vượt quá giới hạn 5 MB.');
   const parsed = parseXlsxBuffer(Buffer.from(arr));
   workbookCache = { id: meta.id, parsed, at: Date.now() };
   return { parsed, cached: false, updatedAt: workbookCache.at };
@@ -479,6 +524,7 @@ async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
 
   const reply = (code, payload) => {
     const ms = Math.max(1, Math.round(performance.now() - t0));
@@ -494,13 +540,21 @@ async function handler(req, res) {
 
   const q = req.query || {};
 
-  // POST: xin vé mở/chỉnh sửa Google Sheets (phải xác thực lại mật khẩu nhóm)
+  // POST: xin vé mở/chỉnh sửa Google Sheets (phải xác thực lại mật khẩu nhóm + chống brute-force)
   if (req.method === 'POST') {
+    const ip = clientIp(req);
+    const rl = checkRateLimit(ip);
+    if (rl.blocked) {
+      res.setHeader('Retry-After', String(rl.retrySec || 60));
+      return reply(429, { ok: false, error: 'Thử sai quá nhiều lần. Vui lòng đợi ít phút.' });
+    }
     const body = await readBody(req);
     const code = String(body.passcode || '').trim().toLowerCase();
     if (!code || !safeEqual(code, expected)) {
+      recordFail(ip);
       return reply(401, { ok: false, error: 'Sai mật khẩu nhóm. Vui lòng thử lại.' });
     }
+    failMap.delete(ip);
     const mode = body.mode === 'edit' ? 'edit' : 'view';
     const meta = await resolveServerSheetMeta(expected, false);
     if (!meta) {
@@ -525,7 +579,8 @@ async function handler(req, res) {
       res.writeHead(401, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
-        'Referrer-Policy': 'no-referrer'
+        'Referrer-Policy': 'no-referrer',
+        'X-Frame-Options': 'DENY'
       });
       res.end('<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Hết hạn phiên</title></head><body style="font-family:system-ui;padding:40px;text-align:center"><h2>Phiên mở Google Sheets đã hết hạn hoặc không hợp lệ</h2><p>Vui lòng quay lại web Đà Lạt 2027 và xác nhận lại mật khẩu nhóm.</p></body></html>');
       return;
@@ -570,5 +625,6 @@ handler.parseXlsxBuffer = parseXlsxBuffer;
 handler.extractSheetMeta = extractSheetMeta;
 handler.createTicket = createTicket;
 handler.verifyTicket = verifyTicket;
+handler._resetRateLimit = () => failMap.clear();
 
 module.exports = handler;

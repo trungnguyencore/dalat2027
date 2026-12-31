@@ -1,57 +1,49 @@
 # Đà Lạt 2027 — Web lập kế hoạch nhóm
 
-- **Web đang chạy (Production):** https://dalat2027.vercel.app
+- **Production:** https://dalat2027.vercel.app
 - **Repo GitHub:** https://github.com/trungnguyencore/dalat2027
-- **Nhánh làm việc:**
-  - `main`: **Production** — chỉ khi gộp Pull Request (hoặc push) vào `main` thì mới tự động cập nhật lên https://dalat2027.vercel.app.
-  - `dev`: **Development** — nhánh làm việc chung của các dev; push lên `dev` chỉ chạy kiểm tra CI, **không** đụng vào bản chính.
 
-## 1. Clone & chạy ngay trên máy (chỉ cần bỏ file `.env` vào thư mục clone)
+## 1. Tính năng chính (`v59`)
 
-```bash
-git clone https://github.com/trungnguyencore/dalat2027.git
-cd dalat2027
-git checkout dev
-```
+- **4 tab giao diện Liquid Glass (Sáng / Tối, PC & Mobile):**
+  1. **Lộ trình (`#lo-trinh`):** 20 mẫu lịch trình gọn trong bán kính `≤ 7.1 km` quanh Đà Lạt, bản đồ OpenStreetMap màu gốc + trình phát tuyến đường, thời tiết Đà Lạt realtime cache SWR, lịch tập trung 2 nhóm `11/1 → 12/1`, **Xuất lịch đa định dạng** (`.xlsx`, `.html`/In PDF, `.ics` Google/Apple Calendar, `.json`, `.csv`, Zalo).
+  2. **Timeline (`#timeline`):** proxy server `/api/sheet` render bảng Google Sheets native **chỉ xem** (ẩn hoàn toàn link/ID khỏi GitHub, DOM/F12 & `/api/auth`), hỗ trợ lăn chuột / 2 ngón pinch zoom, kéo pan, toàn màn hình; mở hoặc yêu cầu quyền Write phải xác nhận lại mật khẩu nhóm qua vé HMAC 45 giây.
+  3. **Địa điểm (`#dia-diem`):** 90 địa điểm Đà Lạt, tìm kiếm/lọc/sắp xếp, modal chi tiết ảnh + menu/giá vé + bình chọn nhóm, cảnh báo điểm xa trung tâm.
+  4. **Chi phí (`#chi-phi`):** bảng tính công thức sống (`=500+300`, `200x2`), trạng thái đóng linh hoạt (`Chưa → Đủ ✓ → Thiếu → Không cần`), nắm kéo thả nguyên 1 hàng mượt trong khuôn `tbody` (PC + Mobile), xuất `.xlsx` (công thức thật), `.html`, `.json`, `.csv`, cùng tab **Dự trù** theo hạng mục.
 
-1. **Bỏ file `.env`** (do trưởng nhóm gửi riêng, gồm 3 biến như trong [.env.example](.env.example)) vào ngay thư mục `dalat2027/` (hoặc `dalat2027/web/`).
-   - File `.env` đã bị chặn sẵn trong `.gitignore` nên `git add .` sẽ **không bao giờ đẩy nhầm `.env` lên GitHub**.
-   - Nếu không có `.env`, web vẫn chạy bình thường ở chế độ offline `localStorage` (mã nhóm local: `dalat2027`).
-2. **Chạy server dev (không cần `npm install`):**
+## 2. Chạy local nhanh (không cần `npm install`)
+
+1. Copy `.env.example` thành `.env` (hoặc `web/.env`) và điền biến môi trường nhóm.
+   - `.env`, `*.sql`, `*.xlsx`, `*.csv` đều đã bị chặn trong `.gitignore`.
+2. Chạy dev server:
    ```bash
    npm run dev
-   # hoặc: node dev.js
    ```
-   Mở **http://localhost:3000** — chạy đầy đủ cả giao diện web, `/api/auth`, `/api/resolve` và đồng bộ Supabase giống hệt bản Vercel.
+   Mở **http://localhost:3000** (chạy đủ web tĩnh + `/api/auth` + `/api/sheet` + `/api/weather` + `/api/resolve`).
+3. Kiểm tra cú pháp toàn bộ 10 file JS trước khi push:
+   ```bash
+   npm run check
+   ```
 
-## 2. Quy trình Pull / Push & Gộp lên Production (`dev` → PR → `main`)
+## 3. Cấu trúc thư mục
 
-```bash
-# Luôn làm việc trên nhánh dev
-git checkout dev
-git pull origin dev
-
-# Kiểm tra lỗi cú pháp trước khi đẩy
-npm run check
-
-# Đẩy lên nhánh dev
-git add .
-git commit -m "Mô tả thay đổi"
-git push origin dev
+```text
+dalat2027/
+├── .env.example            # Mẫu biến môi trường (trống giá trị)
+├── .github/workflows/      # CI check & auto-deploy Production
+├── dev.js                  # Dev server local mô phỏng Vercel
+├── package.json            # Scripts: dev, check
+├── REPORT.md               # Nhật ký kiểm toán & nâng cấp hệ thống
+└── web/                    # Thư mục deploy chính trên Vercel
+    ├── index.html          # Khung HTML 4 tab + modals
+    ├── styles.css          # Liquid Glass UI (Light/Dark, Mobile/PC)
+    ├── app.js              # Logic giao diện, tương tác, đồng bộ
+    ├── route.js            # Thuật toán tối ưu đường đi & OSRM fallback
+    ├── store.js            # Đồng bộ Supabase Realtime + localStorage
+    ├── export.js           # Xuất Chi phí & Lịch trình (.xlsx/.html/.ics/.json/.csv)
+    ├── data.js             # 90 địa điểm & lịch mặc định
+    ├── config.js           # Cấu hình fallback offline
+    ├── vercel.json         # Security headers & Edge SWR cache
+    ├── api/                # Serverless APIs: auth, sheet, weather, resolve
+    └── tools/              # Script tạo data (bị loại khỏi deploy Vercel)
 ```
-
-- Khi chưa muốn đưa lên web chính: cứ để trên **`dev`** (GitHub Actions vẫn tự check lỗi cú pháp giúp bạn).
-- Khi xong và muốn cập nhật lên https://dalat2027.vercel.app: mở **Pull Request từ `dev` → `main`** trên GitHub rồi bấm **Merge** → GitHub Actions kiểm tra đạt chuẩn và **tự động cập nhật Vercel Production** (không cần cài hay đăng nhập Vercel).
-
-> **Mẹo chống cache:** Khi sửa `styles.css`, `app.js`, `route.js`, `store.js` hoặc `data.js`, tăng số `?v=...` trong `web/index.html` lên 1 đơn vị.
-
-## 3. Cấu trúc mã nguồn (`web/`)
-
-- `dev.js`, `package.json`: dev server local đọc `.env` tự động + lệnh `npm run check`.
-- `web/index.html`: khung HTML 4 tab (`Lộ trình`, `Địa điểm`, `Chi phí`, `Lịch`) + bảng theo dõi độ trễ API (`ms`).
-- `web/styles.css`: giao diện **Liquid Glass** (Light/Dark, Mobile & Desktop, animation mượt, giữ 100% màu gốc bản đồ OpenStreetMap).
-- `web/app.js`: logic giao diện, trình phát lộ trình, bảng Excel chi phí, lịch rảnh, lọc 70 địa điểm, theo dõi & ping độ trễ API (`ms`).
-- `web/route.js`: thuật toán định tuyến OSRM đi thẳng tới đỉnh quay đầu `C` → cho phép trùng đường chiều về & rẽ 1 nhánh gọn → về Phòng.
-- `web/store.js`: đồng bộ thời gian thực qua Supabase (`public.kv`) + đo độ trễ `ms` + fallback `localStorage`.
-- `web/data.js`: 70 địa điểm đã lọc seeding & lịch mặc định (**không sửa tay** — sửa `web/tools/build_data.py` rồi chạy `python tools/build_data.py` trong `web/`).
-- `web/api/auth.js`, `web/api/resolve.js`: Vercel serverless functions đọc hoàn toàn từ biến môi trường (`GROUP_PASSCODE`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`) và trả `Server-Timing` + `ms`.

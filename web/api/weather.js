@@ -36,8 +36,16 @@ function warm() {
 module.exports = async (req, res) => {
   const t0 = performance.now();
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+
+  if (req.method && req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    const ms = Math.max(1, Math.round(performance.now() - t0));
+    return res.status(405).json({ error: 'Method not allowed', ms });
+  }
+
   res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=900');
-  res.setHeader('Access-Control-Allow-Origin', '*');
 
   const now = Date.now();
   if (memCache) {

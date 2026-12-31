@@ -84,6 +84,7 @@
   let sheetFullscreen = false;
   let psGateMode = 'view';
   let psFallbackGoUrl = '';
+  let isRowDragging = false;
 
   // ---------- theo dõi tương tác & độ trễ API (ms) ----------
   const API_META = {
@@ -488,11 +489,13 @@
         if (sp?.rs > 1) attrs.push(`rowspan="${sp.rs}"`);
         if (sp?.cs > 1) attrs.push(`colspan="${sp.cs}"`);
         const st = [];
-        if (cl?.bg) {
-          st.push(`background:${cl.bg}`);
-          if (!cl.fg) st.push(`color:${hexLuma(cl.bg) < 0.44 ? '#FFFFFF' : '#111814'}`);
+        const safeBg = cl?.bg && /^#[0-9A-Fa-f]{6}$/.test(cl.bg) ? cl.bg : '';
+        const safeFg = cl?.fg && /^#[0-9A-Fa-f]{6}$/.test(cl.fg) ? cl.fg : '';
+        if (safeBg) {
+          st.push(`background:${safeBg}`);
+          if (!safeFg) st.push(`color:${hexLuma(safeBg) < 0.44 ? '#FFFFFF' : '#111814'}`);
         }
-        if (cl?.fg) st.push(`color:${cl.fg}`);
+        if (safeFg) st.push(`color:${safeFg}`);
         if (cl?.b) st.push('font-weight:800');
         if (cl?.i) st.push('font-style:italic');
         if (cl?.sz) st.push(`font-size:${Math.max(11, Math.min(19, Math.round(cl.sz * 0.85)))}px`);
@@ -3063,7 +3066,7 @@
         const op = s[i++];
         const right = parseFactor();
         if (!Number.isFinite(right)) return NaN;
-        left = op === '*' ? left * right : (right === 0 ? 0 : left / right);
+        left = op === '*' ? left * right : (right === 0 ? NaN : left / right);
       }
       return left;
     };
@@ -3845,7 +3848,7 @@
     renderGate();
     if (!typingFix) renderPlaces();
     renderBudget();
-    if (!typingSheet) renderExcel();
+    if (!typingSheet && !isRowDragging) renderExcel();
     setCostSub(curCostSub);
     renderNativeSheetTable();
     if (activeModalPid && $('place-modal') && !$('place-modal').hidden) {
@@ -4138,6 +4141,14 @@
 
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape') {
+      if (document.activeElement?.id === 'place-search' && searchQ) {
+        searchQ = '';
+        $('place-search').value = '';
+        if ($('place-search-clear')) $('place-search-clear').hidden = true;
+        renderPlaces();
+        e.preventDefault();
+        return;
+      }
       const { closed, closedApi } = closeFloatingPanels();
       if (closed > 0) {
         e.preventDefault();
@@ -5424,6 +5435,33 @@
       psVp.addEventListener('pointerup', endPan);
       psVp.addEventListener('pointercancel', endPan);
       psVp.addEventListener('pointerleave', endPan);
+      // 2-finger pinch-to-zoom trên điện thoại
+      let pinch = null;
+      const touchDist = ts => Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
+      psVp.addEventListener('touchstart', e => {
+        if (e.touches.length === 2 && psData && psData.length) {
+          panState = null;
+          psVp.classList.remove('panning');
+          pinch = {
+            dist: Math.max(10, touchDist(e.touches)),
+            zoom: psZoom,
+            mx: (e.touches[0].clientX + e.touches[1].clientX) / 2,
+            my: (e.touches[0].clientY + e.touches[1].clientY) / 2
+          };
+        }
+      }, { passive: true });
+      psVp.addEventListener('touchmove', e => {
+        if (pinch && e.touches.length === 2) {
+          e.preventDefault();
+          const d = touchDist(e.touches);
+          const mx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+          const my = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+          applySheetZoom(pinch.zoom * (d / pinch.dist), mx, my);
+        }
+      }, { passive: false });
+      const endPinch = e => { if (!e.touches || e.touches.length < 2) pinch = null; };
+      psVp.addEventListener('touchend', endPinch, { passive: true });
+      psVp.addEventListener('touchcancel', endPinch, { passive: true });
     }
     $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
     renderApiPop();
@@ -5510,6 +5548,7 @@
           return;
         }
         rowDrag.active = true;
+        isRowDragging = true;
         rowDrag.tbody.classList.add('is-reordering');
         rowDrag.tr.classList.add('row-dragging');
         rowDrag.rows.forEach(el => { if (el !== rowDrag.tr) el.classList.add('row-shift'); });
@@ -5544,6 +5583,7 @@
       if (!rowDrag || (e && e.pointerId !== rowDrag.pointerId)) return;
       const d = rowDrag;
       rowDrag = null;
+      isRowDragging = false;
       resetRowDragDom();
       if (d.active && d.fromIdx !== d.toIdx) {
         if (!needMe()) return;

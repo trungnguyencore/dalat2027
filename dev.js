@@ -92,6 +92,9 @@ const server = http.createServer(async (req, res) => {
   }
   res.setHeader('Content-Type', MIME[path.extname(full)] || 'application/octet-stream');
   res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'DENY');
   fs.createReadStream(full).pipe(res);
 });
 
@@ -100,5 +103,5 @@ server.listen(PORT, '127.0.0.1', () => {
   const hasCloud = Boolean(process.env.GROUP_PASSCODE && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   console.log(`\n  Da Lat 2027 Dev Server -> http://localhost:${PORT}`);
   console.log(`  Env files: ${loadedEnvs.length ? loadedEnvs.join(', ') : '(không có — chạy offline localStorage, mã: dalat2027)'}`);
-  console.log(`  Mode:      ${hasCloud ? 'CLOUD (Supabase + /api/auth + /api/resolve)' : 'LOCAL OFFLINE'}\n`);
+  console.log(`  Mode:      ${hasCloud ? 'CLOUD (Supabase + /api/auth + /api/sheet + /api/weather + /api/resolve)' : 'LOCAL OFFLINE'}\n`);
 });

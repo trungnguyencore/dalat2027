@@ -35,8 +35,12 @@
   --card-glass:light-dark(rgba(255,255,255,.72),rgba(20,26,23,.70));
   --ink:light-dark(#141a17,#eef3f0);
   --mute:light-dark(#525f58,#9aa8a0);
-  --line:light-dark(rgba(24,42,33,.11),rgba(255,255,255,.09));
-  --line2:light-dark(rgba(24,42,33,.20),rgba(255,255,255,.16));
+  --line:light-dark(rgba(24,42,33,.11),rgba(255,255,255,.11));
+  --line2:light-dark(rgba(24,42,33,.20),rgba(255,255,255,.19));
+  --sheet-cell-bg:light-dark(#ffffff,#171f1b);
+  --sheet-cell-ink:light-dark(#111814,#e8f0ec);
+  --sheet-cell-bd:light-dark(rgba(20,28,24,.28),rgba(255,255,255,.16));
+  --sheet-outer-bd:light-dark(#18221d,rgba(94,189,148,.42));
   --btn-border:light-dark(rgba(24,42,33,.16),rgba(255,255,255,.14));
   --btn-shadow:light-dark(0 2px 8px rgba(16,28,22,.06),0 4px 12px rgba(0,0,0,.32));
   --shadow:light-dark(0 2px 8px rgba(16,28,22,.05),0 2px 10px rgba(0,0,0,.32));
@@ -157,6 +161,8 @@ button,select,input{font:inherit;font-size:15px}
 /* Liquid Glass Buttons & Form Controls */
 button,.btn{
   cursor:pointer;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
   min-height:40px;
   border-radius:12px;
   border:1px solid var(--btn-border);
@@ -235,7 +241,7 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .icon-text-btn{gap:6px}
 .icon-text-btn svg{display:block;flex:none}
 
-select,input[type=text],input[type=password],input[type=search]{
+select,input[type=text],input[type=password],input[type=search],input[type=url],textarea{
   min-height:42px;
   border-radius:11px;
   border:1px solid var(--btn-border);
@@ -247,9 +253,31 @@ select,input[type=text],input[type=password],input[type=search]{
   box-shadow:inset 0 1px 0 var(--glass-rim);
   transition:border-color .18s var(--ease-spring),background-color .18s var(--ease-spring),box-shadow .18s var(--ease-spring);
 }
-select:hover,input[type=text]:hover,input[type=password]:hover,input[type=search]:hover{border-color:var(--pine-bd);background:var(--glass-btn-hover)}
-select:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus{border-color:var(--pine);background:var(--glass-strong)}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:.82}
+select:hover,input[type=text]:hover,input[type=password]:hover,input[type=search]:hover,input[type=url]:hover,textarea:hover{border-color:var(--pine-bd);background:var(--glass-btn-hover)}
+select:focus,input[type=text]:focus,input[type=password]:focus,input[type=search]:focus,input[type=url]:focus,textarea:focus{border-color:var(--pine);background:var(--glass-strong)}
 select option{background:var(--card);color:var(--ink)}
+
+/* Leaflet controls & popup Dark/Light harmony (map tiles remain 100% full color) */
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{
+  background:var(--glass-strong)!important;
+  color:var(--ink)!important;
+  border:1px solid var(--line2);
+  box-shadow:var(--glass-shadow-hover)!important;
+  backdrop-filter:blur(18px) saturate(180%);
+  -webkit-backdrop-filter:blur(18px) saturate(180%);
+}
+.leaflet-popup-close-button{color:var(--mute)!important}
+.leaflet-popup-close-button:hover{color:var(--pine)!important}
+.leaflet-bar a,.leaflet-bar button{
+  background:var(--glass-strong)!important;
+  color:var(--ink)!important;
+  border-color:var(--line2)!important;
+}
+.leaflet-bar a:hover,.leaflet-bar button:hover{
+  background:var(--pine-soft)!important;
+  color:var(--pine)!important;
+}
 
 summary{
   cursor:pointer;
@@ -2904,6 +2932,8 @@ form.f{display:grid;gap:10px}
 @media(max-width:960px){
   .daytabs-row{flex-direction:column;align-items:stretch;gap:8px}
   .daytabs-actions{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;width:100%}
+  .daytabs-actions .export-anchor{width:100%}
+  .daytabs-actions .export-pop{right:0;width:min(268px,calc(100vw - 24px))}
   .copy-trip-btn{width:44px;min-height:44px;padding:0!important;border-radius:12px!important}
   .copy-trip-lbl{display:none}
   .daygrid{grid-template-columns:minmax(0,1fr);gap:14px}
@@ -2919,6 +2949,7 @@ form.f{display:grid;gap:10px}
 
 /* ========== RESPONSIVE: MOBILE (<= 768px) ========== */
 @media(max-width:768px){
+  select,input[type=text],input[type=password],input[type=search],input[type=url]{font-size:16px}
   header{padding:10px 12px 9px}
   .topbar{gap:6px}
   .brand{gap:7px;flex:1 1 auto;min-width:0}
@@ -3052,7 +3083,7 @@ form.f{display:grid;gap:10px}
   .session-head .s-meta{display:none}
   .sess-add-btn{min-height:34px!important;padding:0 12px!important}
 
-  .node,.leg{grid-template-columns:5.9em minmax(0,1fr);gap:8px}
+  .node,.leg{grid-template-columns:5.4em minmax(0,1fr);gap:8px}
   .tm-inp{font-size:12.5px;min-height:36px;padding:3px 2px}
   .stop{padding:12px}
   .stop-main{gap:9px}
@@ -3572,6 +3603,7 @@ body.modal-open{overflow:hidden}
   width:100%;
   height:clamp(500px,72vh,860px);
   overflow:auto;
+  -webkit-overflow-scrolling:touch;
   cursor:grab;
   background:var(--surface);
   scrollbar-width:thin;
@@ -3593,14 +3625,14 @@ body.modal-open{overflow:hidden}
 .ps-sheet-tbl{
   border-collapse:collapse;
   table-layout:fixed;
-  background:#ffffff;
-  color:#111814;
-  border:2px solid #18221d;
-  box-shadow:0 8px 26px rgba(16,32,24,.14);
+  background:var(--sheet-cell-bg);
+  color:var(--sheet-cell-ink);
+  border:2px solid var(--sheet-outer-bd);
+  box-shadow:0 8px 26px rgba(16,32,24,.18);
   user-select:text;
 }
 .ps-sheet-tbl td{
-  border:1px solid rgba(20,28,24,.32);
+  border:1px solid var(--sheet-cell-bd);
   padding:7px 9px;
   font-size:12.5px;
   line-height:1.35;

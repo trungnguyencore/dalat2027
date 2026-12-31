@@ -1,7 +1,21 @@
 {
   "cleanUrls": true,
   "headers": [
-    { "source": "/(.*)", "headers": [ { "key": "Cache-Control", "value": "no-cache" } ] },
-    { "source": "/api/weather", "headers": [ { "key": "Cache-Control", "value": "public, s-maxage=180, stale-while-revalidate=900" } ] }
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-cache" },
+        { "key": "X-Content-Type-Options", "value": "nosniff" },
+        { "key": "Referrer-Policy", "value": "no-referrer" },
+        { "key": "X-Frame-Options", "value": "DENY" },
+        { "key": "Permissions-Policy", "value": "camera=(), microphone=(), geolocation=(self)" }
+      ]
+    },
+    {
+      "source": "/api/weather",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, s-maxage=180, stale-while-revalidate=900" }
+      ]
+    }
   ]
 }

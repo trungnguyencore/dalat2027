@@ -5,9 +5,20 @@ node_modules/
 __pycache__/
 *.pyc
 .DS_Store
+Thumbs.db
+*.log
+*.bak
+*.dump
+
+# Secrets & local environment files
 .env
 .env.*
 web/.env
 web/.env.*
 !.env.example
-!web/.env.example
+
+# Database schemas, data dumps & personal spreadsheets (never push to public GitHub)
+*.sql
+*.xlsx
+*.xls
+*.csv

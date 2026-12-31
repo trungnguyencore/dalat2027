@@ -1,5 +1,8 @@
 tools/
-README.md
-supabase.sql
+*.sql
+*.xlsx
+*.xls
+*.csv
+*.md
 .env
 .env.*
