@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=54">
+  <link rel="stylesheet" href="styles.css?v=55">
 </head>
 
 <body>
@@ -320,7 +320,27 @@
           <div class="xls-bar-util">
             <button type="button" id="xls-preset" class="sm">4 mục cố định</button>
             <button type="button" id="xls-copy" class="sm">Sao chép</button>
-            <button type="button" id="xls-export" class="sm">Xuất .csv</button>
+            <div class="export-anchor">
+              <button type="button" id="xls-export-toggle" class="sm pri-soft" aria-expanded="false" aria-controls="xls-export-menu">Xuất file ▾</button>
+              <div id="xls-export-menu" class="export-pop" role="menu" aria-label="Chọn định dạng xuất file" hidden>
+                <button type="button" role="menuitem" class="export-opt" data-export="xlsx">
+                  <span class="eo-badge xlsx">XLSX</span>
+                  <span class="eo-txt"><strong>Excel (.xlsx)</strong><small>Có công thức =SUM, =Tổng − Thực chi</small></span>
+                </button>
+                <button type="button" role="menuitem" class="export-opt" data-export="html">
+                  <span class="eo-badge html">HTML</span>
+                  <span class="eo-txt"><strong>HTML / In PDF (.html)</strong><small>Mở đẹp trên web, sửa &amp; in PDF</small></span>
+                </button>
+                <button type="button" role="menuitem" class="export-opt" data-export="json">
+                  <span class="eo-badge json">JSON</span>
+                  <span class="eo-txt"><strong>Sao lưu JSON (.json)</strong><small>Toàn bộ dữ liệu &amp; trạng thái</small></span>
+                </button>
+                <button type="button" role="menuitem" class="export-opt" data-export="csv">
+                  <span class="eo-badge csv">CSV</span>
+                  <span class="eo-txt"><strong>Bảng CSV (.csv)</strong><small>Tương thích cơ bản</small></span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -365,7 +385,7 @@
 
         <div class="card xls-card">
           <div class="xls-head-strip">
-            <span class="xls-tip-inline">Đơn vị: <b>nghìn đồng (k)</b> · Gõ phép tính như <code>200x2</code>, <code>500+300</code></span>
+            <span class="xls-tip-inline">Kéo <b>⋮⋮</b> (hoặc <b>↑↓</b>) đổi thứ tự · Gõ <code>200x2</code>, <code>=500+300</code> · Bấm nút trạng thái <b>Đủ / Thiếu / Không cần</b></span>
             <span class="xls-scroll-hint" hidden>Vuốt ngang →</span>
           </div>
           <div class="xls-wrap">
@@ -373,7 +393,7 @@
           </div>
         </div>
         <div class="xls-legend">
-          <span id="xls-meta-note">Tick ✓ khi đã đóng tiền · Ô Thực chi tự động tính Quỹ dư.</span>
+          <span id="xls-meta-note">Trạng thái linh hoạt: bấm nút dưới mỗi ô để xoay <b>Chưa → Đủ ✓ → Thiếu → Không cần</b>. Tiền không bắt buộc.</span>
           <span class="xls-key-hint"><kbd>Enter</kbd> xuống ô · <kbd>↑</kbd><kbd>↓</kbd> đổi dòng</span>
         </div>
 
@@ -461,11 +481,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=54"></script>
-  <script src="data.js?v=54"></script>
-  <script src="route.js?v=54"></script>
-  <script src="store.js?v=54"></script>
-  <script src="app.js?v=54"></script>
+  <script src="config.js?v=55"></script>
+  <script src="data.js?v=55"></script>
+  <script src="route.js?v=55"></script>
+  <script src="store.js?v=55"></script>
+  <script src="export.js?v=55"></script>
+  <script src="app.js?v=55"></script>
 </body>
 
 </html>

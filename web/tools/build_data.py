@@ -1024,19 +1024,41 @@ data = {
     'fixed': src['fixed'],
     'zones': src['zones'],
     'bus': bus,
-    'center': {'lat': 11.9434, 'lng': 108.4372, 'name': 'Vị trí trung tâm tạm (chờ gửi vị trí home)'},
+    'center': {'lat': 11.9412, 'lng': 108.4348, 'name': 'Home chính (khu trung tâm · ẩn vị trí)', 'masked': True, 'radiusM': 280},
+    'homeSub': {
+        'id': 'home-sub',
+        'name': "Home phụ · L'amie Hotel & Studio",
+        'addr': '38/5 Đ. Trần Phú, Phường 4, Đà Lạt, Lâm Đồng',
+        'lat': 11.9379733,
+        'lng': 108.4324086,
+        'link': 'https://www.google.com/maps/place/38%2F5+%C4%90.+Tr%E1%BA%A7n+Ph%C3%BA,+Xu%C3%A2n+H%C6%B0%C6%A1ng+-+%C4%90%C3%A0+L%E1%BA%A1t,+L%C3%A2m+%C4%90%E1%BB%93ng,+Vi%E1%BB%87t+Nam/@11.9379748,108.4316649,18z/data=!3m1!4b1!4m6!3m5!1s0x317113320dfc957d:0x247e711fafc10d47!8m2!3d11.9379733!4d108.4324086!16s%2Fg%2F11f5h43519',
+    },
+    'tripLogistics': {
+        'group2': {
+            'title': '11/1 · 12:00 – 24:00 (Nhóm 2 lên trước)',
+            'members': 'Xào Bò (Thạch) & Trunk',
+            'note': "Lên trước nên không cần đóng tiền xe chung · Check-in Home phụ (L'amie Hotel & Studio, 38/5 Trần Phú) & đi thuê xe máy.",
+        },
+        'group1': {
+            'title': '11/1 · 20:00 → 12/1 · ~03:00 (Nhóm 1)',
+            'members': 'Các thành viên còn lại',
+            'note': 'Tới Đà Lạt tầm 3h sáng 12/1 · hội quân cùng xe từ Home phụ sang Home chính (khu trung tâm · ẩn vị trí) cất đồ rồi đi Ngày 1.',
+        },
+    },
     'places': out,
     'rain': src['rain'],
     'plan': {
         'd1': {'start': 'home', 'startT': 180, 'stops': [
             {'id': 'may-caudat', 'w': 'dawn'}, {'id': 'cf-tuimoto', 'w': 'day'},
-            {'id': 'an-banhcanle', 'w': 'breakfast'}, {'id': 'an-lau668', 'w': 'dinner'},
-            {'id': 'cf-woodstock', 'w': 'night'},
+            {'id': 'an-banhcanle', 'w': 'breakfast'},
+            {'id': 'nh-cuduc', 'w': 'dinner', 'alt': 'an-lau668'},
+            {'id': 'cf-tung', 'w': 'night', 'alt': 'cf-gocctung'},
         ]},
         'd2': {'start': 'home', 'startT': 480, 'stops': [
-            {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-tuyenlam', 'w': 'day'},
-            {'id': 'ci-truclamview', 'w': 'day'}, {'id': 'nh-chodem', 'w': 'dinner'},
-            {'id': 'cf-gocctung', 'w': 'night'},
+            {'id': 'an-banhcanh', 'w': 'breakfast'}, {'id': 'ci-truclamview', 'w': 'day'},
+            {'id': 'ci-tuyenlam', 'w': 'day'},
+            {'id': 'nh-laude', 'w': 'dinner', 'alt': 'nh-oc33'},
+            {'id': 'cf-gocctung', 'w': 'night', 'alt': 'cf-lululola'},
         ]},
         'd3': {'start': 'home', 'startT': 480, 'stops': [
             {'id': 'an-xiumaihd', 'w': 'breakfast'}, {'id': 'cf-melinh', 'w': 'day'},

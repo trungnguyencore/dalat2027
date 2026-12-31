@@ -23,7 +23,7 @@
   const lsSet = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); } catch { } };
   const gmQuery = p => {
     if (!p) return 'Đà Lạt, Lâm Đồng';
-    if (p.temp || p.id === 'home') return 'Chợ Đà Lạt, Đà Lạt, Lâm Đồng';
+    if (p.temp || p.masked || p.id === 'home') return 'Trung tâm Đà Lạt, Lâm Đồng';
     if (p.gmaps) return p.gmaps;
     const nm = String(p.name || '')
       .replace(/\s*\((?:ăn vặt|phòng gia đình[^)]*|biệt thự Pháp|tạm[^)]*)\)\s*/gi, ' ')
@@ -448,9 +448,9 @@
   function homePoint() {
     const h = S.cfg?.home;
     if (h && typeof h.lat === 'number' && typeof h.lng === 'number') {
-      return { id: 'home', name: String(h.name || 'Chỗ ở của nhóm'), lat: h.lat, lng: h.lng, temp: false };
+      return { id: 'home', name: String(h.name || 'Home chính (ẩn vị trí)'), lat: h.lat, lng: h.lng, temp: false, masked: Boolean(h.masked), radiusM: Number(h.radiusM) || 280 };
     }
-    return { id: 'home', name: 'Chỗ ở của nhóm (chờ vị trí)', lat: D.center.lat, lng: D.center.lng, temp: true };
+    return { id: 'home', name: D.center.name || 'Home chính (khu trung tâm · ẩn vị trí)', lat: D.center.lat, lng: D.center.lng, temp: false, masked: true, radiusM: Number(D.center.radiusM) || 280 };
   }
 
   // ---------- ngày đi (chốt cứng: tối 11/1 đi, sáng 12 tới, 14 tối về) ----------
@@ -562,7 +562,13 @@
   });
   function popupHtml(p, opts = {}) {
     if (opts.isHome) {
-      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${p.temp ? 'Tạm tính từ trung tâm · chờ gửi vị trí home' : 'Điểm xuất phát & về phòng'}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a></div></div>`;
+      const meta = p.masked
+        ? `Khu vực gần đúng (~${p.radiusM || 280}m) · Đã ẩn vị trí &amp; tên chỗ ở chính xác`
+        : 'Điểm xuất phát &amp; về phòng';
+      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${meta}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Khu trung tâm</a></div></div>`;
+    }
+    if (opts.isSubHome) {
+      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${esc(p.addr || '')}<br>11/1 (12h–24h): Xào Bò (Thạch) &amp; Trunk check-in &amp; thuê xe · ~3h sáng 12/1 hội quân sang Home chính.</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(okUrl(p.link) ? p.link : gmPlace(p))}">Mở Google Maps</a></div></div>`;
     }
     const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
     const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
@@ -963,13 +969,34 @@
     const bounds = [];
 
     const hm = L.marker([H.lat, H.lng], {
-      icon: pin('H', 'h', H.temp ? 'Phòng' : H.name),
+      icon: pin('H', 'h', H.masked ? 'Home chính' : H.name),
       zIndexOffset: 500
     });
-    hm.bindPopup(popupHtml(H, { isHome: true }), { offset: [0, -14], maxWidth: 250 });
+    hm.bindPopup(popupHtml(H, { isHome: true }), { offset: [0, -14], maxWidth: 260 });
     hm.addTo(layer);
+    if (H.masked) {
+      L.circle([H.lat, H.lng], {
+        radius: H.radiusM || 280,
+        color: '#1e4d3b',
+        weight: 1.5,
+        dashArray: '5 5',
+        fillColor: '#1e4d3b',
+        fillOpacity: 0.09,
+        interactive: false
+      }).addTo(layer);
+    }
     mapMarkers.push(hm);
     bounds.push([H.lat, H.lng]);
+
+    if (dk === 'd1' && D.homeSub && typeof D.homeSub.lat === 'number') {
+      const sh = L.marker([D.homeSub.lat, D.homeSub.lng], {
+        icon: pin('P', 'h-sub', "Home phụ · L'amie"),
+        zIndexOffset: 480
+      });
+      sh.bindPopup(popupHtml(D.homeSub, { isSubHome: true }), { offset: [0, -14], maxWidth: 270 });
+      sh.addTo(layer);
+      bounds.push([D.homeSub.lat, D.homeSub.lng]);
+    }
 
     raw.forEach(({ s, p, pi, sk }, idx) => {
       const m = L.marker([p.lat, p.lng], {
@@ -1029,14 +1056,25 @@
       const sc = !first ? res.best.sched[i - 1] : null;
       const sk = sc ? sessionOf(sc.arr) : '';
       const pi = !first ? res.pl.stops.findIndex(x => x.id === p.key) : -1;
-      const lbl = first ? (res.H.temp ? 'Phòng' : res.H.name) : p.name;
+      const lbl = first ? (res.H.masked ? 'Home chính' : res.H.name) : p.name;
       const cls = first ? 'h' : `${sk} ${p.approx ? 'ap' : ''} ${isHl ? 'active' : ''}`;
       const m = L.marker([p.lat, p.lng], {
         icon: pin(first ? 'H' : String(i), cls, lbl),
         zIndexOffset: isHl ? 950 : first ? 500 : 100
       });
       if (first) {
-        m.bindPopup(popupHtml(res.H, { isHome: true }), { offset: [0, -14], maxWidth: 250 });
+        m.bindPopup(popupHtml(res.H, { isHome: true }), { offset: [0, -14], maxWidth: 260 });
+        if (res.H.masked) {
+          L.circle([res.H.lat, res.H.lng], {
+            radius: res.H.radiusM || 280,
+            color: '#1e4d3b',
+            weight: 1.5,
+            dashArray: '5 5',
+            fillColor: '#1e4d3b',
+            fillOpacity: 0.09,
+            interactive: false
+          }).addTo(layer);
+        }
       } else {
         m.bindPopup(popupHtml(p, { dk: curDay, pi, arr: sc?.arr }), { offset: [0, -14], maxWidth: 250 });
         m.on('click', () => onMarkerSelect(i - 1));
@@ -1044,6 +1082,15 @@
       m.addTo(layer);
       mapMarkers.push(m);
     });
+    if (curDay === 'd1' && D.homeSub && typeof D.homeSub.lat === 'number') {
+      const sh = L.marker([D.homeSub.lat, D.homeSub.lng], {
+        icon: pin('P', 'h-sub', "Home phụ · L'amie"),
+        zIndexOffset: 480
+      });
+      sh.bindPopup(popupHtml(D.homeSub, { isSubHome: true }), { offset: [0, -14], maxWidth: 270 });
+      sh.addTo(layer);
+      b.push([D.homeSub.lat, D.homeSub.lng]);
+    }
     if (b.length) map.fitBounds(b, MAP_FIT_OPTS);
     requestAnimationFrame(syncMapLabelDensity);
     updateSimStep(hlIdx);
@@ -1234,22 +1281,22 @@
       desc: 'Săn mây Cầu Đất · Tuyền Lâm – Thiền viện · Đèo Tà Nung · Tối tối đa 2 điểm (Ăn + Cà phê view tối).',
       days: {
         d1: {
-          label: 'Ngày 1 · Cầu Đất – Lẩu gà – Woodstock', startT: 180, stops: [
+          label: 'Ngày 1 · Cầu Đất – Nướng Cu Đức – Cà phê Tùng', startT: 180, stops: [
             { id: 'may-caudat', alt: 'may-diengio', w: 'dawn' },
             { id: 'ci-linhphuoc', alt: 'ci-xomleo', w: 'day' },
             { id: 'cf-tuimoto', alt: 'cf-cheoveooo', w: 'day' },
             { id: 'an-banhcanle', alt: 'an-banhcancaybo', w: 'breakfast' },
-            { id: 'an-lau668', alt: 'an-taongo', w: 'dinner' },
-            { id: 'cf-woodstock', alt: 'cf-ocuamuadong', w: 'night' }
+            { id: 'nh-cuduc', alt: 'an-lau668', w: 'dinner' },
+            { id: 'cf-tung', alt: 'cf-gocctung', w: 'night' }
           ]
         },
         d2: {
-          label: 'Ngày 2 · Tuyền Lâm – Chợ đêm – Góc của Tùng', startT: 480, stops: [
+          label: 'Ngày 2 · Tuyền Lâm – Lẩu dê – Góc của Tùng', startT: 480, stops: [
             { id: 'an-banhcanh', alt: 'an-banhuotthao', w: 'breakfast' },
             { id: 'ci-robin', alt: 'ci-dinh3', w: 'day' },
             { id: 'ci-datanla', alt: 'ci-duongham', w: 'day' },
             { id: 'ci-tuyenlam', alt: 'ci-truclamview', w: 'day' },
-            { id: 'nh-chodem', alt: 'nh-fungichingu', w: 'dinner' },
+            { id: 'nh-laude', alt: 'nh-oc33', w: 'dinner' },
             { id: 'cf-gocctung', alt: 'cf-lululola', w: 'night' }
           ]
         },
@@ -2356,6 +2403,28 @@
     </div>`;
     };
 
+    const arrivalCardHtml = () => {
+      if (di !== 0 || !D.tripLogistics) return '';
+      const g2 = D.tripLogistics.group2, g1 = D.tripLogistics.group1;
+      const subUrl = okUrl(D.homeSub?.link) ? D.homeSub.link : gmPlace(D.homeSub);
+      return `<div class="arrival-card" aria-label="Lịch tập trung 11/1 đến 12/1">
+        <div class="arrival-head"><span>Lịch tập trung 11/1 → sáng 12/1</span><span class="pill-mute">2 nhóm</span></div>
+        <div class="arrival-grid">
+          <div class="arr-item">
+            <strong>${esc(g2.title)}</strong>
+            <span class="arr-who">${esc(g2.members)}</span>
+            <span class="arr-note">${esc(g2.note)}</span>
+            <div class="arr-acts"><a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(subUrl)}">${ICO_PIN}<span>Home phụ · L'amie</span></a></div>
+          </div>
+          <div class="arr-item">
+            <strong>${esc(g1.title)}</strong>
+            <span class="arr-who">${esc(g1.members)}</span>
+            <span class="arr-note">${esc(g1.note)}</span>
+          </div>
+        </div>
+      </div>`;
+    };
+
     // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
     renderWeather();
     if (!built) {
@@ -2364,8 +2433,9 @@
 
       let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
       h += dayBriefHtml();
+      h += arrivalCardHtml();
       h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-      <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
+      <div class="sub">${H.masked ? (di === 0 ? 'Nhóm 1 tới ~3h sáng 12/1 hội quân cùng xe từ Home phụ sang cất đồ → đi săn mây' : 'Home chính (đã ẩn vị trí chính xác · khu trung tâm)') : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
       for (const sk of ['morn', 'aft', 'eve']) {
         const items = bySess[sk];
@@ -2463,8 +2533,9 @@
       }
     }
 
+    h += arrivalCardHtml();
     h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
-    <div class="sub">${H.temp ? 'Chưa chốt vị trí home (tạm tính từ trung tâm · chờ cập nhật)' : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
+    <div class="sub">${H.masked ? (di === 0 ? 'Nhóm 1 tới ~3h sáng 12/1 hội quân cùng xe từ Home phụ sang cất đồ → đi săn mây' : 'Home chính (đã ẩn vị trí chính xác · khu trung tâm)') : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
       const items = bySess[sk];
@@ -2672,22 +2743,22 @@
       return `<div class="r"><span class="bud-lbl">${esc(n)} <small class="bud-pct">${pct}%</small></span><div class="bar"><i style="width:${(v / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${k(v)}<small>${k(v * nMem)}</small></b></div>`;
     }).join('');
     const H = homePoint();
-    $('stay-now').textContent = H.temp ? 'Chờ cập nhật vị trí home' : H.name;
+    $('stay-now').textContent = H.name;
     const smEl = $('stay-meta');
     if (smEl) {
-      smEl.textContent = H.temp
-        ? `Chưa chọn home cụ thể · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm) & xuất phát từ trung tâm.`
-        : `Vị trí đã chốt · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm).`;
+      const subTxt = D.homeSub ? ` · Home phụ (11/1): ${D.homeSub.name} (${D.homeSub.addr})` : '';
+      smEl.textContent = (H.masked
+        ? `Home chính đã ẩn tên & địa chỉ chính xác (vùng trung tâm) · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm)`
+        : `Vị trí đã chốt · tạm tính 150k/người/đêm (300k cho ${F.nights} đêm)`) + subTxt + '.';
     }
   }
 
-  // Định dạng & tính toán tiền tệ kiểu Việt Nam (đơn vị k, không âm dương)
-  // Hỗ trợ phép tính trong ô số: 200x2 -> 400, 500+300 -> 800, (150+50)x3 -> 600
+  // Định dạng & tính toán tiền tệ kiểu Việt Nam (đơn vị k, hỗ trợ hàm =500+300, 200x2, (150+50)x3)
   // Chuỗi chứa chữ (vd: "Xe Sài Gòn", "Xăng xe", "200xe") trả null -> KHÔNG tính chữ x là phép nhân
-  const hasMathOp = raw => /[xX×*+\-\/()]/.test(String(raw ?? ''));
+  const hasMathOp = raw => /^[=]|[xX×*+\-\/()]/.test(String(raw ?? '').trim());
 
   function evalMoneyExpr(raw) {
-    let s = String(raw ?? '').trim();
+    let s = String(raw ?? '').trim().replace(/^=+/, '').trim();
     if (!s) return 0;
     // Chỉ bỏ đơn vị "k" đứng sau số (vd "200k x 2" -> "200 x 2")
     s = s.replace(/(\d)\s*[kK](?![a-zA-ZÀ-ỹ])/g, '$1');
@@ -2771,7 +2842,7 @@
   function formatLiveKInput(raw) {
     const str = String(raw ?? '');
     if (hasMathOp(str)) {
-      return str.replace(/^-+/, '').replace(/[^0-9.,xX×*+\-\/() ]/g, '');
+      return str.replace(/^-+/, '').replace(/[^0-9.,=xX×*+\-\/() ]/g, '');
     }
     let s = str.replace(/[^0-9,]/g, '');
     const commaIdx = s.indexOf(',');
@@ -2792,28 +2863,94 @@
     if (sur < -0.4) return { html: `<span class="sur-pill warn">Thiếu ${esc(k(Math.abs(sur)))}</span>`, cls: 'num sur-warn' };
     return { html: '<span class="sur-pill even">Đủ</span>', cls: 'num sur-even' };
   }
+  // Trạng thái đóng tiền linh hoạt từng người / từng mục (tiền không bắt buộc)
+  const STATUS_CYCLE = ['', 'paid', 'short', 'skip'];
+  const STATUS_META = {
+    '': { label: 'Chưa', cls: 'st-pend' },
+    paid: { label: 'Đủ ✓', cls: 'st-paid' },
+    short: { label: 'Thiếu', cls: 'st-short' },
+    skip: { label: 'Không cần', cls: 'st-skip' }
+  };
+  function getCellStatus(r, mid) {
+    const explicit = r?.status?.[mid];
+    if (explicit === 'paid' || explicit === 'short' || explicit === 'skip' || explicit === '') return explicit;
+    return r?.paid?.[mid] ? 'paid' : '';
+  }
   function sheetRowsSorted() {
-    return Object.entries(S.sheet || {}).filter(([, r]) => r && typeof r === 'object').sort((a, b) => (a[1].at || 0) - (b[1].at || 0));
+    return Object.entries(S.sheet || {})
+      .filter(([, r]) => r && typeof r === 'object')
+      .sort((a, b) => {
+        const oa = typeof a[1].ord === 'number' ? a[1].ord : (a[1].at || 0);
+        const ob = typeof b[1].ord === 'number' ? b[1].ord : (b[1].at || 0);
+        return oa !== ob ? oa - ob : ((a[1].at || 0) - (b[1].at || 0));
+      });
+  }
+  async function persistRowOrder(orderedEntries) {
+    const tasks = [];
+    orderedEntries.forEach(([id, r], idx) => {
+      const nextOrd = idx * 100;
+      if (r.ord !== nextOrd) {
+        tasks.push(put('sheet', id, { ...r, ord: nextOrd }));
+      }
+    });
+    if (tasks.length) await Promise.all(tasks);
+  }
+  async function reorderSheetRow(fromId, toId, placeAfter = false) {
+    if (!fromId || !toId || fromId === toId) return;
+    const rows = sheetRowsSorted();
+    const fi = rows.findIndex(([id]) => id === fromId);
+    const ti = rows.findIndex(([id]) => id === toId);
+    if (fi < 0 || ti < 0) return;
+    const [moved] = rows.splice(fi, 1);
+    let ins = rows.findIndex(([id]) => id === toId);
+    if (placeAfter) ins++;
+    rows.splice(Math.max(0, ins), 0, moved);
+    await persistRowOrder(rows);
+    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang STT ${ins + 1}`, 'ok');
+  }
+  async function moveSheetRow(rowId, delta) {
+    const rows = sheetRowsSorted();
+    const idx = rows.findIndex(([id]) => id === rowId);
+    const target = idx + delta;
+    if (idx < 0 || target < 0 || target >= rows.length) return;
+    const [moved] = rows.splice(idx, 1);
+    rows.splice(target, 0, moved);
+    await persistRowOrder(rows);
+    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang STT ${target + 1}`, 'ok');
   }
   function computeSheetTotals(ms, rows) {
-    const bal = {}, colSums = {}, colActuals = {}, colSurplus = {}, colPaidCnt = {};
-    ms.forEach(m => bal[m.id] = 0);
+    const bal = {}, colSums = {}, colActuals = {}, colSurplus = {};
+    const colPaidCnt = {}, colReqCnt = {}, colShortCnt = {}, colSkipCnt = {};
+    const memStats = {};
+    ms.forEach(m => {
+      bal[m.id] = 0;
+      memStats[m.id] = { paid: 0, short: 0, skip: 0, pending: 0 };
+    });
     let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
     for (const [id, r] of rows) {
       const vals = r.vals || {};
-      const paid = r.paid || {};
-      let cs = 0, pc = 0;
+      let cs = 0, pc = 0, rc = 0, sc = 0, skc = 0;
       for (const m of ms) {
         const v = Math.max(0, Number(vals[m.id]) || 0);
         bal[m.id] += v;
         cs += v;
         grand += v;
-        if (paid[m.id]) pc++;
+        const st = getCellStatus(r, m.id);
+        if (st === 'skip') { skc++; memStats[m.id].skip++; }
+        else {
+          rc++;
+          if (st === 'paid') { pc++; memStats[m.id].paid++; }
+          else if (st === 'short') { sc++; memStats[m.id].short++; }
+          else memStats[m.id].pending++;
+        }
       }
       const act = Math.max(0, Number(r.actual) || 0);
       colSums[id] = cs;
       colActuals[id] = act;
       colPaidCnt[id] = pc;
+      colReqCnt[id] = rc;
+      colShortCnt[id] = sc;
+      colSkipCnt[id] = skc;
       if (act > 0) {
         const sur = Math.round((cs - act) * 10) / 10;
         colSurplus[id] = sur;
@@ -2825,16 +2962,21 @@
       }
     }
     grandSurplus = Math.round(grandSurplus * 10) / 10;
-    return { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual };
+    return {
+      bal, colSums, colActuals, colSurplus,
+      colPaidCnt, colReqCnt, colShortCnt, colSkipCnt, memStats,
+      grand, grandActual, grandSurplus, hasAnyActual
+    };
   }
   function renderCostKpis(ms, totals, colsCount, rows) {
     const kpiEl = $('cost-kpis');
     if (!kpiEl) return;
-    const { bal, grand, grandActual, grandSurplus, hasAnyActual } = totals;
+    const { bal, memStats, grand, grandActual, grandSurplus, hasAnyActual } = totals;
     const perAvg = ms.length ? grand / ms.length : 0;
     const hasMe = me && Object.prototype.hasOwnProperty.call(bal, me);
     const myVal = hasMe ? (bal[me] || 0) : 0;
-    const paidColsMe = hasMe ? (rows || []).filter(([, r]) => r.paid?.[me]).length : 0;
+    const mySt = hasMe ? (memStats[me] || { paid: 0, skip: 0, short: 0, pending: 0 }) : null;
+    const myReq = mySt ? Math.max(0, colsCount - mySt.skip) : colsCount;
     const surCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'kpi-surplus-ok' : grandSurplus < -0.4 ? 'kpi-surplus-warn' : '';
     const surTxt = !hasAnyActual ? '0k' : grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : '0k';
     const surValCls = !hasAnyActual ? '' : grandSurplus > 0.4 ? 'ok' : grandSurplus < -0.4 ? 'warn-txt' : '';
@@ -2842,7 +2984,7 @@
       ? `<div class="kpi-card is-me" data-kpi-me="1">
         <span class="kpi-lbl">Của bạn (${esc(mname(me))})</span>
         <strong class="kpi-val">${myVal > 0.4 ? k(myVal) : '0k'}</strong>
-        <span class="kpi-sub">${paidColsMe}/${colsCount} ✓</span>
+        <span class="kpi-sub">${mySt.paid}/${myReq} Đủ${mySt.skip ? ` · ${mySt.skip} miễn` : ''}</span>
       </div>`
       : `<div class="kpi-card">
         <span class="kpi-lbl">Mục chi</span>
@@ -2871,7 +3013,7 @@
     const rows = cols || [];
     renderCostKpis(ms, totals, rows.length, rows);
 
-    const { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
+    const { bal, colSums, colActuals, colSurplus, colPaidCnt, colReqCnt, colShortCnt, colSkipCnt, memStats, grand, grandActual, grandSurplus, hasAnyActual } = totals;
     const avgPer = ms.length ? grand / ms.length : 0;
     const maxBal = Math.max(...ms.map(m => bal[m.id] || 0), 1);
 
@@ -2887,28 +3029,26 @@
         memList.innerHTML = ms.map(m => {
           const isMe = m.id === me;
           const v = bal[m.id] || 0;
-          const pc = rows.filter(([, r]) => r.paid?.[m.id]).length;
+          const st = memStats?.[m.id] || { paid: 0, short: 0, skip: 0, pending: 0 };
           const pct = grand > 0.4 ? Math.round((v / grand) * 100) : 0;
           const w = grand > 0.4 ? Math.max(4, Math.round((v / maxBal) * 100)) : 0;
-          const diff = Math.round(v - avgPer);
-          let diffTxt = 'Đều', diffCls = '';
-          if (grand > 0.4) {
-            if (diff >= 1) { diffTxt = `+${k(diff)} trên TB`; diffCls = 'ok'; }
-            else if (diff <= -1) { diffTxt = `Thiếu ${k(Math.abs(diff))}`; diffCls = 'warn'; }
-          } else {
-            diffTxt = 'Chưa đóng';
-          }
+          const badges = [
+            `<span class="xb paid">${st.paid} Đủ ✓</span>`,
+            st.short ? `<span class="xb short">${st.short} Thiếu</span>` : '',
+            st.skip ? `<span class="xb skip">${st.skip} Không cần</span>` : '',
+            st.pending ? `<span class="xb">${st.pending} Chưa</span>` : ''
+          ].filter(Boolean).join('');
           return `<div class="xmem-row${isMe ? ' is-me' : ''}">
             <div class="xmem-left">
               <span class="av-ava sm">${esc(initials(m.name))}</span>
               <div class="xmem-info">
                 <span class="xmem-name">${esc(m.name)}${isMe ? ' <span class="me-pill">Bạn</span>' : ''}</span>
-                <span class="xmem-sub">Đã tick ${pc}/${rows.length} mục ✓${grand > 0.4 ? ` · ${pct}% tổng đóng` : ''}</span>
+                <div class="xmem-badges">${badges}</div>
               </div>
             </div>
             <div class="xmem-right">
               <span class="xmem-val">${v > 0.4 ? k(v) : '0k'}</span>
-              <span class="xmem-diff ${diffCls}">${esc(diffTxt)}</span>
+              <span class="xmem-diff">${grand > 0.4 ? `${pct}% tổng đóng` : 'Tiền tuỳ chọn'}</span>
             </div>
             <div class="xmem-bar"><i style="width:${w}%"></i></div>
           </div>`;
@@ -2927,23 +3067,26 @@
       } else {
         const bannerHtml = hasAnyActual
           ? `<div class="surplus-banner ${grandSurplus < -0.4 ? 'warn' : 'ok'}">
-              <span>Quỹ dư tổng (${k(grand)} đóng − ${k(grandActual)} thực chi)</span>
+              <span>Quỹ dư tổng = ${k(grand)} đóng − ${k(grandActual)} thực chi</span>
               <span>${grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : 'Vừa đủ'}</span>
             </div>`
           : '';
         const maxCol = Math.max(...rows.map(([id]) => colSums[id] || 0), 1);
-        const rowsHtml = rows.map(([id, r]) => {
+        const rowsHtml = rows.map(([id, r], idx) => {
           const cs = colSums[id] || 0;
           const act = colActuals[id] || 0;
           const sur = colSurplus[id];
           const pc = colPaidCnt[id] || 0;
-          const allPaid = ms.length > 0 && pc === ms.length;
+          const rc = colReqCnt?.[id] ?? ms.length;
+          const sc = colShortCnt?.[id] || 0;
+          const skc = colSkipCnt?.[id] || 0;
+          const allPaid = rc > 0 && pc === rc;
           const pct = grand > 0.4 ? Math.round((cs / grand) * 100) : 0;
           const barW = cs > 0.4 ? Math.max(6, Math.round((cs / maxCol) * 100)) : 0;
           const sm = fmtSurplusCell(sur);
           return `<div class="xitem-row">
             <div class="xitem-top">
-              <span class="xitem-name">${esc(r.item || 'Chưa đặt tên')}${r.date ? `<span class="xitem-date">· ${esc(r.date)}</span>` : ''}</span>
+              <span class="xitem-name"><span class="stt-num" style="margin-right:6px">${idx + 1}</span>${esc(r.item || 'Chưa đặt tên')}${r.date ? `<span class="xitem-date">· ${esc(r.date)}</span>` : ''}</span>
               <span class="xitem-nums">
                 <span class="xitem-sum">${cs > 0.4 ? k(cs) : '0k'}</span>
                 ${act > 0 ? sm.html : ''}
@@ -2951,7 +3094,9 @@
             </div>
             <div class="xitem-bot">
               <span class="xitem-meta">
-                <span class="xls-paid-cnt${allPaid ? ' full' : ''}">${pc}/${ms.length} ✓</span>
+                <span class="xls-paid-cnt${allPaid ? ' full' : ''}">${pc}/${rc} Đủ ✓</span>
+                ${sc ? `<span class="xb short">${sc} Thiếu</span>` : ''}
+                ${skc ? `<span class="xb skip">${skc} Không cần</span>` : ''}
                 ${act > 0 ? `<span>Thực chi: <b>${k(act)}</b></span>` : ''}
                 ${grand > 0.4 && cs > 0.4 ? `<span>${pct}%</span>` : ''}
               </span>
@@ -3009,8 +3154,10 @@
     if (!table) return;
     const ms = members();
     const cols = sheetRowsSorted();
-    const liveBal = {}, liveColSums = {}, liveColActuals = {}, liveColSurplus = {}, liveColPaidCnt = {};
-    ms.forEach(m => liveBal[m.id] = 0);
+    const liveBal = {}, liveColSums = {}, liveColActuals = {}, liveColSurplus = {};
+    const liveColPaidCnt = {}, liveColReqCnt = {}, liveColShortCnt = {}, liveColSkipCnt = {};
+    const memStats = {};
+    ms.forEach(m => { liveBal[m.id] = 0; memStats[m.id] = { paid: 0, short: 0, skip: 0, pending: 0 }; });
     let grand = 0, grandActual = 0, grandSurplus = 0, hasAnyActual = false;
 
     table.querySelectorAll('input[data-xcol^="m:"]').forEach(inp => {
@@ -3027,7 +3174,21 @@
       const actInp = table.querySelector(`input[data-xid="${CSS.escape(cid)}"][data-xcol="actual"]`);
       const act = actInp ? parseK(actInp.value) : Math.max(0, Number(r.actual) || 0);
       liveColActuals[cid] = act;
-      liveColPaidCnt[cid] = ms.filter(m => r.paid?.[m.id]).length;
+      let pc = 0, rc = 0, sc = 0, skc = 0;
+      for (const m of ms) {
+        const st = getCellStatus(r, m.id);
+        if (st === 'skip') { skc++; memStats[m.id].skip++; }
+        else {
+          rc++;
+          if (st === 'paid') { pc++; memStats[m.id].paid++; }
+          else if (st === 'short') { sc++; memStats[m.id].short++; }
+          else memStats[m.id].pending++;
+        }
+      }
+      liveColPaidCnt[cid] = pc;
+      liveColReqCnt[cid] = rc;
+      liveColShortCnt[cid] = sc;
+      liveColSkipCnt[cid] = skc;
       if (act > 0) {
         const sur = Math.round((cs - act) * 10) / 10;
         liveColSurplus[cid] = sur;
@@ -3041,12 +3202,14 @@
       if (csEl) {
         csEl.textContent = fmtMoneyK(cs);
         csEl.className = 'c-sum' + (cs > 0.4 ? ' total-val' : '');
+        csEl.title = `=SUM(${ms.map(m => m.name).join(' + ')}) = ${k(cs)}`;
       }
       const surEl = table.querySelector(`[data-csur="${CSS.escape(cid)}"]`);
       if (surEl) {
         const sm = fmtSurplusCell(liveColSurplus[cid]);
         surEl.className = 'c-sur ' + sm.cls;
         surEl.innerHTML = sm.html;
+        surEl.title = act > 0 ? `= Tổng đóng (${k(cs)}) − Thực chi (${k(act)}) = ${k(liveColSurplus[cid])}` : 'Nhập Thực chi để tự tính Phần dư';
       }
     }
     grandSurplus = Math.round(grandSurplus * 10) / 10;
@@ -3068,8 +3231,8 @@
       gsEl.innerHTML = gsm.html;
     }
     renderSheetSummary(ms, {
-      bal: liveBal, colSums: liveColSums, colActuals: liveColActuals,
-      colSurplus: liveColSurplus, colPaidCnt: liveColPaidCnt,
+      bal: liveBal, colSums: liveColSums, colActuals: liveColActuals, colSurplus: liveColSurplus,
+      colPaidCnt: liveColPaidCnt, colReqCnt: liveColReqCnt, colShortCnt: liveColShortCnt, colSkipCnt: liveColSkipCnt, memStats,
       grand, grandActual, grandSurplus, hasAnyActual
     }, cols);
   }
@@ -3084,9 +3247,10 @@
 
     const cols = sheetRowsSorted();
     const totals = computeSheetTotals(ms, cols);
-    const { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
+    const { bal, colSums, colActuals, colSurplus, colPaidCnt, colReqCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
 
     const thead = `<thead><tr>
+    <th class="c-stt" title="Số thứ tự · Kéo ⋮⋮ hoặc bấm ↑↓ để đổi vị trí">STT</th>
     <th class="c-item">Mục chi</th>
     ${ms.map(m => {
       const isMe = m.id === me;
@@ -3097,54 +3261,70 @@
         </span>
       </th>`;
     }).join('')}
-    <th class="c-sum">Tổng đóng</th>
+    <th class="c-sum" title="=SUM(các thành viên)">Tổng đóng</th>
     <th class="c-act">Thực chi</th>
-    <th class="c-sur">Phần dư</th>
+    <th class="c-sur" title="=Tổng đóng − Thực chi">Phần dư</th>
   </tr></thead>`;
 
     const tbody = `<tbody>${cols.length
-      ? cols.map(([id, r]) => {
+      ? cols.map(([id, r], rIdx) => {
         const pc = colPaidCnt[id] || 0;
-        const allPaid = ms.length > 0 && pc === ms.length;
+        const rc = colReqCnt[id] ?? ms.length;
+        const allPaid = rc > 0 && pc === rc;
         const s = colSums[id] || 0;
         const a = colActuals[id] || 0;
-        const sm = fmtSurplusCell(colSurplus[id]);
+        const sur = colSurplus[id];
+        const sm = fmtSurplusCell(sur);
+        const sumFormulaTip = `=SUM(${ms.map(m => m.name).join(' + ')}) = ${k(s)}`;
+        const surFormulaTip = a > 0 ? `= Tổng đóng (${k(s)}) − Thực chi (${k(a)}) = ${sur > 0.4 ? 'Dư ' + k(sur) : sur < -0.4 ? 'Thiếu ' + k(Math.abs(sur)) : '0k'}` : 'Nhập Thực chi để tự tính Phần dư';
         return `<tr data-xrow="${esc(id)}" class="${allPaid ? 'is-all-paid' : ''}">
+          <td class="c-stt">
+            <div class="stt-wrap">
+              <span class="stt-num">${rIdx + 1}</span>
+              <span class="drag-handle" draggable="true" data-xdrag="${esc(id)}" title="Kéo để đổi thứ tự hàng" aria-label="Kéo hàng ${rIdx + 1}">⋮⋮</span>
+              <div class="row-mv-group">
+                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|-1"${rIdx === 0 ? ' disabled' : ''} title="Đẩy lên" aria-label="Đẩy hàng ${rIdx + 1} lên">↑</button>
+                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|1"${rIdx === cols.length - 1 ? ' disabled' : ''} title="Đẩy xuống" aria-label="Đẩy hàng ${rIdx + 1} xuống">↓</button>
+              </div>
+            </div>
+          </td>
           <td class="c-item">
             <div class="xls-row-top">
-              <input type="checkbox" class="xls-chk xls-chk-all" data-xchkcol="${esc(id)}"${allPaid ? ' checked' : ''} title="Tick / bỏ tick cả dòng" aria-label="Tick cả dòng ${esc(r.item || '')}">
+              <button type="button" class="row-st-btn${allPaid ? ' full' : ''}" data-xstall="${esc(id)}" title="Bấm để đánh dấu Đủ / Chưa cả dòng (giữ nguyên ai đang Không cần)">${allPaid ? 'Đủ ✓' : `${pc}/${rc}`}</button>
               <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
               <button type="button" class="xls-del" data-xdel="${esc(id)}" title="Xoá mục chi này" aria-label="Xoá mục">×</button>
             </div>
             <div class="xls-row-meta">
               <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày" aria-label="Ngày">
-              <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng">${pc}/${ms.length} ✓</span>
+              <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng / số người cần đóng">${pc}/${rc} Đủ</span>
             </div>
             <div class="xls-row-note">
               <input type="text" class="xls-cell xls-note-inp" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" title="${esc(r.note || '')}" placeholder="Ghi chú…" aria-label="Ghi chú ${esc(r.item || '')}">
             </div>
           </td>
           ${ms.map(m => {
-          const isMe = m.id === me;
-          const v = Math.max(0, Number(r.vals?.[m.id]) || 0);
-          const isPaid = !!r.paid?.[m.id];
-          return `<td class="c-mem${isMe ? ' is-me' : ''}"><div class="xls-mem-cell${isPaid ? ' is-paid' : ''}"><input type="checkbox" class="xls-chk" data-xchk="${esc(id)}|${esc(m.id)}"${isPaid ? ' checked' : ''} aria-label="Đã đóng ${esc(m.name)}"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="0" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"></div></td>`;
-        }).join('')}
-          <td class="c-sum${s > 0.4 ? ' total-val' : ''}" data-csum="${esc(id)}">${fmtMoneyK(s)}</td>
+            const isMe = m.id === me;
+            const v = Math.max(0, Number(r.vals?.[m.id]) || 0);
+            const st = getCellStatus(r, m.id);
+            const meta = STATUS_META[st] || STATUS_META[''];
+            return `<td class="c-mem${isMe ? ' is-me' : ''}"><div class="xls-mem-cell ${meta.cls}"><input type="text" inputmode="text" class="xls-cell xls-num fmt-k${v > 0 ? ' has-val' : ''}" data-xid="${esc(id)}" data-xcol="m:${esc(m.id)}" value="${esc(fmtSheetNum(v))}" placeholder="${st === 'skip' ? '—' : '0'}" aria-label="${esc(m.name)} - ${esc(r.item || 'Mục chi')}"><button type="button" class="st-btn ${meta.cls}" data-xst="${esc(id)}|${esc(m.id)}" title="Bấm để đổi: Chưa → Đủ ✓ → Thiếu → Không cần">${meta.label}</button></div></td>`;
+          }).join('')}
+          <td class="c-sum${s > 0.4 ? ' total-val' : ''}" data-csum="${esc(id)}" title="${esc(sumFormulaTip)}">${fmtMoneyK(s)}</td>
           <td class="c-act"><input type="text" inputmode="text" class="xls-cell xls-actual fmt-k" data-xid="${esc(id)}" data-xcol="actual" value="${esc(fmtSheetNum(a))}" placeholder="—" aria-label="Thực chi ${esc(r.item || '')}"></td>
-          <td class="c-sur ${sm.cls}" data-csur="${esc(id)}">${sm.html}</td>
+          <td class="c-sur ${sm.cls}" data-csur="${esc(id)}" title="${esc(surFormulaTip)}">${sm.html}</td>
         </tr>`;
       }).join('')
-      : `<tr><td colspan="${ms.length + 4}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
+      : `<tr><td colspan="${ms.length + 5}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
 
     const grandSurMeta = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
     const tfoot = `<tfoot>
     <tr class="tfoot-total">
-      <td class="c-item">TỔNG</td>
-      ${ms.map(m => `<td class="num${m.id === me ? ' is-me' : ''}" data-msum="${esc(m.id)}">${fmtMoneyK(bal[m.id] || 0)}</td>`).join('')}
-      <td class="num${grand > 0.4 ? ' total-val' : ''}" data-grand="1">${fmtMoneyK(grand)}</td>
-      <td class="num" data-grand-actual="1">${hasAnyActual ? fmtMoneyK(grandActual) : '—'}</td>
-      <td class="num ${grandSurMeta.cls}" data-grand-surplus="1">${grandSurMeta.html}</td>
+      <td class="c-stt"></td>
+      <td class="c-item" title="=SUM từng cột">TỔNG</td>
+      ${ms.map(m => `<td class="num${m.id === me ? ' is-me' : ''}" data-msum="${esc(m.id)}" title="=SUM(${esc(m.name)})">${fmtMoneyK(bal[m.id] || 0)}</td>`).join('')}
+      <td class="num${grand > 0.4 ? ' total-val' : ''}" data-grand="1" title="=SUM(Tổng đóng)">${fmtMoneyK(grand)}</td>
+      <td class="num" data-grand-actual="1" title="=SUM(Thực chi)">${hasAnyActual ? fmtMoneyK(grandActual) : '—'}</td>
+      <td class="num ${grandSurMeta.cls}" data-grand-surplus="1" title="=SUM(Phần dư)">${grandSurMeta.html}</td>
     </tr>
   </tfoot>`;
 
@@ -3165,9 +3345,18 @@
   }
   document.querySelector('#sub-excel .xls-wrap')?.addEventListener('scroll', syncExcelScrollEdge, { passive: true });
   window.addEventListener('resize', syncExcelScrollEdge, { passive: true });
+  function sheetExportPayload() {
+    const ms = members(), cols = sheetRowsSorted();
+    return {
+      members: ms,
+      rows: cols,
+      totals: computeSheetTotals(ms, cols),
+      getStatus: getCellStatus
+    };
+  }
   function copySettlementSummary() {
     const ms = members(), cols = sheetRowsSorted();
-    const { bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual } = computeSheetTotals(ms, cols);
+    const { bal, memStats, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual } = computeSheetTotals(ms, cols);
     const lines = ['TỔNG HỢP CHI PHÍ ĐÀ LẠT 2027'];
     lines.push(`Tổng đóng: ${k(grand)}${ms.length ? ` (≈ ${k(grand / ms.length)}/người)` : ''}`);
     if (hasAnyActual) {
@@ -3177,20 +3366,21 @@
     lines.push('');
     lines.push('Tổng từng người:');
     ms.forEach(m => {
-      const pc = cols.filter(([, r]) => r.paid?.[m.id]).length;
-      lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'} (${pc}/${cols.length} ✓)`);
+      const st = memStats[m.id] || { paid: 0, short: 0, skip: 0 };
+      const ex = [st.paid + ' Đủ', st.short ? st.short + ' Thiếu' : '', st.skip ? st.skip + ' Không cần' : ''].filter(Boolean).join(', ');
+      lines.push(`- ${m.name}: ${bal[m.id] > 0.4 ? k(bal[m.id]) : '0k'} (${ex})`);
     });
     const nonZeroCols = cols.filter(([id]) => (colSums[id] || 0) > 0.4 || (colActuals[id] || 0) > 0.4);
     if (nonZeroCols.length) {
       lines.push('');
       lines.push('Chi tiết theo mục:');
-      nonZeroCols.forEach(([id, r]) => {
+      nonZeroCols.forEach(([id, r], idx) => {
         const act = colActuals[id] || 0;
         const sur = colSurplus[id];
         const extra = act > 0
           ? ` | thực chi ${k(act)} (${sur > 0.4 ? 'dư ' + k(sur) : sur < -0.4 ? 'thiếu ' + k(Math.abs(sur)) : 'đủ'})`
           : '';
-        lines.push(`- ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}${extra}`);
+        lines.push(`${idx + 1}. ${r.item || 'Mục chi'}${r.date ? ' (' + r.date + ')' : ''}: ${k(colSums[id])}${extra}`);
       });
     }
     const text = lines.join('\n');
@@ -3211,24 +3401,32 @@
       return /^[=+\-@]/.test(s) ? "'" + s : s;
     };
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
-    const lines = [['Mục chi', 'Ngày', ...ms.map(m => safeText(m.name)), 'Tổng đóng (k)', 'Thực chi (k)', 'Phần dư (k)'].map(q).join(',')];
-    for (const [id, r] of cols) {
+    const lines = [['STT', 'Mục chi', 'Ngày', ...ms.map(m => safeText(m.name)), 'Tổng đóng (k)', 'Thực chi (k)', 'Phần dư (k)', 'Ghi chú'].map(q).join(',')];
+    cols.forEach(([id, r], idx) => {
       lines.push([
+        q(idx + 1),
         q(safeText(r.item || 'Mục chi')),
         q(safeText(r.date || '')),
-        ...ms.map(m => q(Math.round(Math.max(0, Number(r.vals?.[m.id]) || 0) * 10) / 10)),
+        ...ms.map(m => {
+          const v = Math.round(Math.max(0, Number(r.vals?.[m.id]) || 0) * 10) / 10;
+          const st = getCellStatus(r, m.id);
+          return q(v > 0 ? v : (st === 'skip' ? 'Không cần' : 0));
+        }),
         q(Math.round((colSums[id] || 0) * 10) / 10),
         q(colActuals[id] ? Math.round(colActuals[id] * 10) / 10 : ''),
-        q(colSurplus[id] === null ? '' : Math.round(colSurplus[id] * 10) / 10)
+        q(colSurplus[id] === null ? '' : Math.round(colSurplus[id] * 10) / 10),
+        q(safeText(r.note || ''))
       ].join(','));
-    }
+    });
     lines.push([
+      q(''),
       q('TỔNG'),
       q(''),
       ...ms.map(m => q(Math.round((bal[m.id] || 0) * 10) / 10)),
       q(Math.round(grand * 10) / 10),
       q(hasAnyActual ? Math.round(grandActual * 10) / 10 : ''),
-      q(hasAnyActual ? Math.round(grandSurplus * 10) / 10 : '')
+      q(hasAnyActual ? Math.round(grandSurplus * 10) / 10 : ''),
+      q('')
     ].join(','));
     return '\uFEFF' + lines.join('\r\n');
   }
@@ -3583,6 +3781,12 @@
       closedApi = true;
       closed++;
     }
+    const expMenu = $('xls-export-menu');
+    if (expMenu && !expMenu.hidden) {
+      expMenu.hidden = true;
+      $('xls-export-toggle')?.setAttribute('aria-expanded', 'false');
+      closed++;
+    }
     document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
     const splitForm = $('xls-split-form');
     if (splitForm && !splitForm.hidden) { splitForm.hidden = true; closed++; }
@@ -3809,6 +4013,13 @@
       if (pop && !pop.hidden) {
         pop.hidden = true;
         $('api-toggle')?.setAttribute('aria-expanded', 'false');
+      }
+    }
+    if (!e.target.closest('.export-anchor')) {
+      const em = $('xls-export-menu');
+      if (em && !em.hidden) {
+        em.hidden = true;
+        $('xls-export-toggle')?.setAttribute('aria-expanded', 'false');
       }
     }
     if (!t) {
@@ -4137,8 +4348,10 @@
     if (t.id === 'xls-add') {
       if (!needMe()) return;
       if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
+      const rows = sheetRowsSorted();
+      const maxOrd = rows.reduce((mx, [, r]) => Math.max(mx, typeof r.ord === 'number' ? r.ord : 0), -100);
       const id = 'r' + Date.now().toString(36);
-      const ok = await put('sheet', id, { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() });
+      const ok = await put('sheet', id, { date: '', item: '', vals: {}, paid: {}, status: {}, actual: 0, note: '', ord: rows.length ? maxOrd + 100 : 0, at: Date.now() });
       if (ok) {
         const inp = document.querySelector(`#xls-table input[data-xid="${CSS.escape(id)}"][data-xcol="item"]`);
         if (inp) {
@@ -4146,6 +4359,43 @@
           inp.focus();
         }
       }
+      return;
+    }
+    if (t.dataset.xmove) {
+      if (!needMe()) return;
+      const [id, delta] = t.dataset.xmove.split('|');
+      await moveSheetRow(id, Number(delta));
+      return;
+    }
+    if (t.dataset.xst) {
+      if (!needMe()) return;
+      const [id, mid] = t.dataset.xst.split('|');
+      const cur = S.sheet[id]
+        ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) }, status: { ...(S.sheet[id].status || {}) } }
+        : { date: '', item: '', vals: {}, paid: {}, status: {}, actual: 0, note: '', at: Date.now() };
+      const curSt = getCellStatus(cur, mid);
+      const nextSt = STATUS_CYCLE[(STATUS_CYCLE.indexOf(curSt) + 1) % STATUS_CYCLE.length];
+      cur.status[mid] = nextSt;
+      if (nextSt === 'paid') cur.paid[mid] = true;
+      else delete cur.paid[mid];
+      await put('sheet', id, cur);
+      return;
+    }
+    if (t.dataset.xstall) {
+      if (!needMe()) return;
+      const id = t.dataset.xstall;
+      const cur = S.sheet[id]
+        ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) }, status: { ...(S.sheet[id].status || {}) } }
+        : { date: '', item: '', vals: {}, paid: {}, status: {}, actual: 0, note: '', at: Date.now() };
+      const reqIds = members().map(m => m.id).filter(mid => getCellStatus(cur, mid) !== 'skip');
+      const allPaid = reqIds.length > 0 && reqIds.every(mid => getCellStatus(cur, mid) === 'paid');
+      for (const mid of reqIds) {
+        const nextSt = allPaid ? '' : 'paid';
+        cur.status[mid] = nextSt;
+        if (nextSt === 'paid') cur.paid[mid] = true;
+        else delete cur.paid[mid];
+      }
+      await put('sheet', id, cur);
       return;
     }
     if (t.id === 'xls-split-toggle') {
@@ -4167,25 +4417,54 @@
     if (t.id === 'xls-preset') {
       if (!needMe()) return;
       if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
-      const existing = new Set(sheetRowsSorted().map(([, r]) => norm(r.item || '')));
+      const rows = sheetRowsSorted();
+      const existing = new Set(rows.map(([, r]) => norm(r.item || '')));
+      let nextOrd = rows.reduce((mx, [, r]) => Math.max(mx, typeof r.ord === 'number' ? r.ord : 0), -100) + 100;
       const baseAt = Date.now();
       const presets = [
-        { date: '11/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, note: '580k/người' },
-        { date: '12/1', item: 'Chỗ ở 2 đêm', vals: {}, note: 'Trần 400k/người' },
-        { date: '12/1', item: 'Thuê 3 xe máy (3 ngày)', vals: {}, note: '150k/xe/ngày' },
-        { date: '12/1', item: 'Xăng xe', vals: {}, note: '150k/xe' }
+        { date: '11/1', item: 'Xe Sài Gòn – Đà Lạt (2 chiều)', vals: {}, status: { xaobo: 'skip', trunk: 'skip' }, note: 'Nhóm 1 đi 20h tối 11/1 · Xào Bò (Thạch) & Trunk lên trước (Không cần)' },
+        { date: '12/1', item: 'Home chính (2 đêm)', vals: {}, status: {}, note: 'Home chính khu trung tâm (ẩn vị trí)' },
+        { date: '12/1', item: 'Thuê xe máy (3 ngày)', vals: {}, status: {}, note: 'Nhóm 2 thuê sẵn 11/1 từ Home phụ' },
+        { date: '12/1', item: 'Xăng xe', vals: {}, status: {}, note: 'Chia theo xe' }
       ].filter(p => !existing.has(norm(p.item)));
       if (!presets.length) {
         toast('4 mục cố định đã có sẵn trong bảng', '');
         return;
       }
       for (let i = 0; i < presets.length; i++) {
-        await put('sheet', 'r' + (baseAt + i).toString(36), { ...presets[i], at: baseAt + i });
+        await put('sheet', 'r' + (baseAt + i).toString(36), { ...presets[i], paid: {}, actual: 0, ord: nextOrd + i * 100, at: baseAt + i });
       }
       toast(`Đã thêm ${presets.length} mục cố định vào bảng`, 'ok');
       return;
     }
-    if (t.id === 'xls-export') { exportExcelCsv(); return; }
+    if (t.id === 'xls-export-toggle') {
+      const em = $('xls-export-menu');
+      if (em) {
+        em.hidden = !em.hidden;
+        t.setAttribute('aria-expanded', String(!em.hidden));
+      }
+      return;
+    }
+    if (t.dataset.export) {
+      const fmt = t.dataset.export;
+      const em = $('xls-export-menu');
+      if (em) em.hidden = true;
+      $('xls-export-toggle')?.setAttribute('aria-expanded', 'false');
+      const payload = sheetExportPayload();
+      if (fmt === 'xlsx' && window.SheetExport) {
+        window.SheetExport.downloadXlsx(payload);
+        toast('Đã xuất dalat2027-chiphi.xlsx (có công thức Excel)', 'ok');
+      } else if (fmt === 'html' && window.SheetExport) {
+        window.SheetExport.downloadHtml(payload);
+        toast('Đã xuất dalat2027-chiphi.html (mở để sửa / in PDF)', 'ok');
+      } else if (fmt === 'json' && window.SheetExport) {
+        window.SheetExport.downloadJson(payload);
+        toast('Đã xuất dalat2027-chiphi.json', 'ok');
+      } else {
+        exportExcelCsv();
+      }
+      return;
+    }
     if (t.dataset.xdel) {
       if (!needMe()) return;
       if (document.activeElement?.closest?.('#xls-table')) document.activeElement.blur();
@@ -4681,14 +4960,21 @@
     if (!forIds.length) { toast('Chọn ít nhất 1 người để chia.', 'err'); return; }
     const share = Math.round((amt / forIds.length) * 10) / 10;
     const vals = {};
+    const status = {};
+    const allIds = members().map(m => m.id);
     for (const id of forIds) vals[id] = share;
+    for (const id of allIds) if (!forIds.includes(id)) status[id] = 'skip';
+    const rows = sheetRowsSorted();
+    const nextOrd = rows.reduce((mx, [, r]) => Math.max(mx, typeof r.ord === 'number' ? r.ord : 0), -100) + 100;
     const ok = await put('sheet', 'r' + Date.now().toString(36), {
       date: $('xs-date').value.trim().slice(0, 16),
       item: $('xs-item').value.trim().slice(0, 80),
       vals,
       paid: {},
+      status,
       actual: act > 0 ? Math.round(act * 10) / 10 : 0,
       note: ($('xs-note')?.value?.trim() || `Chia đều ${forIds.length} người (${k(share)}/người)`).slice(0, 120),
+      ord: nextOrd,
       at: Date.now()
     });
     if (ok) {
@@ -4730,5 +5016,55 @@
     window.addEventListener('scroll', syncScrollTop, { passive: true });
     syncScrollTop();
   }
-  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob };
+  // Kéo-thả đổi thứ tự hàng trong bảng chi phí (chỉ kích hoạt từ tay nắm ⋮⋮)
+  let dragRowId = null;
+  const xlsTbl = $('xls-table');
+  if (xlsTbl) {
+    xlsTbl.addEventListener('dragstart', e => {
+      const handle = e.target.closest?.('.drag-handle[data-xdrag]');
+      if (!handle) { e.preventDefault(); return; }
+      dragRowId = handle.dataset.xdrag;
+      const tr = handle.closest('tr[data-xrow]');
+      if (tr) {
+        tr.classList.add('dragging');
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', dragRowId);
+          try { e.dataTransfer.setDragImage(tr, 24, 24); } catch {}
+        }
+      }
+    });
+    xlsTbl.addEventListener('dragover', e => {
+      if (!dragRowId) return;
+      const tr = e.target.closest?.('tbody tr[data-xrow]');
+      if (!tr || tr.dataset.xrow === dragRowId) return;
+      e.preventDefault();
+      xlsTbl.querySelectorAll('.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('drag-over-top', 'drag-over-bot'));
+      const rect = tr.getBoundingClientRect();
+      const after = (e.clientY - rect.top) > rect.height / 2;
+      tr.classList.add(after ? 'drag-over-bot' : 'drag-over-top');
+    });
+    xlsTbl.addEventListener('dragleave', e => {
+      const tr = e.target.closest?.('tbody tr[data-xrow]');
+      if (tr && !tr.contains(e.relatedTarget)) tr.classList.remove('drag-over-top', 'drag-over-bot');
+    });
+    xlsTbl.addEventListener('drop', async e => {
+      if (!dragRowId) return;
+      const tr = e.target.closest?.('tbody tr[data-xrow]');
+      const fromId = dragRowId;
+      dragRowId = null;
+      const after = tr?.classList.contains('drag-over-bot') || false;
+      xlsTbl.querySelectorAll('.dragging,.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
+      if (!tr || tr.dataset.xrow === fromId) return;
+      e.preventDefault();
+      if (!needMe()) return;
+      await reorderSheetRow(fromId, tr.dataset.xrow, after);
+    });
+    xlsTbl.addEventListener('dragend', () => {
+      dragRowId = null;
+      xlsTbl.querySelectorAll('.dragging,.drag-over-top,.drag-over-bot').forEach(el => el.classList.remove('dragging', 'drag-over-top', 'drag-over-bot'));
+    });
+  }
+
+  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, sheetExportPayload, buildTripSummaryText, evalMoneyExpr, getCellStatus, reorderSheetRow, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob };
 }

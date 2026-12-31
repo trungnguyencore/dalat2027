@@ -4,7 +4,7 @@
   "description": "Web lập kế hoạch du lịch Đà Lạt 2027 (nhóm 6 người)",
   "scripts": {
     "dev": "node dev.js",
-    "check": "node --check dev.js && node --check web/data.js && node --check web/route.js && node --check web/store.js && node --check web/app.js && node --check web/api/auth.js && node --check web/api/resolve.js && node --check web/api/weather.js"
+    "check": "node --check dev.js && node --check web/data.js && node --check web/route.js && node --check web/store.js && node --check web/export.js && node --check web/app.js && node --check web/api/auth.js && node --check web/api/resolve.js && node --check web/api/weather.js"
   },
   "engines": {
     "node": ">=20"
