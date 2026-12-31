@@ -189,10 +189,12 @@ function unzipBuffer(buf) {
     const commentLen = buf.readUInt16LE(off + 32);
     const localOff = buf.readUInt32LE(off + 42);
     if (uncompSize > MAX_UNCOMPRESSED_BYTES) throw new Error('Entry bảng tính vượt quá giới hạn an toàn.');
+    if (localOff + 30 > buf.length) throw new Error('Cấu trúc ZIP bảng tính không hợp lệ.');
     const name = buf.slice(off + 46, off + 46 + nameLen).toString('utf8');
     const lNameLen = buf.readUInt16LE(localOff + 26);
     const lExtraLen = buf.readUInt16LE(localOff + 28);
     const start = localOff + 30 + lNameLen + lExtraLen;
+    if (start + compSize > buf.length) throw new Error('Dữ liệu ZIP bảng tính bị cắt cụt.');
     const raw = buf.slice(start, start + compSize);
     if (cm === 8) {
       const inflated = zlib.inflateRawSync(raw, { maxOutputLength: MAX_UNCOMPRESSED_BYTES });

@@ -3746,6 +3746,7 @@
         if (pl.stops.length && isRouteBuilt(dk)) res = await computeDay(dk);
       } catch {}
       const stopsOut = [];
+      let estTotalKm = null;
       if (res && res.best && res.best.sched?.length) {
         res.best.sched.forEach((sc, idx) => {
           const st = res.stops[sc.i];
@@ -3771,9 +3772,14 @@
         });
       } else {
         const { flat } = orderedRawStops(dk);
+        let prevPt = H, kmAcc = 0;
         flat.forEach(({ s, st }) => {
           const altP = s.alt ? P[s.alt] : null;
           const sk = sessionOfWindow(effW(s, dk));
+          const legKm = Math.round(R.hav(prevPt, st) * R.FACTOR * 10) / 10;
+          const legMin = legKm > 0.05 ? R.roundTravel((legKm / 26) * 3600) : 0;
+          kmAcc += legKm;
+          prevPt = st;
           stopsOut.push({
             session: SESSIONS[sk]?.short || '',
             arrMin: typeof s.at === 'number' ? s.at : null,
@@ -3782,8 +3788,8 @@
             cat: CATS[st.cat] || st.cat,
             zone: D.zones[st.zone] || '',
             avgCost: Math.round(avgP(st)),
-            legKm: 0,
-            legMin: 0,
+            legKm,
+            legMin,
             altName: altP ? altP.name : '',
             open: st.open || '',
             addr: st.addr || '',
@@ -3791,6 +3797,10 @@
             mapsUrl: gmPlace(st)
           });
         });
+        if (flat.length) {
+          kmAcc += R.hav(prevPt, H) * R.FACTOR;
+          estTotalKm = Math.round(kmAcc * 10) / 10;
+        }
       }
       daysOut.push({
         key: dk,
@@ -3799,7 +3809,7 @@
         dateLabel: dt ? dlabel(dt) : '',
         startMin: pl.startT ?? 480,
         startTime: toHHMM(res?.best?.startT ?? pl.startT ?? 480),
-        totalDistKm: res?.best?.totalDistKm ?? null,
+        totalDistKm: res?.best?.totalDistKm ?? estTotalKm,
         stops: stopsOut
       });
     }
@@ -5550,6 +5560,16 @@
     window.addEventListener('scroll', syncScrollTop, { passive: true });
     syncScrollTop();
   }
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      resizeRaf = 0;
+      if ($('timeline')?.classList.contains('on') && psData && psData.length) {
+        applySheetZoom(psZoom);
+      }
+    });
+  }, { passive: true });
   // Nắm kéo nguyên 1 hàng trong khuôn tbody của bảng chi phí (Pointer Events: mượt trên cả PC & Mobile)
   const xlsTbl = $('xls-table');
   if (xlsTbl) {

@@ -22,7 +22,10 @@
     return Math.round(m / 30) * 30;
   }
   const fmtDur = m => m < 60 ? m + 'p' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '');
-  const fmtTime = m => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return h + ':' + String(m % 60).padStart(2, '0'); };
+  const fmtTime = m => {
+    const t = ((Math.round(Number(m) || 0) % 1440) + 1440) % 1440;
+    return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  };
   const up15 = m => Math.ceil(m / 15) * 15;
 
   function parseOpenWindow(openStr) {
@@ -31,13 +34,15 @@
     if (/săn mây/.test(s)) return [240, 420];
     const mRange = s.match(/(\d{1,2})\s*[:h]\s*(\d{0,2})\s*[–\-~đến]+\s*(\d{1,2})\s*[:h]\s*(\d{0,2})/);
     if (mRange) {
-      const a = Number(mRange[1]) * 60 + Number(mRange[2] || 0);
-      let b = Number(mRange[3]) * 60 + Number(mRange[4] || 0);
+      const m1 = Math.min(59, Number(mRange[2] || 0));
+      const m2 = Math.min(59, Number(mRange[4] || 0));
+      const a = Number(mRange[1]) * 60 + m1;
+      let b = Number(mRange[3]) * 60 + m2;
       if (b <= a) b = 1440;
       return [Math.max(0, Math.min(1440, a)), Math.max(0, Math.min(1440, b))];
     }
     const mFrom = s.match(/từ\s*(\d{1,2})\s*[:h]\s*(\d{0,2})/);
-    if (mFrom) return [Math.max(0, Math.min(1440, Number(mFrom[1]) * 60 + Number(mFrom[2] || 0))), 1380];
+    if (mFrom) return [Math.max(0, Math.min(1440, Number(mFrom[1]) * 60 + Math.min(59, Number(mFrom[2] || 0)))), 1380];
     if (/sáng sớm/.test(s)) return [330, 600];
     if (/sáng\s*[–\-]\s*trưa/.test(s)) return [420, 840];
     if (/sáng\s*[–\-]\s*chiều/.test(s)) return [450, 1050];
@@ -52,10 +57,11 @@
   }
 
   function hav(a, b) {
+    if (!a || !b || typeof a.lat !== 'number' || typeof b.lat !== 'number' || typeof a.lng !== 'number' || typeof b.lng !== 'number') return 0;
     const R = 6371, r = x => x * Math.PI / 180;
     const dLat = r(b.lat - a.lat), dLng = r(b.lng - a.lng);
     const h = Math.sin(dLat / 2) ** 2 + Math.cos(r(a.lat)) * Math.cos(r(b.lat)) * Math.sin(dLng / 2) ** 2;
-    return 2 * R * Math.asin(Math.sqrt(h));
+    return 2 * R * Math.asin(Math.sqrt(Math.max(0, Math.min(1, h))));
   }
 
   function bearing(a, b) {

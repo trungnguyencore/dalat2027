@@ -993,10 +993,11 @@
       if (!d.date) continue;
       let cursor = typeof d.startMin === 'number' ? d.startMin : 480;
       (d.stops || []).forEach((s, idx) => {
-        const startM = typeof s.arrMin === 'number' ? s.arrMin : cursor;
+        const rawStart = typeof s.arrMin === 'number' ? s.arrMin : cursor;
+        const startM = Math.max(0, Math.min(1424, Math.round(rawStart)));
         const stayM = Math.max(30, Number(s.stay) || 60);
-        const endM = Math.min(1439, startM + stayM);
-        cursor = endM + 15;
+        const endM = Math.min(1439, Math.max(startM + 15, startM + stayM));
+        cursor = Math.min(1424, endM + 15);
         const desc = [s.cat, s.zone, s.open ? 'Mở: ' + s.open : '', s.altName ? 'Plan phụ: ' + s.altName : '', s.mapsUrl || ''].filter(Boolean).join(' · ');
         pushEv(`d${d.num}-s${idx + 1}`, d.date, startM, d.date, endM, `[N${d.num}] ${s.name}`, s.addr || 'Đà Lạt, Lâm Đồng', desc);
       });
