@@ -80,7 +80,7 @@
     auth: { label: 'Auth API', sub: '/api/auth' },
     supabase: { label: 'Supabase DB', sub: 'public.kv · Realtime' },
     osrm: { label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách' },
-    weather: { label: 'Weather API', sub: 'Open-Meteo Đà Lạt' },
+    weather: { label: 'Weather API', sub: '/api/weather · Edge cache' },
     resolve: { label: 'Maps Resolver', sub: '/api/resolve' }
   };
   const apiStats = {};
@@ -163,8 +163,20 @@
       (async () => {
         const t0 = performance.now();
         try {
-          const r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
-          recordApi('weather', 'ping', performance.now() - t0, r.ok);
+          let r = await fetch('/api/weather');
+          if (r.status === 404) {
+            r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
+            recordApi('weather', 'ping', performance.now() - t0, r.ok);
+            return;
+          }
+          const dt = performance.now() - t0;
+          const j = await r.json().catch(() => ({}));
+          if (r.ok && j?.current && j?.daily) {
+            wxData = j;
+            lsSet('dl27-wx', { ts: Date.now(), data: j });
+            renderWeather();
+          }
+          recordApi('weather', j.cached ? `edge cache (srv ${j.ms || 1}ms)` : (j.ms ? `srv ${j.ms}ms` : 'ping'), dt, r.ok);
         } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
       })()
     ]);
@@ -1030,29 +1042,38 @@
   const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
   const isOutdoorPlace = p => !!p && !p.rain && (p.cat === 'may' || p.cat === 'checkin');
 
+  let wxLastFetch = 0;
   async function loadWeather() {
     const cached = lsGet('dl27-wx', null);
-    if (cached && cached.ts && Date.now() - cached.ts < 30 * 60 * 1000 && cached.data) {
+    if (!wxData && cached && cached.data && cached.data.current && cached.data.daily) {
       wxData = cached.data;
-      recordApi('weather', 'forecast', 0, true, true);
       renderWeather();
-      return;
     }
     const t0 = performance.now();
     try {
-      const url = 'https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4';
-      const r = await fetch(url);
+      let r = await fetch('/api/weather');
+      if (r.status === 404) {
+        r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4');
+      }
       if (!r.ok) throw new Error('wx');
       const j = await r.json();
-      recordApi('weather', 'forecast', performance.now() - t0, true);
+      const dt = performance.now() - t0;
+      wxLastFetch = Date.now();
+      recordApi('weather', j.cached ? `live SWR (srv ${j.ms || 1}ms)` : 'forecast', dt, true);
       wxData = j;
-      lsSet('dl27-wx', { ts: Date.now(), data: j });
+      lsSet('dl27-wx', { ts: wxLastFetch, data: j });
     } catch {
       recordApi('weather', 'offline', performance.now() - t0, false);
-      wxData = null;
+      if (!wxData) wxData = null;
     }
     renderWeather();
   }
+  setInterval(() => {
+    if (!document.hidden) loadWeather();
+  }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && Date.now() - wxLastFetch > 3 * 60 * 1000) loadWeather();
+  });
 
   function renderWeather() {
     const el = $('weather-strip');

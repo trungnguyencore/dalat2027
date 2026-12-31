@@ -39,6 +39,7 @@ function loadEnvFiles() {
 const loadedEnvs = loadEnvFiles();
 const authHandler = require(path.join(WEB, 'api', 'auth.js'));
 const resolveHandler = require(path.join(WEB, 'api', 'resolve.js'));
+const weatherHandler = require(path.join(WEB, 'api', 'weather.js'));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -74,6 +75,9 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/resolve') {
     return resolveHandler(req, res);
   }
+  if (u.pathname === '/api/weather') {
+    return weatherHandler(req, res);
+  }
 
   const rel = u.pathname === '/' ? 'index.html' : u.pathname.replace(/^\/+/, '');
   const full = path.normalize(path.join(WEB, rel));
@@ -88,6 +92,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, '127.0.0.1', () => {
+  weatherHandler.warm();
   const hasCloud = Boolean(process.env.GROUP_PASSCODE && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
   console.log(`\n  Da Lat 2027 Dev Server -> http://localhost:${PORT}`);
   console.log(`  Env files: ${loadedEnvs.length ? loadedEnvs.join(', ') : '(không có — chạy offline localStorage, mã: dalat2027)'}`);
