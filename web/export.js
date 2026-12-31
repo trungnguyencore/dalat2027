@@ -905,7 +905,7 @@
       const stopsHtml = (d.stops || []).map((s, idx) => {
         const legTxt = s.legKm ? `<div class="leg">Di chuyển ${fmtDurShort(s.legMin)} · ${s.legKm.toFixed(1)} km</div>` : '';
         const altTxt = s.altName ? `<div class="alt">Plan phụ (X): <b>${escHtml(s.altName)}</b></div>` : '';
-        const mapLink = s.mapsUrl ? `<a class="ml" href="${escHtml(s.mapsUrl)}" target="_blank" rel="noopener">Maps ↗</a>` : '';
+        const mapLink = s.mapsUrl ? `<a class="ml" href="${escHtml(s.mapsUrl)}" target="_blank" rel="noopener noreferrer">Maps ↗</a>` : '';
         return `${legTxt}<div class="st">
           <div class="tm">${typeof s.arrMin === 'number' ? fmtHHMM(s.arrMin) : '—'}<small>${s.stay ? fmtDurShort(s.stay) : ''}</small></div>
           <div class="bd">
@@ -1006,7 +1006,11 @@
   }
 
   function buildTripCsv(payload) {
-    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const safeCell = v => {
+      const s = String(v ?? '');
+      return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
+    };
+    const q = v => `"${safeCell(v).replace(/"/g, '""')}"`;
     const head = ['Ngày', 'Buổi', 'STT', 'Giờ đến', 'Thời lượng', 'Địa điểm', 'Loại', 'Khu vực', 'Chi phí TB (k)', 'Quãng đường (km)', 'Di chuyển (phút)', 'Plan phụ (X)', 'Giờ mở cửa', 'Địa chỉ / Ghi chú'];
     const lines = [head.map(q).join(',')];
     for (const r of flattenTripRows(payload)) {

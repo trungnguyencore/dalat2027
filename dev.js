@@ -84,8 +84,14 @@ const server = http.createServer(async (req, res) => {
   }
 
   const rel = u.pathname === '/' ? 'index.html' : u.pathname.replace(/^\/+/, '');
+  const segs = rel.split('/').filter(Boolean);
+  const blockedStatic = segs.some(s => s.startsWith('.') || s === '..')
+    || segs[0] === 'tools'
+    || segs[0] === 'api'
+    || /\.(sql|xlsx|xls|env|md)$/i.test(rel);
   const full = path.normalize(path.join(WEB, rel));
-  if (!full.startsWith(WEB) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+  const inWeb = full === WEB || full.startsWith(WEB + path.sep);
+  if (blockedStatic || !inWeb || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     res.statusCode = 404;
     res.end('Not found');
     return;
@@ -95,6 +101,7 @@ const server = http.createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self)');
   fs.createReadStream(full).pipe(res);
 });
 

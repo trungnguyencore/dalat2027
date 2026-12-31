@@ -9,9 +9,11 @@ const CACHE_TTL_MS = 60 * 1000;
 const TICKET_TTL_MS = 45 * 1000;
 const FETCH_TIMEOUT_MS = 8000;
 const MAX_XLSX_BYTES = 5 * 1024 * 1024;
+const MAX_UNCOMPRESSED_BYTES = 12 * 1024 * 1024;
 const RATE_WINDOW_MS = 5 * 60 * 1000;
 const RATE_MAX_FAILS = 12;
 const failMap = new Map();
+const usedTickets = new Map();
 let sheetMetaCache = { meta: null, at: 0 };
 let workbookCache = { id: '', parsed: null, at: 0 };
 
@@ -127,14 +129,23 @@ function createTicket(passcode, mode) {
   return `${exp}.${nonce}.${sig}`;
 }
 
-function verifyTicket(passcode, mode, token) {
+function verifyTicket(passcode, mode, token, consume = false) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) return false;
   const [expStr, nonce, sig] = parts;
   const exp = Number(expStr);
-  if (!Number.isFinite(exp) || exp < Date.now() || !nonce || !sig) return false;
+  const now = Date.now();
+  if (!Number.isFinite(exp) || exp < now || !nonce || !sig) return false;
+  if (usedTickets.has(nonce)) return false;
   const expectedSig = signTicket(passcode, mode, exp, nonce);
-  return safeEqual(sig, expectedSig);
+  if (!safeEqual(sig, expectedSig)) return false;
+  if (consume) {
+    usedTickets.set(nonce, exp);
+    if (usedTickets.size > 200) {
+      for (const [k, v] of usedTickets) if (v < now) usedTickets.delete(k);
+    }
+  }
+  return true;
 }
 
 // ---------- Pure-Node XLSX Parser (zero external deps) ----------
@@ -167,21 +178,32 @@ function unzipBuffer(buf) {
   const cdCount = buf.readUInt16LE(eocd + 10);
   const entries = {};
   let off = cdOff;
+  let totalUncompressed = 0;
   for (let i = 0; i < cdCount; i++) {
     if (off + 46 > buf.length) break;
     const cm = buf.readUInt16LE(off + 10);
     const compSize = buf.readUInt32LE(off + 20);
+    const uncompSize = buf.readUInt32LE(off + 24);
     const nameLen = buf.readUInt16LE(off + 28);
     const extraLen = buf.readUInt16LE(off + 30);
     const commentLen = buf.readUInt16LE(off + 32);
     const localOff = buf.readUInt32LE(off + 42);
+    if (uncompSize > MAX_UNCOMPRESSED_BYTES) throw new Error('Entry bảng tính vượt quá giới hạn an toàn.');
     const name = buf.slice(off + 46, off + 46 + nameLen).toString('utf8');
     const lNameLen = buf.readUInt16LE(localOff + 26);
     const lExtraLen = buf.readUInt16LE(localOff + 28);
     const start = localOff + 30 + lNameLen + lExtraLen;
     const raw = buf.slice(start, start + compSize);
-    if (cm === 8) entries[name] = zlib.inflateRawSync(raw).toString('utf8');
-    else if (cm === 0) entries[name] = raw.toString('utf8');
+    if (cm === 8) {
+      const inflated = zlib.inflateRawSync(raw, { maxOutputLength: MAX_UNCOMPRESSED_BYTES });
+      totalUncompressed += inflated.length;
+      if (totalUncompressed > MAX_UNCOMPRESSED_BYTES) throw new Error('Dữ liệu giải nén bảng tính vượt giới hạn 12 MB.');
+      entries[name] = inflated.toString('utf8');
+    } else if (cm === 0) {
+      totalUncompressed += raw.length;
+      if (totalUncompressed > MAX_UNCOMPRESSED_BYTES) throw new Error('Dữ liệu bảng tính vượt giới hạn 12 MB.');
+      entries[name] = raw.toString('utf8');
+    }
     off += 46 + nameLen + extraLen + commentLen;
   }
   return entries;
@@ -549,7 +571,7 @@ async function handler(req, res) {
       return reply(429, { ok: false, error: 'Thử sai quá nhiều lần. Vui lòng đợi ít phút.' });
     }
     const body = await readBody(req);
-    const code = String(body.passcode || '').trim().toLowerCase();
+    const code = String(body.passcode || '').trim().slice(0, 128).toLowerCase();
     if (!code || !safeEqual(code, expected)) {
       recordFail(ip);
       return reply(401, { ok: false, error: 'Sai mật khẩu nhóm. Vui lòng thử lại.' });
@@ -575,7 +597,7 @@ async function handler(req, res) {
   if (action === 'go') {
     const mode = q.mode === 'edit' ? 'edit' : 'view';
     const ticket = String(q.ticket || '');
-    if (!verifyTicket(expected, mode, ticket)) {
+    if (!verifyTicket(expected, mode, ticket, true)) {
       res.writeHead(401, {
         'Content-Type': 'text/html; charset=utf-8',
         'Cache-Control': 'no-store',
@@ -625,6 +647,6 @@ handler.parseXlsxBuffer = parseXlsxBuffer;
 handler.extractSheetMeta = extractSheetMeta;
 handler.createTicket = createTicket;
 handler.verifyTicket = verifyTicket;
-handler._resetRateLimit = () => failMap.clear();
+handler._resetRateLimit = () => { failMap.clear(); usedTickets.clear(); };
 
 module.exports = handler;

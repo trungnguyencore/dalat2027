@@ -677,7 +677,7 @@
         <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : (v.down.length ? '' : 'Chưa có bình chọn')}${v.down.length ? (v.up.length ? ' · ' : '') + 'Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span>
       </div>
       <div class="pm-foot">
-        <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">${ICO_PIN}<span>Mở Google Maps</span></a>
+        <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(p))}">${ICO_PIN}<span>Mở Google Maps</span></a>
         ${footAction}
       </div>
     </div>`;
@@ -806,10 +806,10 @@
       const meta = p.masked
         ? `Khu vực gần đúng (~${p.radiusM || 280}m) · Đã ẩn vị trí &amp; tên chỗ ở chính xác`
         : 'Điểm xuất phát &amp; về phòng';
-      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${meta}</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Khu trung tâm</a></div></div>`;
+      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${meta}</div><div class="map-pop-acts"><a target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(p))}">Khu trung tâm</a></div></div>`;
     }
     if (opts.isSubHome) {
-      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${esc(p.addr || '')}<br>11/1 (12h–24h): Xào Bò (Thạch) &amp; Trunk check-in &amp; thuê xe · ~3h sáng 12/1 hội quân sang Home chính.</div><div class="map-pop-acts"><a target="_blank" rel="noopener" href="${esc(okUrl(p.link) ? p.link : gmPlace(p))}">Mở Google Maps</a></div></div>`;
+      return `<div class="map-pop"><h5>${esc(p.name)}</h5><div class="mp-meta">${esc(p.addr || '')}<br>11/1 (12h–24h): Xào Bò (Thạch) &amp; Trunk check-in &amp; thuê xe · ~3h sáng 12/1 hội quân sang Home chính.</div><div class="map-pop-acts"><a target="_blank" rel="noopener noreferrer" href="${esc(okUrl(p.link) ? p.link : gmPlace(p))}">Mở Google Maps</a></div></div>`;
     }
     const priceTxt = p.p?.[1] ? k(avgP(p)) : 'Miễn phí';
     const timeTxt = opts.arr != null ? `${R.fmtTime(opts.arr)} · ` : '';
@@ -818,7 +818,7 @@
     <div class="map-pop-acts">
       <button type="button" data-detail="${esc(p.id)}">Chi tiết</button>
       <button type="button" class="pri" data-mapswap="${esc(opts.dk)}|${opts.pi}|${esc(p.id)}">Thay thế</button>
-      <a target="_blank" rel="noopener" href="${esc(gmPlace(p))}">Maps</a>
+      <a target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(p))}">Maps</a>
       <button type="button" class="del" data-maprm="${esc(opts.dk)}|${opts.pi}">Bỏ</button>
     </div>
   </div>`;
@@ -2491,7 +2491,7 @@
       const acts = better
         ? `<button type="button" class="sm" data-moveday="${esc(better.dk)}|${sessionOfWindow(item.p.w)}|${esc(item.p.id)}">→ Ngày ${DAYS.indexOf(better.dk) + 1}</button>`
         : `<button type="button" class="sm pri" data-swap="${esc(dk)}|${pi}|${esc(item.p.id)}"${item.fit === 'bad' ? ' data-forcewarn="1"' : ''}>Chọn</button>`;
-      return altRowHtml(label, cls, item, `${acts}<a class="btn sm" target="_blank" rel="noopener" href="${esc(gmPlace(item.p))}">Maps</a>`);
+      return altRowHtml(label, cls, item, `${acts}<a class="btn sm" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(item.p))}">Maps</a>`);
     }).join('');
     let usedMatchesHtml = '';
     if (qn && !shown.length) {
@@ -2677,7 +2677,7 @@
             <strong>${esc(g2.title)}</strong>
             <span class="arr-who">${esc(g2.members)}</span>
             <span class="arr-note">${esc(g2.note)}</span>
-            <div class="arr-acts"><a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(subUrl)}">${ICO_PIN}<span>Home phụ · L'amie</span></a></div>
+            <div class="arr-acts"><a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(subUrl)}">${ICO_PIN}<span>Home phụ · L'amie</span></a></div>
           </div>
           <div class="arr-item">
             <strong>${esc(g1.title)}</strong>
@@ -2739,7 +2739,7 @@
           </div>
           <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
             <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
-            <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
+            <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
             <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
             <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
           <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
@@ -2827,7 +2827,7 @@
         const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
         const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
         const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="btn sm leg-dir" target="_blank" rel="noopener" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="btn sm leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
         h += `<div class="node"><div class="tm">
           <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
@@ -2846,7 +2846,7 @@
         ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
         <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
           <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
-          <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
+          <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở ${esc(st.name)} trên Google Maps">${ICO_PIN}<span>Maps</span></a>
           <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
           <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
         <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
@@ -2856,7 +2856,7 @@
     const lastL = legs[legs.length - 1];
     const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
     if (best.sched.length) {
-      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km</span><span class="leg-live">Đang về</span><a class="btn sm maps-btn leg-dir" target="_blank" rel="noopener" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường ↗</span></a></div></div>`;
+      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km</span><span class="leg-live">Đang về</span><a class="btn sm maps-btn leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(backFrom, H))}">${ICO_PIN}<span>Chỉ đường ↗</span></a></div></div>`;
     }
     h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>Về ${esc(H.name)}</span></h4><div class="sub">${di === 2 ? 'Tối 14/1 trả xe, ra bến xe về.' : 'Hết ngày.'}${best.over ? ' Về quá 23:00.' : ''}</div></div></div>`;
     h += corridorBoxHtml(curDay);
@@ -2972,7 +2972,7 @@
       </div>
       ${hintLine ? `<div class="place-hint-line">${esc(hintLine)}</div>` : ''}
       <p>${esc(p.note)}</p>
-      <div class="row" style="font-size:13px"><button type="button" class="sm link-detail-btn" data-detail="${esc(p.id)}">${(p.cat === 'an' || p.cat === 'nhau') ? 'Xem menu & ảnh' : p.cat === 'cafe' ? 'Xem view & giá' : 'Xem giá vé & ảnh'}</button><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener">Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm btn-del" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
+      <div class="row" style="font-size:13px"><button type="button" class="sm link-detail-btn" data-detail="${esc(p.id)}">${(p.cat === 'an' || p.cat === 'nhau') ? 'Xem menu & ảnh' : p.cat === 'cafe' ? 'Xem view & giá' : 'Xem giá vé & ảnh'}</button><a href="${esc(gmPlace(p))}" target="_blank" rel="noopener noreferrer">Google Maps</a>${okUrl(p.src) ? ` · <a href="${esc(p.src)}" target="_blank" rel="noopener noreferrer">Nguồn</a>` : ''}${p.custom ? ` · <button type="button" class="sm btn-del" data-delplace="${esc(p.id.slice(2))}">Xoá</button>` : ''}</div>
       ${p.approx ? `<div class="apfix"><input type="text" id="fix-${esc(p.id)}" placeholder="Dán link Maps để sửa vị trí" aria-label="Link Maps của ${esc(p.name)}"><button type="button" class="sm" data-fix="${esc(p.id)}">Lưu</button></div>` : ''}
       ${!dayNum ? `<div class="day-quick"><span>Thêm vào:</span>${DAYS.map((d, i) => `<button type="button" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>` : ''}
       <div class="vote"><button type="button" class="sm up${my === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button><span class="net">${v.net > 0 ? '+' : ''}${v.net}</span><button type="button" class="sm down${my === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
@@ -3650,7 +3650,7 @@
     const { bal, colSums, colActuals, colSurplus, grand, grandActual, grandSurplus, hasAnyActual } = computeSheetTotals(ms, cols);
     const safeText = v => {
       const s = String(v ?? '');
-      return /^[=+\-@]/.test(s) ? "'" + s : s;
+      return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
     };
     const q = v => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const lines = [['STT', 'Mục chi', 'Ngày', ...ms.map(m => safeText(m.name)), 'Tổng đóng (k)', 'Thực chi (k)', 'Phần dư (k)', 'Ghi chú'].map(q).join(',')];
@@ -3998,6 +3998,7 @@
     const show = inp.type === 'password';
     inp.type = show ? 'text' : 'password';
     $('gate-eye').textContent = show ? 'Ẩn' : 'Hiện';
+    $('gate-eye').setAttribute('aria-pressed', String(show));
   });
 
   $('gate-form').addEventListener('submit', async e => {
@@ -5099,6 +5100,8 @@
       if ($('ps-tabs')) $('ps-tabs').innerHTML = '';
       lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
       $('gate-code').value = '';
+      $('gate-code').type = 'password';
+      if ($('gate-eye')) { $('gate-eye').textContent = 'Hiện'; $('gate-eye').setAttribute('aria-pressed', 'false'); }
       showGateErr('');
       renderGate();
       toast('Đã thoát', '');

@@ -36,8 +36,8 @@
         <div id="gate-code-wrap" class="gate-code-wrap">
           <label for="gate-code">Mã nhóm</label>
           <div class="pw-row">
-            <input type="password" id="gate-code" placeholder="Nhập mã nhóm" autocomplete="current-password">
-            <button type="button" id="gate-eye" class="sm" aria-label="Hiện hoặc ẩn mã nhóm">Hiện</button>
+            <input type="password" id="gate-code" placeholder="Nhập mã nhóm" autocomplete="current-password" maxlength="128">
+            <button type="button" id="gate-eye" class="sm" aria-pressed="false" aria-label="Hiện hoặc ẩn mã nhóm">Hiện</button>
           </div>
         </div>
         <div>
@@ -263,7 +263,7 @@
                 </svg>
                 <span>Vị trí của tôi</span>
               </button>
-              <a id="b-all" target="_blank" rel="noopener" class="btn sm">
+              <a id="b-all" target="_blank" rel="noopener noreferrer" class="btn sm">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
@@ -579,7 +579,7 @@
       <h3 class="cm-title" id="sa-title">Xác nhận mật khẩu nhóm</h3>
       <p class="cm-msg" id="sa-desc">Nhập lại mật khẩu nhóm để mở Google Sheets.</p>
       <form id="sa-form" class="sa-form" autocomplete="off">
-        <input type="password" id="sa-code" placeholder="Nhập mật khẩu nhóm" autocomplete="current-password" required>
+        <input type="password" id="sa-code" placeholder="Nhập mật khẩu nhóm" autocomplete="current-password" maxlength="128" required>
         <div id="sa-err" class="gate-err" role="alert" hidden></div>
         <button type="button" id="sa-fallback" class="sm pri-soft sa-fallback" hidden>Trình duyệt chặn tab mới — Bấm để mở</button>
         <div class="cm-acts">

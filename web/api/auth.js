@@ -96,7 +96,7 @@ async function handler(req, res) {
   }
 
   const body = await readBody(req);
-  const passcode = String(body.passcode || '').trim().toLowerCase();
+  const passcode = String(body.passcode || '').trim().slice(0, 128).toLowerCase();
 
   if (!passcode || !safeEqual(passcode, expected)) {
     recordFail(ip);
