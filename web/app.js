@@ -74,6 +74,12 @@
   let rainPlanMode = false;
   let ready = false;
   let toastTimer = 0;
+  let envSheetUrl = '';
+  let sheetViewMode = lsGet('dl27-sheet-mode', 'preview') === 'edit' ? 'edit' : 'preview';
+  let sheetEditOpen = false;
+  let sheetFullscreen = false;
+  let lastSheetEmbedSrc = '';
+  let psLoadTimer = 0;
 
   // ---------- theo dõi tương tác & độ trễ API (ms) ----------
   const API_META = {
@@ -272,7 +278,153 @@
   function syncModalBodyLock() {
     const pmOpen = $('place-modal') && !$('place-modal').hidden;
     const cmOpen = $('confirm-modal') && !$('confirm-modal').hidden;
-    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen));
+    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen || sheetFullscreen));
+  }
+
+  function parseGoogleSheetUrl(raw) {
+    const s = String(raw || '').trim();
+    if (!s || !s.startsWith('https://docs.google.com/spreadsheets/d/')) {
+      return { ok: false, error: 'Link phải là Google Sheets hợp lệ (https://docs.google.com/spreadsheets/d/...).' };
+    }
+    const gm = s.match(/[?&#]gid=(\d+)/);
+    const gid = gm ? gm[1] : '';
+    const pub = s.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/e\/([a-zA-Z0-9_-]{15,180})(?:\/([^?#]*))?(?:[?#].*)?$/);
+    if (pub) {
+      const id = pub[1];
+      const pubUrl = `https://docs.google.com/spreadsheets/d/e/${id}/pubhtml?widget=true&headers=false${gid ? `&gid=${gid}` : ''}`;
+      return { ok: true, id, gid, published: true, canonicalUrl: s, previewUrl: pubUrl, editEmbedUrl: pubUrl };
+    }
+    const std = s.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([a-zA-Z0-9_-]{15,120})(?:\/([^?#]*))?(?:[?#].*)?$/);
+    if (std) {
+      const id = std[1];
+      return {
+        ok: true,
+        id,
+        gid,
+        published: false,
+        canonicalUrl: `https://docs.google.com/spreadsheets/d/${id}/edit${gid ? `?gid=${gid}#gid=${gid}` : ''}`,
+        previewUrl: `https://docs.google.com/spreadsheets/d/${id}/preview${gid ? `?gid=${gid}` : ''}`,
+        editEmbedUrl: `https://docs.google.com/spreadsheets/d/${id}/edit?rm=minimal${gid ? `&gid=${gid}#gid=${gid}` : ''}`
+      };
+    }
+    return { ok: false, error: 'Link phải là Google Sheets hợp lệ (https://docs.google.com/spreadsheets/d/...).' };
+  }
+
+  function resolvedSheetState() {
+    const envOk = parseGoogleSheetUrl(envSheetUrl).ok;
+    const kv = S.cfg?.sheetUrl;
+    if (kv && typeof kv.url === 'string') {
+      const raw = kv.url.trim();
+      if (raw) {
+        return {
+          raw,
+          parsed: parseGoogleSheetUrl(raw),
+          title: String(kv.title || '').trim() || 'Timeline Đà Lạt 2027',
+          source: 'kv',
+          by: kv.by || '',
+          at: kv.at || 0,
+          hasEnv: envOk
+        };
+      }
+      return { raw: '', parsed: { ok: false }, title: '', source: 'cleared', by: kv.by || '', at: kv.at || 0, hasEnv: envOk };
+    }
+    if (envOk) {
+      return {
+        raw: envSheetUrl,
+        parsed: parseGoogleSheetUrl(envSheetUrl),
+        title: 'Timeline Đà Lạt 2027',
+        source: 'env',
+        by: '',
+        at: 0,
+        hasEnv: true
+      };
+    }
+    return { raw: '', parsed: { ok: false }, title: '', source: 'none', by: '', at: 0, hasEnv: false };
+  }
+
+  function setSheetFullscreen(on) {
+    sheetFullscreen = Boolean(on);
+    const stage = $('ps-stage');
+    if (stage) stage.classList.toggle('is-fs', sheetFullscreen);
+    const btn = $('ps-fs');
+    if (btn) btn.textContent = sheetFullscreen ? 'Thu nhỏ' : 'Phóng to';
+    syncModalBodyLock();
+  }
+
+  function renderPrivateSheet(forceReload = false) {
+    const sec = $('timeline');
+    if (!sec) return;
+    const st = resolvedSheetState();
+    const hasValid = Boolean(authed && st.parsed.ok);
+    const bar = $('ps-bar'), stage = $('ps-stage'), form = $('ps-form');
+    const cancelBtn = $('ps-cancel'), useEnvBtn = $('ps-use-env'), badge = $('ps-badge');
+    if (bar) bar.hidden = !hasValid;
+    if (stage) stage.hidden = !hasValid;
+    if (form) form.hidden = hasValid && !sheetEditOpen;
+    if (cancelBtn) cancelBtn.hidden = !hasValid;
+    if (useEnvBtn) useEnvBtn.hidden = !(st.hasEnv && st.source !== 'env');
+    if (badge) {
+      badge.textContent = hasValid
+        ? (st.source === 'kv' ? 'Supabase · Khoá theo Mã nhóm' : 'Biến môi trường · Ẩn khỏi GitHub')
+        : 'Riêng tư · Không lưu GitHub';
+    }
+    const typingForm = document.activeElement?.closest?.('#ps-form');
+    if (!typingForm && form && !form.hidden && !sheetEditOpen) {
+      const urlInp = $('ps-url'), titleInp = $('ps-title');
+      if (urlInp && !urlInp.value) urlInp.value = '';
+      if (titleInp && !titleInp.value) titleInp.value = '';
+    }
+    if (hasValid) {
+      const titleTxt = st.title || 'Timeline Đà Lạt 2027';
+      if ($('ps-bar-title')) $('ps-bar-title').textContent = titleTxt;
+      if ($('ps-fs-title')) $('ps-fs-title').textContent = titleTxt;
+      const metaEl = $('ps-bar-meta');
+      if (metaEl) {
+        if (st.source === 'kv') {
+          const who = st.by ? mname(st.by) : '';
+          const time = st.at ? new Date(st.at).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit' }) : '';
+          metaEl.textContent = [who ? `Cập nhật bởi ${who}` : 'Đồng bộ realtime', time].filter(Boolean).join(' · ');
+        } else {
+          metaEl.textContent = 'Cấu hình qua PRIVATE_SHEET_URL (.env / Vercel)';
+        }
+      }
+      const editModeBtn = $('ps-mode-edit');
+      if (editModeBtn) editModeBtn.hidden = Boolean(st.parsed.published);
+      const effMode = st.parsed.published ? 'preview' : sheetViewMode;
+      document.querySelectorAll('[data-psmode]').forEach(b => {
+        b.classList.toggle('on', b.dataset.psmode === effMode);
+      });
+      if ($('ps-open')) $('ps-open').href = st.parsed.canonicalUrl;
+      if ($('ps-fs-open')) $('ps-fs-open').href = st.parsed.canonicalUrl;
+      if ($('ps-foot-mode')) {
+        $('ps-foot-mode').textContent = effMode === 'edit'
+          ? 'Chế độ chỉnh sửa trực tiếp (cần đăng nhập Google có quyền sửa)'
+          : 'Chế độ xem gọn (chuyển tab ở thanh dưới bảng)';
+      }
+      const targetSrc = effMode === 'edit' ? st.parsed.editEmbedUrl : st.parsed.previewUrl;
+      const tabVisible = sec.classList.contains('on');
+      const ifr = $('ps-iframe');
+      if (ifr && (tabVisible || lastSheetEmbedSrc) && (forceReload || targetSrc !== lastSheetEmbedSrc)) {
+        const loading = $('ps-loading');
+        if (loading) loading.hidden = false;
+        clearTimeout(psLoadTimer);
+        psLoadTimer = setTimeout(() => { if ($('ps-loading')) $('ps-loading').hidden = true; }, 6000);
+        if (forceReload && targetSrc === lastSheetEmbedSrc) {
+          ifr.src = 'about:blank';
+          requestAnimationFrame(() => { if ($('ps-iframe')) $('ps-iframe').src = targetSrc; });
+        } else {
+          ifr.src = targetSrc;
+        }
+        lastSheetEmbedSrc = targetSrc;
+      }
+    } else if (lastSheetEmbedSrc) {
+      const ifr = $('ps-iframe');
+      if (ifr) ifr.src = 'about:blank';
+      lastSheetEmbedSrc = '';
+      clearTimeout(psLoadTimer);
+      if ($('ps-loading')) $('ps-loading').hidden = true;
+      setSheetFullscreen(false);
+    }
   }
 
   function closeConfirmModal(result = false) {
@@ -3519,6 +3671,7 @@
     renderBudget();
     if (!typingSheet) renderExcel();
     setCostSub(curCostSub);
+    renderPrivateSheet();
     if (activeModalPid && $('place-modal') && !$('place-modal').hidden) {
       if (pmap()[activeModalPid]) openPlaceModal(activeModalPid);
       else closePlaceModal();
@@ -3555,13 +3708,14 @@
         ok: true,
         passcode: j.passcode || code,
         supabaseUrl: j.supabaseUrl || '',
-        supabaseAnonKey: j.supabaseAnonKey || ''
+        supabaseAnonKey: j.supabaseAnonKey || '',
+        privateSheetUrl: String(j.privateSheetUrl || '').trim()
       };
     } catch (e) {
       const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
       if (code === localCode) {
         recordApi('auth', 'local', 0, true, true);
-        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true };
+        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', privateSheetUrl: '', localFallback: true };
       }
       recordApi('auth', 'sai mã', performance.now() - t0, false);
       return { ok: false, error: 'Sai mã nhóm (chế độ local).' };
@@ -3581,6 +3735,7 @@
   }
 
   async function startStore(authRes) {
+    envSheetUrl = String(authRes.privateSheetUrl || '').trim();
     const c = window.CONFIG || {};
     await Store.init({
       SUPABASE_URL: authRes.supabaseUrl || c.SUPABASE_URL || '',
@@ -3593,10 +3748,11 @@
     }, setSyncStatus);
   }
 
-  // ---------- điều hướng (3 tab + sub-tab Chi phí) ----------
-  const ROUTES = ['lo-trinh', 'dia-diem', 'chi-phi'];
+  // ---------- điều hướng (4 tab + sub-tab Chi phí) ----------
+  const ROUTES = ['lo-trinh', 'timeline', 'dia-diem', 'chi-phi'];
   function route() {
     let h = location.hash.slice(1);
+    if (h === 'sheet') h = 'timeline';
     if (h === 'budget' || h === 'chia-tien') {
       setCostSub(h === 'budget' ? 'budget' : 'excel');
       h = 'chi-phi';
@@ -3605,6 +3761,7 @@
     for (const s of document.querySelectorAll('main section')) s.classList.toggle('on', s.id === r);
     for (const a of document.querySelectorAll('nav a')) a.classList.toggle('on', a.getAttribute('href') === '#' + r);
     if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
+    if (r === 'timeline') renderPrivateSheet();
     if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
   }
   addEventListener('hashchange', route);
@@ -3773,6 +3930,7 @@
     let closed = 0;
     if (closeConfirmModal(false)) return { closed: 1, closedApi: false };
     if (closePlaceModal()) closed++;
+    if (sheetFullscreen) { setSheetFullscreen(false); return { closed: 1, closedApi: false }; }
     const pop = $('api-popover');
     let closedApi = false;
     if (pop && !pop.hidden) {
@@ -4741,11 +4899,82 @@
     if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
     if (t.id === 'who-logout') {
       authed = false; passcode = ''; me = ''; gatePick = '';
+      envSheetUrl = ''; lastSheetEmbedSrc = ''; sheetEditOpen = false;
+      setSheetFullscreen(false);
+      const ifr = $('ps-iframe'); if (ifr) ifr.src = 'about:blank';
       lsSet('dl27-passcode', ''); lsSet('dl27-me', '');
       $('gate-code').value = '';
       showGateErr('');
       renderGate();
       toast('Đã thoát', '');
+      return;
+    }
+    if (t.dataset.psmode) {
+      sheetViewMode = t.dataset.psmode === 'edit' ? 'edit' : 'preview';
+      lsSet('dl27-sheet-mode', sheetViewMode);
+      renderPrivateSheet();
+      return;
+    }
+    if (t.id === 'ps-reload') {
+      renderPrivateSheet(true);
+      toast('Đang tải lại Google Sheets…', '');
+      return;
+    }
+    if (t.id === 'ps-fs') {
+      setSheetFullscreen(!sheetFullscreen);
+      return;
+    }
+    if (t.id === 'ps-fs-exit') {
+      setSheetFullscreen(false);
+      return;
+    }
+    if (t.id === 'ps-edit-btn') {
+      sheetEditOpen = !sheetEditOpen;
+      if ($('ps-err')) $('ps-err').hidden = true;
+      if (sheetEditOpen) {
+        const st = resolvedSheetState();
+        if ($('ps-url')) $('ps-url').value = st.raw || '';
+        if ($('ps-title')) $('ps-title').value = st.title || '';
+      }
+      renderPrivateSheet();
+      if (sheetEditOpen) $('ps-url')?.focus();
+      return;
+    }
+    if (t.id === 'ps-cancel') {
+      sheetEditOpen = false;
+      if ($('ps-err')) $('ps-err').hidden = true;
+      renderPrivateSheet();
+      return;
+    }
+    if (t.id === 'ps-use-env') {
+      if (!needMe()) return;
+      const ok = await del('cfg', 'sheetUrl');
+      if (ok) {
+        sheetEditOpen = false;
+        renderPrivateSheet();
+        toast('Đã khôi phục link từ .env', 'ok');
+      }
+      return;
+    }
+    if (t.id === 'ps-remove') {
+      if (!needMe()) return;
+      const st = resolvedSheetState();
+      const yes = await askConfirm({
+        title: 'Gỡ link Google Sheet khỏi trang?',
+        message: 'Link sẽ bị ẩn khỏi giao diện của cả nhóm (file gốc trên Google Drive không bị xoá).',
+        target: st.title || 'Google Sheet nhóm',
+        meta: st.hasEnv ? 'Có thể khôi phục lại link từ .env bất cứ lúc nào.' : 'Có thể dán lại link mới bất cứ lúc nào.',
+        confirmLabel: 'Gỡ link',
+        cancelLabel: 'Giữ lại',
+        tone: 'danger'
+      });
+      if (!yes) return;
+      const ok = await put('cfg', 'sheetUrl', { url: '', title: '', by: me, at: Date.now() });
+      if (ok) {
+        sheetEditOpen = false;
+        setSheetFullscreen(false);
+        toast('Đã gỡ link Google Sheet', 'ok');
+      }
       return;
     }
     if (t.dataset.qadd) {
@@ -4984,8 +5213,37 @@
     }
   });
 
+  $('ps-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!needMe()) return;
+    const raw = $('ps-url')?.value || '';
+    const parsed = parseGoogleSheetUrl(raw);
+    const errEl = $('ps-err');
+    if (!parsed.ok) {
+      if (errEl) { errEl.textContent = parsed.error; errEl.hidden = false; }
+      return;
+    }
+    if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
+    const title = ($('ps-title')?.value || '').trim().slice(0, 80) || 'Timeline Đà Lạt 2027';
+    const ok = await put('cfg', 'sheetUrl', {
+      url: parsed.canonicalUrl,
+      title,
+      by: me,
+      at: Date.now()
+    });
+    if (ok) {
+      sheetEditOpen = false;
+      renderPrivateSheet();
+      toast('Đã lưu link Google Sheet cho cả nhóm (ẩn khỏi GitHub)', 'ok');
+    }
+  });
+
   // ---------- khởi động ----------
   (async function boot() {
+    $('ps-iframe')?.addEventListener('load', () => {
+      clearTimeout(psLoadTimer);
+      if ($('ps-loading')) $('ps-loading').hidden = true;
+    });
     $('np-cat').innerHTML = Object.entries(CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
     renderApiPop();
     if (window.innerWidth <= 960) setMapOpen(false);
@@ -5066,5 +5324,5 @@
     });
   }
 
-  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, sheetExportPayload, buildTripSummaryText, evalMoneyExpr, getCellStatus, reorderSheetRow, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob };
+  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, sheetExportPayload, buildTripSummaryText, evalMoneyExpr, getCellStatus, reorderSheetRow, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob, parseGoogleSheetUrl, resolvedSheetState };
 }

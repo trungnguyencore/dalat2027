@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=55">
+  <link rel="stylesheet" href="styles.css?v=56">
 </head>
 
 <body>
@@ -115,6 +115,14 @@
           <path d="M15 6v15" />
         </svg>
         <span>Lộ trình</span>
+      </a>
+      <a href="#timeline">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="16" rx="2" />
+          <path d="M3 10h18M9 4v16" />
+        </svg>
+        <span>Timeline</span>
       </a>
       <a href="#dia-diem">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85"
@@ -241,6 +249,78 @@
               <span><kbd>1</kbd>–<kbd>3</kbd> Ngày</span>
             </div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB TIMELINE: GOOGLE SHEETS RIÊNG TƯ -->
+    <section id="timeline">
+      <div class="ps-head">
+        <div>
+          <h2>Timeline nhóm</h2>
+          <p class="lead" style="margin:0">Bảng kế hoạch Google Sheets riêng tư của nhóm.</p>
+        </div>
+        <span id="ps-badge" class="ps-priv-badge">Riêng tư · Không lưu GitHub</span>
+      </div>
+
+      <div id="ps-bar" class="card ps-bar" hidden>
+        <div class="ps-bar-info">
+          <strong id="ps-bar-title">Timeline Đà Lạt 2027</strong>
+          <span id="ps-bar-meta" class="note"></span>
+        </div>
+        <div class="ps-bar-acts">
+          <div class="ps-mode-seg" role="group" aria-label="Chế độ hiển thị Google Sheets">
+            <button type="button" class="sm on" data-psmode="preview">Xem gọn</button>
+            <button type="button" class="sm" data-psmode="edit" id="ps-mode-edit">Chỉnh sửa</button>
+          </div>
+          <button type="button" id="ps-reload" class="sm" title="Tải lại bảng">Tải lại</button>
+          <button type="button" id="ps-fs" class="sm" title="Phóng to toàn màn hình">Phóng to</button>
+          <a id="ps-open" class="btn sm pri-soft" target="_blank" rel="noopener noreferrer">Mở Sheets ↗</a>
+          <button type="button" id="ps-edit-btn" class="sm">Đổi link</button>
+          <button type="button" id="ps-remove" class="sm btn-del">Gỡ link</button>
+        </div>
+      </div>
+
+      <form id="ps-form" class="card ps-form" autocomplete="off">
+        <div class="ps-sec-note">
+          Link Google Sheets <strong>không lưu trong mã nguồn GitHub</strong>. Khi bạn bấm lưu, link chỉ được đồng bộ trong Supabase (khóa <code>cfg:sheetUrl</code>, bảo vệ bởi Mã nhóm) hoặc đọc từ biến môi trường <code>PRIVATE_SHEET_URL</code> trên server.
+        </div>
+        <div class="ps-form-grid">
+          <div class="fld">
+            <label for="ps-url">Link Google Sheets</label>
+            <input type="url" id="ps-url" placeholder="https://docs.google.com/spreadsheets/d/..." required>
+          </div>
+          <div class="fld">
+            <label for="ps-title">Tên hiển thị (tuỳ chọn)</label>
+            <input type="text" id="ps-title" placeholder="vd: Timeline Đà Lạt 2027 (11–15/01)" maxlength="80">
+          </div>
+        </div>
+        <div id="ps-err" class="gate-err" role="alert" hidden></div>
+        <div class="ps-form-acts">
+          <button type="submit" id="ps-save" class="pri sm">Lưu link cho cả nhóm</button>
+          <button type="button" id="ps-use-env" class="sm" hidden>Dùng lại link .env</button>
+          <button type="button" id="ps-cancel" class="sm" hidden>Huỷ</button>
+        </div>
+      </form>
+
+      <div id="ps-stage" class="card ps-stage" hidden>
+        <div class="ps-fs-bar">
+          <strong id="ps-fs-title">Timeline Đà Lạt 2027</strong>
+          <div class="row" style="gap:6px">
+            <a id="ps-fs-open" class="btn sm" target="_blank" rel="noopener noreferrer">Mở Sheets ↗</a>
+            <button type="button" id="ps-fs-exit" class="pri sm">Thu nhỏ (Esc)</button>
+          </div>
+        </div>
+        <div class="ps-iframe-wrap">
+          <div id="ps-loading" class="ps-loading" hidden>
+            <span class="ps-spinner" aria-hidden="true"></span>
+            <span>Đang tải Google Sheets…</span>
+          </div>
+          <iframe id="ps-iframe" class="ps-iframe" title="Google Sheets kế hoạch nhóm" loading="lazy" referrerpolicy="no-referrer" allowfullscreen></iframe>
+        </div>
+        <div class="ps-foot">
+          <span>Mẹo: Nếu bảng rộng trên điện thoại, bấm <b>Phóng to</b> hoặc <b>Mở Sheets ↗</b> để xem &amp; sửa mượt hơn.</span>
+          <span id="ps-foot-mode" class="ps-foot-mode"></span>
         </div>
       </div>
     </section>
@@ -481,12 +561,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=55"></script>
-  <script src="data.js?v=55"></script>
-  <script src="route.js?v=55"></script>
-  <script src="store.js?v=55"></script>
-  <script src="export.js?v=55"></script>
-  <script src="app.js?v=55"></script>
+  <script src="config.js?v=56"></script>
+  <script src="data.js?v=56"></script>
+  <script src="route.js?v=56"></script>
+  <script src="store.js?v=56"></script>
+  <script src="export.js?v=56"></script>
+  <script src="app.js?v=56"></script>
 </body>
 
 </html>
