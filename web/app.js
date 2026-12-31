@@ -3342,7 +3342,7 @@
     if (itemList) {
       if (!rows.length) {
         itemList.className = 'xitem-list';
-        itemList.innerHTML = '<div class="xdetail-empty">Chưa có mục chi nào — bấm <b>+ Thêm mục</b> hoặc <b>4 mục cố định</b>.</div>';
+        itemList.innerHTML = '<div class="xdetail-empty">Chưa có mục chi nào — bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b>.</div>';
       } else {
         const bannerHtml = hasAnyActual
           ? `<div class="surplus-banner ${grandSurplus < -0.4 ? 'warn' : 'ok'}">
@@ -5253,20 +5253,6 @@
       }
       return;
     }
-    if (t.dataset.delexp) {
-      if (!needMe()) return;
-      const yes = await askConfirm({
-        title: 'Bạn có muốn xoá khoản chi này?',
-        message: 'Khoản chi sẽ bị xoá khỏi dữ liệu nhóm.',
-        confirmLabel: 'Xoá',
-        cancelLabel: 'Huỷ',
-        tone: 'danger'
-      });
-      if (!yes) return;
-      const ok = await del('exp', t.dataset.delexp);
-      if (ok) toast('Đã xoá khoản chi', 'ok');
-      return;
-    }
     if (t.dataset.stay) {
       if (!needMe()) return;
       const next = cfgStay() === t.dataset.stay ? null : t.dataset.stay;
@@ -5299,29 +5285,6 @@
   let np = null, searchRes = [];
   document.addEventListener('change', async e => {
     const t = e.target;
-    if (t.dataset.xchk) {
-      if (!needMe()) return;
-      const [id, mid] = t.dataset.xchk.split('|');
-      const cur = S.sheet[id] ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) } } : { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() };
-      if (t.checked) cur.paid[mid] = true;
-      else delete cur.paid[mid];
-      t.closest('.xls-mem-cell')?.classList.toggle('is-paid', !!t.checked);
-      await put('sheet', id, cur);
-      const ms = members(), cols = sheetRowsSorted();
-      renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
-      return;
-    }
-    if (t.dataset.xchkcol) {
-      if (!needMe()) return;
-      const id = t.dataset.xchkcol;
-      const cur = S.sheet[id] ? { ...S.sheet[id], vals: { ...(S.sheet[id].vals || {}) }, paid: { ...(S.sheet[id].paid || {}) } } : { date: '', item: '', vals: {}, paid: {}, actual: 0, note: '', at: Date.now() };
-      if (t.checked) members().forEach(m => { cur.paid[m.id] = true; });
-      else cur.paid = {};
-      await put('sheet', id, cur);
-      const ms = members(), cols = sheetRowsSorted();
-      renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
-      return;
-    }
     if (t.dataset.xid && t.dataset.xcol) {
       if (!needMe()) return;
       const id = t.dataset.xid, col = t.dataset.xcol;

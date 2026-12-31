@@ -31,9 +31,11 @@ jobs:
           node --check data.js
           node --check route.js
           node --check store.js
+          node --check export.js
           node --check app.js
           node --check api/auth.js
           node --check api/resolve.js
+          node --check api/weather.js
           node --check api/sheet.js
 
       - name: Kiểm tra ràng buộc CSS & HTML
