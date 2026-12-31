@@ -579,7 +579,7 @@ async function handler(req, res) {
     const mode = body.mode === 'edit' ? 'edit' : 'view';
     const meta = await resolveServerSheetMeta(expected, false);
     if (!meta) {
-      return reply(404, { ok: false, error: 'Chưa cấu hình bảng tính nhóm trên máy chủ.' });
+      return reply(404, { ok: false, error: 'Bảng tính nhóm chưa sẵn sàng.' });
     }
     const ticket = createTicket(expected, mode);
     return reply(200, { ok: true, ticket, mode, expiresIn: Math.round(TICKET_TTL_MS / 1000) });
@@ -633,7 +633,7 @@ async function handler(req, res) {
   try {
     const meta = await resolveServerSheetMeta(expected, forceRefresh);
     if (!meta) {
-      return reply(404, { ok: false, error: 'Chưa cấu hình Google Sheets trên server.' });
+      return reply(404, { ok: false, error: 'Bảng tính nhóm chưa sẵn sàng.' });
     }
     const { parsed, cached, updatedAt } = await fetchParsedWorkbook(meta, forceRefresh);
     return reply(200, { ok: true, sheets: parsed.sheets, cached, updatedAt });

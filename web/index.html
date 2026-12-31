@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=63">
+  <link rel="stylesheet" href="styles.css?v=64">
 </head>
 
 <body>
@@ -283,14 +283,14 @@
       </div>
     </section>
 
-    <!-- TAB 2: TIMELINE — GOOGLE SHEETS CHỈ XEM (NATIVE PROXY · ẨN LINK) -->
+    <!-- TAB 2: TIMELINE -->
     <section id="timeline">
       <div class="ps-head">
         <div>
           <h2>Timeline nhóm</h2>
           <p class="lead" style="margin:0">Bảng tổng hợp chỉ xem · Lăn chuột để phóng to / thu nhỏ.</p>
         </div>
-        <span id="ps-badge" class="ps-priv-badge">Chỉ xem · Ẩn link khỏi F12 &amp; GitHub</span>
+        <span id="ps-badge" class="ps-priv-badge">Chỉ xem</span>
       </div>
 
       <div id="ps-bar" class="card ps-bar">
@@ -324,15 +324,17 @@
         <div id="ps-viewport" class="ps-viewport" tabindex="0" aria-label="Khung xem bảng Timeline nhóm">
           <div id="ps-loading" class="ps-loading" hidden>
             <span class="ps-spinner" aria-hidden="true"></span>
-            <span>Đang đồng bộ bảng tính từ server…</span>
+            <span>Đang đồng bộ bảng tính…</span>
           </div>
           <div id="ps-empty" class="ps-empty" hidden>
             <strong id="ps-empty-title">Chưa tải được dữ liệu Timeline</strong>
-            <p id="ps-empty-msg" class="note">Kiểm tra cấu hình server hoặc bấm Tải lại.</p>
+            <p id="ps-empty-msg" class="note">Vui lòng bấm Tải lại để cập nhật bảng tính.</p>
             <button type="button" id="ps-retry" class="pri sm">Thử tải lại</button>
           </div>
-          <div id="ps-canvas" class="ps-canvas">
-            <div id="ps-table-host"></div>
+          <div id="ps-sizer" class="ps-sizer">
+            <div id="ps-canvas" class="ps-canvas">
+              <div id="ps-table-host"></div>
+            </div>
           </div>
         </div>
         <div class="ps-foot">
@@ -589,6 +591,34 @@
     </div>
   </div>
 
+  <div id="time-pop" class="tpop" hidden>
+    <div class="tpop-backdrop" data-tpclose="1"></div>
+    <div id="tpop-box" class="tpop-box" role="dialog" aria-modal="true" aria-labelledby="tp-title">
+      <div class="tpop-head">
+        <div>
+          <strong id="tp-title">Chọn giờ (24h)</strong>
+          <span id="tp-preview" class="tpop-preview">07:00</span>
+        </div>
+        <button type="button" class="icon-btn" data-tpclose="1" aria-label="Đóng">×</button>
+      </div>
+      <div class="tpop-cols">
+        <div class="tpop-col-wrap">
+          <span class="tpop-col-lbl">Giờ</span>
+          <div id="tp-hours" class="tpop-col" role="listbox" aria-label="Chọn giờ"></div>
+        </div>
+        <div class="tpop-col-wrap">
+          <span class="tpop-col-lbl">Phút</span>
+          <div id="tp-mins" class="tpop-col" role="listbox" aria-label="Chọn phút"></div>
+        </div>
+      </div>
+      <div class="tpop-foot">
+        <button type="button" id="tp-auto" class="sm" hidden>Tự động</button>
+        <button type="button" id="tp-cancel" class="sm" data-tpclose="1">Huỷ</button>
+        <button type="button" id="tp-ok" class="sm pri">Chọn</button>
+      </div>
+    </div>
+  </div>
+
   <button type="button" id="scroll-top" class="scroll-top" aria-label="Lên đầu trang" title="Lên đầu trang" hidden>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -601,12 +631,12 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=63"></script>
-  <script src="data.js?v=63"></script>
-  <script src="route.js?v=63"></script>
-  <script src="store.js?v=63"></script>
-  <script src="export.js?v=63"></script>
-  <script src="app.js?v=63"></script>
+  <script src="config.js?v=64"></script>
+  <script src="data.js?v=64"></script>
+  <script src="route.js?v=64"></script>
+  <script src="store.js?v=64"></script>
+  <script src="export.js?v=64"></script>
+  <script src="app.js?v=64"></script>
 </body>
 
 </html>

@@ -88,6 +88,7 @@
   let psActiveSheet = 0;
   let psZoom = 1;
   let psZoomAutoFitted = false;
+  let psFitLocked = true;
   let psLoading = false;
   let psErrorMsg = '';
   let sheetFullscreen = false;
@@ -338,7 +339,8 @@
     const pmOpen = $('place-modal') && !$('place-modal').hidden;
     const cmOpen = $('confirm-modal') && !$('confirm-modal').hidden;
     const saOpen = $('sheet-auth-modal') && !$('sheet-auth-modal').hidden;
-    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen || saOpen || sheetFullscreen));
+    const tpOpen = $('time-pop') && !$('time-pop').hidden && window.innerWidth <= 520;
+    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen || saOpen || tpOpen || sheetFullscreen));
   }
 
   function hexLuma(hex) {
@@ -357,7 +359,12 @@
     const btn = $('ps-fs');
     if (btn) btn.textContent = sheetFullscreen ? 'Thu nhỏ' : 'Toàn màn hình';
     syncModalBodyLock();
-    if (sheetFullscreen) requestAnimationFrame(() => applySheetZoom(psZoom));
+    if (psData && psData.length) {
+      requestAnimationFrame(() => {
+        if (psFitLocked) fitSheetZoom();
+        else applySheetZoom(psZoom);
+      });
+    }
   }
 
   function openSheetAuthModal(mode = 'view') {
@@ -372,7 +379,7 @@
       if (sub) sub.textContent = 'Xác nhận & Mở chỉnh sửa';
     } else {
       if (title) title.textContent = 'Xác nhận mật khẩu nhóm';
-      if (desc) desc.textContent = 'Nhập lại mật khẩu nhóm để mở Google Sheets ở chế độ xem (link được ẩn hoàn toàn khỏi F12).';
+      if (desc) desc.textContent = 'Nhập lại mật khẩu nhóm để mở Google Sheets ở chế độ xem.';
       if (sub) sub.textContent = 'Xác nhận & Mở xem';
     }
     if (err) { err.textContent = ''; err.hidden = true; }
@@ -400,50 +407,72 @@
     return true;
   }
 
-  function applySheetZoom(nextZoom, anchorClientX, anchorClientY) {
-    const vp = $('ps-viewport'), canvas = $('ps-canvas');
+  function getSheetMetrics() {
+    const vp = $('ps-viewport'), canvas = $('ps-canvas'), sizer = $('ps-sizer');
+    const tbl = canvas?.querySelector('table');
+    if (!vp || !canvas || !tbl || !tbl.offsetWidth) return null;
+    const baseW = tbl.offsetWidth + 28;
+    const baseH = tbl.offsetHeight + 28;
+    const availW = Math.max(160, vp.clientWidth - 2);
+    const fitZoom = Math.max(0.15, Math.min(1.15, availW / baseW));
+    const minZoom = Math.min(1, fitZoom);
+    const maxZoom = Math.max(2.2, fitZoom * 3);
+    return { vp, canvas, sizer, tbl, baseW, baseH, fitZoom, minZoom, maxZoom };
+  }
+
+  function applySheetZoom(nextZoom, anchorClientX, anchorClientY, opts = {}) {
+    const m = getSheetMetrics();
     const prev = psZoom;
-    psZoom = Math.max(0.45, Math.min(2.2, Number(nextZoom) || 1));
+    if (!m) {
+      psZoom = Math.max(0.15, Math.min(2.2, Number(nextZoom) || 1));
+      const pct = Math.round(psZoom * 100) + '%';
+      if ($('ps-zreset')) $('ps-zreset').textContent = pct;
+      if ($('ps-foot-zoom')) $('ps-foot-zoom').textContent = pct;
+      if ($('ps-fs-zoom')) $('ps-fs-zoom').textContent = pct;
+      return;
+    }
+    const clamped = Math.max(m.minZoom, Math.min(m.maxZoom, Number(nextZoom) || m.fitZoom));
+    psZoom = Math.abs(clamped - m.fitZoom) < 0.008 ? m.fitZoom : clamped;
+    psFitLocked = Boolean(opts.fitLock) || Math.abs(psZoom - m.fitZoom) < 0.008;
     const pct = Math.round(psZoom * 100) + '%';
     if ($('ps-zreset')) $('ps-zreset').textContent = pct;
     if ($('ps-foot-zoom')) $('ps-foot-zoom').textContent = pct;
     if ($('ps-fs-zoom')) $('ps-fs-zoom').textContent = pct;
-    if (!canvas) return;
-    const prevLeft = vp?.scrollLeft || 0;
-    const prevTop = vp?.scrollTop || 0;
+    if ($('ps-zout')) $('ps-zout').disabled = psZoom <= m.minZoom + 0.005;
+    if ($('ps-zin')) $('ps-zin').disabled = psZoom >= m.maxZoom - 0.005;
+
+    const prevLeft = m.vp.scrollLeft || 0;
+    const prevTop = m.vp.scrollTop || 0;
     let relX = 0, relY = 0;
-    if (vp && typeof anchorClientX === 'number' && typeof anchorClientY === 'number') {
-      const rect = vp.getBoundingClientRect();
+    if (typeof anchorClientX === 'number' && typeof anchorClientY === 'number') {
+      const rect = m.vp.getBoundingClientRect();
       relX = anchorClientX - rect.left;
       relY = anchorClientY - rect.top;
     }
-    canvas.style.zoom = '';
-    canvas.style.transform = `scale(${psZoom})`;
-    canvas.style.transformOrigin = '0 0';
-    const tbl = canvas.querySelector('table');
-    if (tbl) {
-      const baseW = tbl.offsetWidth + 28;
-      const baseH = tbl.offsetHeight + 28;
-      canvas.style.width = `${Math.ceil(baseW)}px`;
-      canvas.style.height = `${Math.ceil(baseH)}px`;
-      canvas.style.marginRight = `${Math.round(baseW * (psZoom - 1))}px`;
-      canvas.style.marginBottom = `${Math.round(baseH * (psZoom - 1))}px`;
+    m.canvas.style.zoom = '';
+    m.canvas.style.width = `${Math.ceil(m.baseW)}px`;
+    m.canvas.style.height = `${Math.ceil(m.baseH)}px`;
+    m.canvas.style.marginRight = '';
+    m.canvas.style.marginBottom = '';
+    m.canvas.style.transform = `scale(${psZoom})`;
+    m.canvas.style.transformOrigin = '0 0';
+    if (m.sizer) {
+      m.sizer.style.width = `${Math.ceil(m.baseW * psZoom)}px`;
+      m.sizer.style.height = `${Math.ceil(m.baseH * psZoom)}px`;
     }
-    if (vp && typeof anchorClientX === 'number' && prev > 0 && psZoom !== prev) {
+    if (typeof anchorClientX === 'number' && prev > 0 && psZoom !== prev) {
       const ratio = psZoom / prev;
-      vp.scrollLeft = Math.max(0, (prevLeft + relX) * ratio - relX);
-      vp.scrollTop = Math.max(0, (prevTop + relY) * ratio - relY);
+      m.vp.scrollLeft = Math.max(0, (prevLeft + relX) * ratio - relX);
+      m.vp.scrollTop = Math.max(0, (prevTop + relY) * ratio - relY);
     }
   }
 
   function fitSheetZoom() {
-    const vp = $('ps-viewport'), tbl = $('ps-table-host')?.querySelector('table');
-    if (!vp || !tbl || !tbl.offsetWidth) { applySheetZoom(1); return; }
-    const availW = Math.max(240, vp.clientWidth - 32);
-    const fit = Math.min(1.15, Math.max(0.45, availW / (tbl.offsetWidth + 24)));
-    applySheetZoom(fit);
-    vp.scrollLeft = 0;
-    vp.scrollTop = 0;
+    const m = getSheetMetrics();
+    if (!m) { applySheetZoom(1, undefined, undefined, { fitLock: true }); return; }
+    applySheetZoom(m.fitZoom, undefined, undefined, { fitLock: true });
+    m.vp.scrollLeft = 0;
+    m.vp.scrollTop = 0;
   }
 
   async function loadPrivateSheet(forceRefresh = false) {
@@ -496,7 +525,7 @@
       if (empty) {
         empty.hidden = psLoading;
         if ($('ps-empty-title')) $('ps-empty-title').textContent = psErrorMsg ? 'Không tải được Timeline' : 'Chưa có dữ liệu bảng tính';
-        if ($('ps-empty-msg')) $('ps-empty-msg').textContent = psErrorMsg || 'Bấm Tải lại để đồng bộ bảng từ server.';
+        if ($('ps-empty-msg')) $('ps-empty-msg').textContent = psErrorMsg || 'Bấm Tải lại để cập nhật dữ liệu mới nhất.';
       }
       return;
     }
@@ -572,9 +601,128 @@
     host.innerHTML = `<table class="ps-sheet-tbl" aria-readonly="true">${colgroup}<tbody>${rowsHtml}</tbody></table>`;
     if (sec.classList.contains('on')) {
       requestAnimationFrame(() => {
-        if (!psZoomAutoFitted) { psZoomAutoFitted = true; fitSheetZoom(); }
+        if (!psZoomAutoFitted || psFitLocked) { psZoomAutoFitted = true; fitSheetZoom(); }
         else applySheetZoom(psZoom);
       });
+    }
+  }
+
+  // ---------- Custom Liquid Glass 24h Time Picker ----------
+  const TP_HOURS = [...Array.from({ length: 20 }, (_, i) => i + 4), 0, 1, 2, 3];
+  const TP_MINS = Array.from({ length: 12 }, (_, i) => i * 5);
+  let tpState = null;
+
+  function renderTimePicker(rebuild = true) {
+    if (!tpState) return;
+    const prevEl = $('tp-preview'), hEl = $('tp-hours'), mEl = $('tp-mins');
+    const hh = String(tpState.h).padStart(2, '0');
+    const mm = String(tpState.m).padStart(2, '0');
+    if (prevEl) prevEl.textContent = `${hh}:${mm}`;
+    if (rebuild || !hEl?.children.length) {
+      if (hEl) {
+        hEl.innerHTML = TP_HOURS.map(h => {
+          const lbl = String(h).padStart(2, '0');
+          return `<button type="button" role="option" aria-selected="${h === tpState.h}" class="tpop-opt${h === tpState.h ? ' on' : ''}" data-tph="${h}">${lbl}h</button>`;
+        }).join('');
+      }
+      if (mEl) {
+        const mins = TP_MINS.includes(tpState.m) ? TP_MINS : [...TP_MINS, tpState.m].sort((a, b) => a - b);
+        mEl.innerHTML = mins.map(m => {
+          const lbl = String(m).padStart(2, '0');
+          return `<button type="button" role="option" aria-selected="${m === tpState.m}" class="tpop-opt${m === tpState.m ? ' on' : ''}" data-tpm="${m}">:${lbl}</button>`;
+        }).join('');
+      }
+    } else {
+      hEl?.querySelectorAll('[data-tph]').forEach(b => {
+        const on = Number(b.dataset.tph) === tpState.h;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+      mEl?.querySelectorAll('[data-tpm]').forEach(b => {
+        const on = Number(b.dataset.tpm) === tpState.m;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-selected', String(on));
+      });
+    }
+  }
+
+  function positionTimePicker(anchor) {
+    const box = $('tpop-box');
+    if (!box || !anchor || window.innerWidth <= 520) return;
+    const rect = anchor.getBoundingClientRect();
+    const bw = box.offsetWidth || 244;
+    const bh = box.offsetHeight || 310;
+    const pad = 10;
+    let left = rect.left;
+    if (left + bw > window.innerWidth - pad) left = Math.max(pad, window.innerWidth - bw - pad);
+    if (left < pad) left = pad;
+    let top = rect.bottom + 6;
+    if (top + bh > window.innerHeight - pad) {
+      const above = rect.top - bh - 6;
+      top = above >= pad ? above : Math.max(pad, window.innerHeight - bh - pad);
+    }
+    box.style.left = `${Math.round(left)}px`;
+    box.style.top = `${Math.round(top)}px`;
+  }
+
+  function openTimePicker(btn) {
+    const pop = $('time-pop');
+    if (!pop || !btn?.dataset?.timepick) return;
+    const [kind, dk, piStr] = btn.dataset.timepick.split('|');
+    const curMin = fromHHMM(btn.dataset.val || '') ?? fromHHMM(btn.dataset.hint || '') ?? 480;
+    tpState = {
+      kind,
+      dk,
+      pi: piStr !== undefined ? Number(piStr) : -1,
+      h: Math.floor(curMin / 60) % 24,
+      m: curMin % 60,
+      anchor: btn
+    };
+    if ($('tp-title')) $('tp-title').textContent = kind === 'start' ? 'Giờ xuất phát' : 'Giờ đến (24h)';
+    if ($('tp-auto')) $('tp-auto').hidden = kind !== 'stop';
+    renderTimePicker();
+    pop.hidden = false;
+    syncModalBodyLock();
+    positionTimePicker(btn);
+    requestAnimationFrame(() => {
+      $('tp-hours')?.querySelector('.tpop-opt.on')?.scrollIntoView({ block: 'center' });
+      $('tp-mins')?.querySelector('.tpop-opt.on')?.scrollIntoView({ block: 'center' });
+    });
+  }
+
+  function closeTimePicker() {
+    const pop = $('time-pop');
+    if (!pop || pop.hidden) return false;
+    const prev = tpState?.anchor;
+    pop.hidden = true;
+    tpState = null;
+    syncModalBodyLock();
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      try { prev.focus(); } catch {}
+    }
+    return true;
+  }
+
+  async function commitTimePicker(clearAuto = false) {
+    if (!tpState) return;
+    const st = tpState;
+    closeTimePicker();
+    if (!needMe()) return;
+    const totalMin = clearAuto ? null : (st.h * 60 + st.m);
+    if (st.kind === 'start') {
+      if (totalMin == null) return;
+      const pl = planOf(st.dk);
+      delete dayCache[st.dk];
+      const ok = await put('plan', st.dk, { start: pl.start, startT: totalMin, stops: pl.stops });
+      if (ok) toast(`Đã đổi giờ xuất phát thành ${toHHMM(totalMin)}`, 'ok');
+    } else if (st.kind === 'stop') {
+      const s = planOf(st.dk).stops.map(x => ({ ...x }));
+      if (!s[st.pi]) return;
+      if (totalMin == null) delete s[st.pi].at;
+      else s[st.pi].at = totalMin;
+      delete dayCache[st.dk];
+      const ok = await savePlan(st.dk, s);
+      if (ok) toast(totalMin == null ? 'Đã chuyển về giờ tự động' : `Đã đổi giờ đến thành ${toHHMM(totalMin)}`, 'ok');
     }
   }
 
@@ -2781,7 +2929,8 @@
       let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
       h += dayBriefHtml(undefined, { morn: bySess.morn.length, aft: bySess.aft.length, eve: bySess.eve.length });
       h += arrivalCardHtml();
-      h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(pl.startT ?? 480)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+      const startVal = toHHMM(pl.startT ?? 480);
+      h += `<div class="node"><div class="tm"><button type="button" class="tm-inp" data-timepick="start|${esc(curDay)}" data-val="${startVal}" aria-label="Chọn giờ xuất phát">${startVal}</button></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
       <div class="sub">${H.masked ? (di === 0 ? 'Nhóm 1 tới ~3h sáng 12/1 hội quân cùng xe từ Home phụ sang cất đồ → đi săn mây' : 'Home chính (đã ẩn vị trí chính xác · khu trung tâm)') : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
       for (const sk of ['morn', 'aft', 'eve']) {
@@ -2808,8 +2957,9 @@
           const indoorTag = (rainPlanMode && st.rain) ? ' · <span class="tag rain-tag">Trong nhà</span>' : '';
           const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
           const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
+          const sessHint = sk === 'morn' ? '08:00' : sk === 'aft' ? '14:00' : '19:00';
           h += `<div class="node"><div class="tm">
-            <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
+            <button type="button" class="tm-inp${typeof s.at === 'number' ? ' locked' : ' is-auto'}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${timeVal}" data-hint="${sessHint}" aria-label="Chọn giờ đến ${esc(st.name)}">${timeVal || 'Tự động'}</button>
             <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           </div>
           <div class="stop sess-${sk}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ">
@@ -2882,7 +3032,8 @@
     }
 
     h += arrivalCardHtml();
-    h += `<div class="node"><div class="tm"><input type="time" class="tm-inp" data-startt="${esc(curDay)}" value="${toHHMM(best.startT)}" aria-label="Giờ xuất phát"></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
+    const startValR = toHHMM(best.startT);
+    h += `<div class="node"><div class="tm"><button type="button" class="tm-inp" data-timepick="start|${esc(curDay)}" data-val="${startValR}" aria-label="Chọn giờ xuất phát">${startValR}</button></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát từ ${esc(H.name)}</span></h4>
     <div class="sub">${H.masked ? (di === 0 ? 'Nhóm 1 tới ~3h sáng 12/1 hội quân cùng xe từ Home phụ sang cất đồ → đi săn mây' : 'Home chính (đã ẩn vị trí chính xác · khu trung tâm)') : (di === 0 ? 'Tối 11/1 đi · sáng 12/1 tới phòng cất đồ → săn mây 4–7h' : 'Xuất phát từ phòng')}</div></div></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
@@ -2912,8 +3063,9 @@
         const outdoorTag = outdoor ? ' · <span class="tag ap">Ngoài trời</span>' : '';
         const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
         h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="btn sm leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · 14:00 nhận phòng' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+        const arrValR = toHHMM(s.arr);
         h += `<div class="node"><div class="tm">
-          <input type="time" class="tm-inp${s.customAt ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${toHHMM(s.arr)}" aria-label="Giờ đến ${esc(st.name)}">
+          <button type="button" class="tm-inp${s.customAt ? ' locked' : ''}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${arrValR}" aria-label="Chọn giờ đến ${esc(st.name)}">${arrValR}</button>
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
         </div>
@@ -4226,6 +4378,7 @@
   function closeFloatingPanels() {
     let closed = 0;
     if (closeConfirmModal(false)) return { closed: 1, closedApi: false };
+    if (closeTimePicker()) return { closed: 1, closedApi: false };
     if (closeSheetAuthModal()) return { closed: 1, closedApi: false };
     if (closePlaceModal()) closed++;
     if (sheetFullscreen) { setSheetFullscreen(false); return { closed: 1, closedApi: false }; }
@@ -4448,6 +4601,10 @@
   }
 
   document.addEventListener('click', async e => {
+    if (e.target.closest('[data-tpclose]')) {
+      closeTimePicker();
+      return;
+    }
     if (e.target.closest('[data-cmcancel]')) {
       closeConfirmModal(false);
       return;
@@ -5256,7 +5413,30 @@
     if (t.dataset.pstab !== undefined) {
       psActiveSheet = Math.max(0, Number(t.dataset.pstab) || 0);
       psZoomAutoFitted = false;
+      psFitLocked = true;
       renderNativeSheetTable();
+      return;
+    }
+    if (t.dataset.timepick) {
+      openTimePicker(t);
+      return;
+    }
+    if (t.dataset.tph !== undefined && tpState) {
+      tpState.h = Number(t.dataset.tph) || 0;
+      renderTimePicker(false);
+      return;
+    }
+    if (t.dataset.tpm !== undefined && tpState) {
+      tpState.m = Number(t.dataset.tpm) || 0;
+      renderTimePicker(false);
+      return;
+    }
+    if (t.id === 'tp-ok') {
+      await commitTimePicker(false);
+      return;
+    }
+    if (t.id === 'tp-auto') {
+      await commitTimePicker(true);
       return;
     }
     if (t.id === 'ps-zout') { applySheetZoom(psZoom / 1.15); return; }
@@ -5394,25 +5574,7 @@
       renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
       return;
     }
-    if (t.dataset.startt) {
-      if (!needMe()) return;
-      const dk = t.dataset.startt, m = fromHHMM(t.value);
-      if (m == null) return;
-      const pl = planOf(dk);
-      delete dayCache[dk];
-      const ok = await put('plan', dk, { start: pl.start, startT: m, stops: pl.stops });
-      if (ok) toast('Đã đổi giờ xuất phát', 'ok');
-    } else if (t.dataset.tarr) {
-      if (!needMe()) return;
-      const [dk, i] = t.dataset.tarr.split('|');
-      const s = planOf(dk).stops.map(x => ({ ...x }));
-      if (!s[+i]) return;
-      const m = fromHHMM(t.value);
-      if (m == null) delete s[+i].at; else s[+i].at = m;
-      delete dayCache[dk];
-      const ok = await savePlan(dk, s);
-      if (ok) toast('Đã cập nhật giờ đến', 'ok');
-    } else if (t.dataset.tstay) {
+    if (t.dataset.tstay) {
       if (!needMe()) return;
       const [dk, i] = t.dataset.tstay.split('|');
       const s = planOf(dk).stops.map(x => ({ ...x }));
@@ -5619,7 +5781,11 @@
     resizeRaf = requestAnimationFrame(() => {
       resizeRaf = 0;
       if ($('timeline')?.classList.contains('on') && psData && psData.length) {
-        applySheetZoom(psZoom);
+        if (psFitLocked) fitSheetZoom();
+        else applySheetZoom(psZoom);
+      }
+      if (tpState?.anchor && !$('time-pop')?.hidden) {
+        positionTimePicker(tpState.anchor);
       }
     });
   }, { passive: true });
