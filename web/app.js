@@ -959,11 +959,20 @@
       maxBounds: dalatBounds,
       maxBoundsViscosity: 1.0
     }).setView([D.center.lat, D.center.lng], 13);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const osmTiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       bounds: dalatBounds,
+      referrerPolicy: 'strict-origin-when-cross-origin',
       attribution: '&copy; OpenStreetMap'
     }).addTo(map);
+    let tileErrs = 0, tileSwitched = false;
+    osmTiles.on('tileerror', () => {
+      tileErrs++;
+      if (!tileSwitched && tileErrs >= 3) {
+        tileSwitched = true;
+        osmTiles.setUrl('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}');
+      }
+    });
     layer = L.layerGroup().addTo(map);
     L.control.zoom({ position: 'topright' }).addTo(map);
     const FitCtrl = L.Control.extend({
