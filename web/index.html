@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=51">
+  <link rel="stylesheet" href="styles.css?v=54">
 </head>
 
 <body>
@@ -364,8 +364,33 @@
         </form>
 
         <div class="card xls-card">
+          <div class="xls-head-strip">
+            <span class="xls-tip-inline">Đơn vị: <b>nghìn đồng (k)</b> · Gõ phép tính như <code>200x2</code>, <code>500+300</code></span>
+            <span class="xls-scroll-hint" hidden>Vuốt ngang →</span>
+          </div>
           <div class="xls-wrap">
             <table id="xls-table" class="xls-table" aria-label="Bảng tính chi phí"></table>
+          </div>
+        </div>
+        <div class="xls-legend">
+          <span id="xls-meta-note">Tick ✓ khi đã đóng tiền · Ô Thực chi tự động tính Quỹ dư.</span>
+          <span class="xls-key-hint"><kbd>Enter</kbd> xuống ô · <kbd>↑</kbd><kbd>↓</kbd> đổi dòng</span>
+        </div>
+
+        <div id="xls-details" class="two xls-details" style="margin-top:14px">
+          <div class="card">
+            <div class="card-top">
+              <h3 class="card-h">Chi tiết từng thành viên</h3>
+              <span id="xls-mem-pill" class="pill-mute">6 thành viên</span>
+            </div>
+            <div id="xls-mem-list"></div>
+          </div>
+          <div class="card">
+            <div class="card-top">
+              <h3 class="card-h">Chi tiết mục chi &amp; Quỹ dư</h3>
+              <span id="xls-item-pill" class="pill-mute">0 mục</span>
+            </div>
+            <div id="xls-item-list"></div>
           </div>
         </div>
       </div>
@@ -410,6 +435,20 @@
     </div>
   </div>
 
+  <div id="confirm-modal" class="cmodal" hidden>
+    <div class="cmodal-backdrop" data-cmcancel="1"></div>
+    <div class="cmodal-box" role="alertdialog" aria-modal="true" aria-labelledby="cm-title" aria-describedby="cm-msg">
+      <div class="cm-ico" id="cm-ico" aria-hidden="true"></div>
+      <h3 class="cm-title" id="cm-title">Xác nhận</h3>
+      <p class="cm-msg" id="cm-msg"></p>
+      <div class="cm-target" id="cm-target" hidden></div>
+      <div class="cm-acts">
+        <button type="button" id="cm-cancel" class="cm-btn-cancel" data-cmcancel="1">Huỷ</button>
+        <button type="button" id="cm-ok" class="cm-btn-ok">Xoá</button>
+      </div>
+    </div>
+  </div>
+
   <button type="button" id="scroll-top" class="scroll-top" aria-label="Lên đầu trang" title="Lên đầu trang" hidden>
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"
       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -422,11 +461,11 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-  <script src="config.js?v=51"></script>
-  <script src="data.js?v=51"></script>
-  <script src="route.js?v=51"></script>
-  <script src="store.js?v=51"></script>
-  <script src="app.js?v=53"></script>
+  <script src="config.js?v=54"></script>
+  <script src="data.js?v=54"></script>
+  <script src="route.js?v=54"></script>
+  <script src="store.js?v=54"></script>
+  <script src="app.js?v=54"></script>
 </body>
 
 </html>

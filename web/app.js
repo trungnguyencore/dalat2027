@@ -262,24 +262,92 @@
       p.rain ? 'trong nha tranh mua' : ''
     ].filter(Boolean).join(' ');
   }
+  const ICO_TRASH = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>';
+  const ICO_WARN = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
+
+  let activeModalPid = '';
+  let confirmResolve = null;
+  let confirmPrevFocus = null;
+
+  function syncModalBodyLock() {
+    const pmOpen = $('place-modal') && !$('place-modal').hidden;
+    const cmOpen = $('confirm-modal') && !$('confirm-modal').hidden;
+    document.body.classList.toggle('modal-open', Boolean(pmOpen || cmOpen));
+  }
+
+  function closeConfirmModal(result = false) {
+    const m = $('confirm-modal');
+    if (!m || m.hidden) return false;
+    m.hidden = true;
+    syncModalBodyLock();
+    const res = confirmResolve;
+    confirmResolve = null;
+    const prev = confirmPrevFocus;
+    confirmPrevFocus = null;
+    if (res) res(Boolean(result));
+    if (prev && typeof prev.focus === 'function' && document.contains(prev)) {
+      try { prev.focus(); } catch {}
+    }
+    return true;
+  }
+
+  function askConfirm(opts = {}) {
+    const m = $('confirm-modal');
+    if (!m) return Promise.resolve(true);
+    if (confirmResolve) closeConfirmModal(false);
+    const tone = opts.tone === 'warn' ? 'warn' : 'danger';
+    m.className = `cmodal tone-${tone}`;
+    const ico = $('cm-ico');
+    if (ico) ico.innerHTML = tone === 'warn' ? ICO_WARN : ICO_TRASH;
+    if ($('cm-title')) $('cm-title').textContent = opts.title || 'Bạn có chắc muốn xoá?';
+    if ($('cm-msg')) $('cm-msg').textContent = opts.message || 'Thao tác này có thể làm thay đổi kế hoạch của cả nhóm.';
+    const tgt = $('cm-target');
+    if (tgt) {
+      if (opts.target) {
+        tgt.innerHTML = `${esc(opts.target)}${opts.meta ? `<small>${esc(opts.meta)}</small>` : ''}`;
+        tgt.hidden = false;
+      } else {
+        tgt.innerHTML = '';
+        tgt.hidden = true;
+      }
+    }
+    const okBtn = $('cm-ok'), cancelBtn = $('cm-cancel');
+    if (okBtn) okBtn.textContent = opts.confirmLabel || 'Xoá';
+    if (cancelBtn) cancelBtn.textContent = opts.cancelLabel || 'Huỷ';
+    confirmPrevFocus = document.activeElement;
+    m.hidden = false;
+    syncModalBodyLock();
+    setTimeout(() => { cancelBtn?.focus(); }, 10);
+    return new Promise(resolve => { confirmResolve = resolve; });
+  }
+
   function closePlaceModal() {
     const m = $('place-modal');
     if (!m || m.hidden) return false;
     m.hidden = true;
-    document.body.classList.remove('modal-open');
+    activeModalPid = '';
+    syncModalBodyLock();
     return true;
   }
   function openPlaceModal(pid) {
     const p = pmap()[pid];
     const modal = $('place-modal'), box = $('pm-content');
     if (!p || !modal || !box) return;
+    activeModalPid = pid;
     const gal = Array.isArray(p.gallery) && p.gallery.length ? p.gallery.filter(okUrl) : [];
     const hero = gal[0] || placeImg(p);
     const inPlan = new Map();
-    DAYS.forEach((d, i) => planOf(d).stops.forEach(s => inPlan.set(s.id, { dk: d, num: i + 1 })));
+    DAYS.forEach((d, i) => planOf(d).stops.forEach((s, pi) => inPlan.set(s.id, { dk: d, num: i + 1, pi, w: s.w })));
     const planHit = inPlan.get(p.id);
     const priceLabel = p.p?.[1] ? k(p.p[0]) + (p.p[1] !== p.p[0] ? '–' + k(p.p[1]) : '') + '/người' : 'Miễn phí';
     const addrTxt = p.addr || p.gmaps || D.zones[p.zone] || 'Đà Lạt, Lâm Đồng';
+    const H = homePoint();
+    const distKm = (H && typeof p.lat === 'number') ? R.hav(H, p) : null;
+    const estMin = distKm != null ? Math.max(5, Math.round((distKm * 1.45) / 28 * 60)) : null;
+    const distLabel = distKm != null ? `~${distKm.toFixed(1)} km · ~${estMin} phút xe máy` : 'Xem Google Maps';
+    const zoneLabel = `${D.zones[p.zone] || 'Đà Lạt'}${TRUST[p.trust] ? ' · ' + TRUST[p.trust] : ''}`;
+    const v = votesFor(p.id);
+    const myV = S.votes[me]?.v?.[p.id] || 0;
     const isFood = p.cat === 'an' || p.cat === 'nhau';
     const isCafe = p.cat === 'cafe';
     const isPlay = p.cat === 'may' || p.cat === 'checkin';
@@ -290,31 +358,34 @@
 
     let detailHtml = '';
     if (isFood) {
-      const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+      const mList = p.menu || [];
+      const items = mList.map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
       detailHtml = `<div class="pm-section" id="pm-menu">
-      <h4 class="pm-sec-h">Menu &amp; Giá tham khảo</h4>
+      <div class="pm-sec-head"><h4 class="pm-sec-h">Menu &amp; Giá tham khảo</h4>${mList.length ? `<span class="pm-sec-cnt">${mList.length} món</span>` : ''}</div>
       <div class="pm-list">${items || '<span class="note">Chưa có danh sách món.</span>'}</div>
     </div>`;
     } else if (isCafe) {
-      const items = (p.menu || []).map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
+      const mList = p.menu || [];
+      const items = mList.map(m => `<div class="pm-item"><span class="pm-item-n">${esc(m.n)}</span><span class="pm-price">${esc(m.p)}</span></div>`).join('');
       detailHtml = `${p.view ? `<div class="pm-section pm-view-box" id="pm-view">
-      <h4 class="pm-sec-h">View &amp; Không gian</h4>
+      <div class="pm-sec-head"><h4 class="pm-sec-h">View &amp; Không gian</h4></div>
       <p class="pm-note">${esc(p.view)}</p>
     </div>` : ''}
     <div class="pm-section" id="pm-menu">
-      <h4 class="pm-sec-h">Giá nước &amp; Menu tham khảo</h4>
+      <div class="pm-sec-head"><h4 class="pm-sec-h">Giá nước &amp; Menu tham khảo</h4>${mList.length ? `<span class="pm-sec-cnt">${mList.length} món</span>` : ''}</div>
       <div class="pm-list">${items || '<span class="note">Đang cập nhật menu.</span>'}</div>
     </div>`;
     } else if (isPlay) {
-      const items = (p.tickets || []).map(t => `<div class="pm-item"><span class="pm-item-n">${esc(t.n)}</span><span class="pm-price">${esc(t.p)}</span></div>`).join('');
+      const tList = p.tickets || [];
+      const items = tList.map(t => `<div class="pm-item"><span class="pm-item-n">${esc(t.n)}</span><span class="pm-price">${esc(t.p)}</span></div>`).join('');
       detailHtml = `<div class="pm-section" id="pm-tickets">
-      <h4 class="pm-sec-h">Giá vé &amp; Chi phí tham khảo</h4>
+      <div class="pm-sec-head"><h4 class="pm-sec-h">Giá vé &amp; Chi phí tham khảo</h4>${tList.length ? `<span class="pm-sec-cnt">${tList.length} mục</span>` : ''}</div>
       <div class="pm-list">${items || '<span class="note">Miễn phí hoặc xem tại quầy.</span>'}</div>
     </div>`;
     }
 
     const footAction = planHit
-      ? `<div class="pm-qadd"><button type="button" class="pri sm" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}">Xem Ngày ${planHit.num} ↗</button></div>`
+      ? `<div class="pm-qadd has-plan"><button type="button" class="pri sm" data-gotoday="${esc(planHit.dk)}|${esc(p.id)}">Xem Ngày ${planHit.num} ↗</button><button type="button" class="sm btn-del" data-rm="${esc(planHit.dk)}|${planHit.pi}">Bỏ khỏi N${planHit.num}</button></div>`
       : `<div class="pm-qadd">${DAYS.map((d, i) => `<button type="button" class="sm" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>`;
 
     box.innerHTML = `<div class="pm-hero">
@@ -330,7 +401,7 @@
           ${p.nightView ? '<span class="tag night-tag">View tối</span>' : ''}
           ${p.rain ? '<span class="tag rain-tag">Trong nhà</span>' : ''}
           ${p.trust === 3 ? '<span class="tag t3">Uy tín cao</span>' : ''}
-          ${planHit ? `<span class="tag inplan">Ngày ${planHit.num}</span>` : ''}
+          ${planHit ? `<span class="tag inplan">Ngày ${planHit.num}${R.WLABEL[planHit.w] ? ' · ' + esc(R.WLABEL[planHit.w]) : ''}</span>` : ''}
         </div>
         <h3 class="pm-title" id="pm-title" style="margin-top:6px">${esc(p.name)}</h3>
       </div>
@@ -343,13 +414,27 @@
           <span class="pm-info-lbl">Giờ mở cửa</span>
           <span class="pm-info-val">${esc(p.open || 'Xem Maps')}</span>
         </div>
+        <div class="pm-info-cell">
+          <span class="pm-info-lbl">Cách chỗ ở</span>
+          <span class="pm-info-val">${esc(distLabel)}</span>
+        </div>
+        <div class="pm-info-cell">
+          <span class="pm-info-lbl">Khu vực</span>
+          <span class="pm-info-val">${esc(zoneLabel)}</span>
+        </div>
         <div class="pm-info-cell full">
           <span class="pm-info-lbl">Vị trí / Địa chỉ</span>
           <span class="pm-info-val">${esc(addrTxt)}</span>
         </div>
       </div>
       ${detailHtml}
-      ${p.note ? `<div class="pm-section"><h4 class="pm-sec-h">Ghi chú &amp; Kinh nghiệm</h4><p class="pm-note">${esc(p.note)}</p></div>` : ''}
+      ${p.note ? `<div class="pm-section"><div class="pm-sec-head"><h4 class="pm-sec-h">Ghi chú &amp; Kinh nghiệm</h4></div><p class="pm-note">${esc(p.note)}</p></div>` : ''}
+      <div class="pm-vote-bar">
+        <button type="button" class="sm up${myV === 1 ? ' on' : ''}" data-vote="${esc(p.id)}|1" aria-label="Thích">Thích</button>
+        <span class="net">${v.net > 0 ? '+' : ''}${v.net}</span>
+        <button type="button" class="sm down${myV === -1 ? ' on' : ''}" data-vote="${esc(p.id)}|-1" aria-label="Không thích">Bỏ</button>
+        <span class="voters">${v.up.length ? 'Thích: ' + v.up.map(i => esc(mname(i))).join(', ') : (v.down.length ? '' : 'Chưa có bình chọn')}${v.down.length ? (v.up.length ? ' · ' : '') + 'Bỏ: ' + v.down.map(i => esc(mname(i))).join(', ') : ''}</span>
+      </div>
       <div class="pm-foot">
         <a class="btn sm maps-btn" target="_blank" rel="noopener" href="${esc(gmPlace(p))}">${ICO_PIN}<span>Mở Google Maps</span></a>
         ${footAction}
@@ -357,7 +442,7 @@
     </div>`;
 
     modal.hidden = false;
-    document.body.classList.add('modal-open');
+    syncModalBodyLock();
   }
 
   function homePoint() {
@@ -2257,7 +2342,7 @@
       return `<div class="alt-pair"><span class="alt-pair-txt">Phụ (X): <b>${esc(altP.name)}</b></span><button type="button" class="sm alt-quick-swap" data-quickswap="${esc(curDay)}|${pi}" title="Đổi nhanh giữa điểm chính và điểm phụ">Đổi ⇄</button></div>`;
     };
 
-    const dayBriefHtml = () => {
+    const dayBriefHtml = (routeDistKm) => {
       const valid = pl.stops.filter(s => P[s.id]);
       if (!valid.length) return '';
       const estCost = Math.round(valid.reduce((acc, s) => acc + avgP(P[s.id]), 0));
@@ -2265,6 +2350,7 @@
       const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
       return `<div class="day-brief" id="day-brief" aria-label="Tóm tắt nhanh trong ngày">
       <span class="db-pill" data-db-cost="1" title="Ước tính ăn uống &amp; vé tham quan riêng Ngày ${di + 1} (chưa tính phòng/xe)">Dự kiến ~<b>${estCost ? k(estCost) : '0k'}</b>/ng</span>
+      ${typeof routeDistKm === 'number' && routeDistKm > 0 ? `<span class="db-pill" data-db-dist="1" title="Tổng quãng đường di chuyển dự kiến trong ngày">Quãng đường ~<b>${routeDistKm.toFixed(1)} km</b></span>` : ''}
       <span class="db-pill${altReady === valid.length ? ' full' : ''}" data-db-alt="1" title="Số điểm đã gắn phương án dự phòng Plan phụ (X)">Phụ (X):&nbsp;<b>${altReady}/${valid.length}</b></span>
       ${outCnt ? `<span class="db-pill warn" data-db-out="1">${outCnt} ngoài trời</span>` : ''}
     </div>`;
@@ -2309,7 +2395,7 @@
             <input type="time" class="tm-inp${typeof s.at === 'number' ? ' locked' : ''}" data-tarr="${esc(curDay)}|${pi}" value="${timeVal}" aria-label="Giờ đến ${esc(st.name)}">
             <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           </div>
-          <div class="stop${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ">
+          <div class="stop sess-${sk}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để xem ghim trên bản đồ">
           <div class="stop-main">
             <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="68" height="68" loading="lazy" decoding="async" title="Xem chi tiết menu / view / giá vé" onerror="this.onerror=null;this.src=window.__dlImgFb">
             <div class="stop-body">
@@ -2348,7 +2434,7 @@
     best.sched.forEach((s, idx) => bySess[sessionOf(s.arr)].push({ s, idx }));
 
     let h = `<div class="sess-pills" role="group" aria-label="Nhảy nhanh tới buổi">${['morn', 'aft', 'eve'].map(sk => `<button type="button" class="sess-pill ${sk}" data-jump="sess-${sk}">${SESSIONS[sk].icon}<span class="sess-name">${SESSIONS[sk].short}</span><span class="sess-cnt">${bySess[sk].length}</span></button>`).join('')}</div>`;
-    h += dayBriefHtml();
+    h += dayBriefHtml(best.totalDistKm);
     const hasLockedTime = pl.stops.some(s => typeof s.at === 'number');
     if (best.sched.length) {
       const apexPt = (best.apexSeqIdx > 0 && seq[best.apexSeqIdx]) ? seq[best.apexSeqIdx] : null;
@@ -2412,7 +2498,7 @@
           <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
           ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
         </div>
-        <div class="stop${hlIdx === idx ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này">
+        <div class="stop sess-${sk}${hlIdx === idx ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" title="Bấm để tua tới điểm này">
         <div class="stop-main">
           <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="68" height="68" loading="lazy" decoding="async" title="Xem chi tiết menu / view / giá vé" onerror="this.onerror=null;this.src=window.__dlImgFb">
           <div class="stop-body">
@@ -2784,6 +2870,100 @@
   function renderSheetSummary(ms, totals, cols) {
     const rows = cols || [];
     renderCostKpis(ms, totals, rows.length, rows);
+
+    const { bal, colSums, colActuals, colSurplus, colPaidCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
+    const avgPer = ms.length ? grand / ms.length : 0;
+    const maxBal = Math.max(...ms.map(m => bal[m.id] || 0), 1);
+
+    const memPill = $('xls-mem-pill');
+    if (memPill) memPill.textContent = grand > 0.4 ? `TB ${k(avgPer)}/ng` : `${ms.length} thành viên`;
+
+    const memList = $('xls-mem-list');
+    if (memList) {
+      if (!ms.length) {
+        memList.innerHTML = '<div class="xdetail-empty">Chưa có thành viên.</div>';
+      } else {
+        memList.className = 'xmem-list';
+        memList.innerHTML = ms.map(m => {
+          const isMe = m.id === me;
+          const v = bal[m.id] || 0;
+          const pc = rows.filter(([, r]) => r.paid?.[m.id]).length;
+          const pct = grand > 0.4 ? Math.round((v / grand) * 100) : 0;
+          const w = grand > 0.4 ? Math.max(4, Math.round((v / maxBal) * 100)) : 0;
+          const diff = Math.round(v - avgPer);
+          let diffTxt = 'Đều', diffCls = '';
+          if (grand > 0.4) {
+            if (diff >= 1) { diffTxt = `+${k(diff)} trên TB`; diffCls = 'ok'; }
+            else if (diff <= -1) { diffTxt = `Thiếu ${k(Math.abs(diff))}`; diffCls = 'warn'; }
+          } else {
+            diffTxt = 'Chưa đóng';
+          }
+          return `<div class="xmem-row${isMe ? ' is-me' : ''}">
+            <div class="xmem-left">
+              <span class="av-ava sm">${esc(initials(m.name))}</span>
+              <div class="xmem-info">
+                <span class="xmem-name">${esc(m.name)}${isMe ? ' <span class="me-pill">Bạn</span>' : ''}</span>
+                <span class="xmem-sub">Đã tick ${pc}/${rows.length} mục ✓${grand > 0.4 ? ` · ${pct}% tổng đóng` : ''}</span>
+              </div>
+            </div>
+            <div class="xmem-right">
+              <span class="xmem-val">${v > 0.4 ? k(v) : '0k'}</span>
+              <span class="xmem-diff ${diffCls}">${esc(diffTxt)}</span>
+            </div>
+            <div class="xmem-bar"><i style="width:${w}%"></i></div>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    const itemPill = $('xls-item-pill');
+    if (itemPill) itemPill.textContent = `${rows.length} mục`;
+
+    const itemList = $('xls-item-list');
+    if (itemList) {
+      if (!rows.length) {
+        itemList.className = 'xitem-list';
+        itemList.innerHTML = '<div class="xdetail-empty">Chưa có mục chi nào — bấm <b>+ Thêm mục</b> hoặc <b>4 mục cố định</b>.</div>';
+      } else {
+        const bannerHtml = hasAnyActual
+          ? `<div class="surplus-banner ${grandSurplus < -0.4 ? 'warn' : 'ok'}">
+              <span>Quỹ dư tổng (${k(grand)} đóng − ${k(grandActual)} thực chi)</span>
+              <span>${grandSurplus > 0.4 ? 'Dư ' + k(grandSurplus) : grandSurplus < -0.4 ? 'Thiếu ' + k(Math.abs(grandSurplus)) : 'Vừa đủ'}</span>
+            </div>`
+          : '';
+        const maxCol = Math.max(...rows.map(([id]) => colSums[id] || 0), 1);
+        const rowsHtml = rows.map(([id, r]) => {
+          const cs = colSums[id] || 0;
+          const act = colActuals[id] || 0;
+          const sur = colSurplus[id];
+          const pc = colPaidCnt[id] || 0;
+          const allPaid = ms.length > 0 && pc === ms.length;
+          const pct = grand > 0.4 ? Math.round((cs / grand) * 100) : 0;
+          const barW = cs > 0.4 ? Math.max(6, Math.round((cs / maxCol) * 100)) : 0;
+          const sm = fmtSurplusCell(sur);
+          return `<div class="xitem-row">
+            <div class="xitem-top">
+              <span class="xitem-name">${esc(r.item || 'Chưa đặt tên')}${r.date ? `<span class="xitem-date">· ${esc(r.date)}</span>` : ''}</span>
+              <span class="xitem-nums">
+                <span class="xitem-sum">${cs > 0.4 ? k(cs) : '0k'}</span>
+                ${act > 0 ? sm.html : ''}
+              </span>
+            </div>
+            <div class="xitem-bot">
+              <span class="xitem-meta">
+                <span class="xls-paid-cnt${allPaid ? ' full' : ''}">${pc}/${ms.length} ✓</span>
+                ${act > 0 ? `<span>Thực chi: <b>${k(act)}</b></span>` : ''}
+                ${grand > 0.4 && cs > 0.4 ? `<span>${pct}%</span>` : ''}
+              </span>
+              <span class="item-mini-bar" aria-hidden="true"><i style="width:${barW}%"></i></span>
+            </div>
+            ${r.note ? `<div class="xitem-note">${esc(r.note)}</div>` : ''}
+          </div>`;
+        }).join('');
+        itemList.className = 'xitem-list';
+        itemList.innerHTML = bannerHtml + rowsHtml;
+      }
+    }
   }
   function updateSplitPreview() {
     const amt = parseK($('xs-amt')?.value || '');
@@ -2929,16 +3109,19 @@
         const s = colSums[id] || 0;
         const a = colActuals[id] || 0;
         const sm = fmtSurplusCell(colSurplus[id]);
-        return `<tr data-xrow="${esc(id)}">
+        return `<tr data-xrow="${esc(id)}" class="${allPaid ? 'is-all-paid' : ''}">
           <td class="c-item">
             <div class="xls-row-top">
               <input type="checkbox" class="xls-chk xls-chk-all" data-xchkcol="${esc(id)}"${allPaid ? ' checked' : ''} title="Tick / bỏ tick cả dòng" aria-label="Tick cả dòng ${esc(r.item || '')}">
               <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
-              <button type="button" class="xls-del" data-xdel="${esc(id)}" aria-label="Xoá mục">×</button>
+              <button type="button" class="xls-del" data-xdel="${esc(id)}" title="Xoá mục chi này" aria-label="Xoá mục">×</button>
             </div>
             <div class="xls-row-meta">
               <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày" aria-label="Ngày">
               <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng">${pc}/${ms.length} ✓</span>
+            </div>
+            <div class="xls-row-note">
+              <input type="text" class="xls-cell xls-note-inp" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" title="${esc(r.note || '')}" placeholder="Ghi chú…" aria-label="Ghi chú ${esc(r.item || '')}">
             </div>
           </td>
           ${ms.map(m => {
@@ -3138,6 +3321,10 @@
     renderBudget();
     if (!typingSheet) renderExcel();
     setCostSub(curCostSub);
+    if (activeModalPid && $('place-modal') && !$('place-modal').hidden) {
+      if (pmap()[activeModalPid]) openPlaceModal(activeModalPid);
+      else closePlaceModal();
+    }
     if (keepId && $(keepId) && $(keepId) !== document.activeElement) {
       $(keepId).focus();
       if (keepSel) try { $(keepId).setSelectionRange(keepSel[0], keepSel[1]); } catch { }
@@ -3386,6 +3573,7 @@
 
   function closeFloatingPanels() {
     let closed = 0;
+    if (closeConfirmModal(false)) return { closed: 1, closedApi: false };
     if (closePlaceModal()) closed++;
     const pop = $('api-popover');
     let closedApi = false;
@@ -3430,7 +3618,7 @@
         if (idx >= 0 && idx + dir >= 0 && idx + dir < colInputs.length) {
           next = colInputs[idx + dir];
         } else if (e.key === 'Enter' && dir > 0) {
-          const colOrder = ['item', 'date', ...members().map(m => 'm:' + m.id), 'actual'];
+          const colOrder = ['item', 'date', 'note', ...members().map(m => 'm:' + m.id), 'actual'];
           const ci = colOrder.indexOf(xcol);
           if (ci >= 0 && ci + 1 < colOrder.length) {
             next = table.querySelector(`tbody input[data-xcol="${CSS.escape(colOrder[ci + 1])}"]`);
@@ -3462,8 +3650,20 @@
       }
       return;
     }
+    // Duyệt ảnh trong Modal chi tiết bằng phím mũi tên trái/phải
+    if ($('place-modal') && !$('place-modal').hidden && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+      const btns = [...document.querySelectorAll('#place-modal .pm-gbtn')];
+      if (btns.length > 1) {
+        e.preventDefault();
+        const cur = Math.max(0, btns.findIndex(b => b.classList.contains('on')));
+        const next = (cur + (e.key === 'ArrowRight' ? 1 : -1) + btns.length) % btns.length;
+        btns[next].click();
+      }
+      return;
+    }
     // Phím tắt điều khiển nhanh trên tab Lộ trình (khi không đang nhập liệu)
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!$('confirm-modal')?.hidden) return;
     if (!$('gate')?.hidden || !$('lo-trinh')?.classList.contains('on')) return;
     const tag = e.target?.tagName || '';
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || e.target?.isContentEditable) return;
@@ -3543,7 +3743,45 @@
     $('place-search').focus();
   });
 
+  async function confirmRemoveStop(d, i) {
+    const prevStops = planOf(d).stops.map(x => ({ ...x }));
+    const removed = pmap()[prevStops[+i]?.id];
+    if (!removed) return;
+    const dayNum = DAYS.indexOf(d) + 1;
+    const yes = await askConfirm({
+      title: 'Bạn có muốn xoá địa điểm này?',
+      message: `Địa điểm sẽ được bỏ khỏi lịch trình Ngày ${dayNum} của cả nhóm.`,
+      target: removed.name,
+      meta: `Ngày ${dayNum}${D.zones[removed.zone] ? ' · ' + D.zones[removed.zone] : ''}`,
+      confirmLabel: 'Xoá khỏi ngày',
+      cancelLabel: 'Giữ lại',
+      tone: 'danger'
+    });
+    if (!yes) return;
+    const s = prevStops.slice();
+    s.splice(+i, 1);
+    delete dayCache[d];
+    const ok = await savePlan(d, s);
+    if (ok) {
+      toast(`Đã bỏ "${removed.name}" khỏi Ngày ${dayNum}`, 'ok', {
+        undo: async () => {
+          delete dayCache[d];
+          const restored = await savePlan(d, prevStops);
+          if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
+        }
+      });
+    }
+  }
+
   document.addEventListener('click', async e => {
+    if (e.target.closest('[data-cmcancel]')) {
+      closeConfirmModal(false);
+      return;
+    }
+    if (e.target.closest('#cm-ok')) {
+      closeConfirmModal(true);
+      return;
+    }
     if (e.target.closest('[data-pmclose]')) {
       closePlaceModal();
       return;
@@ -3829,7 +4067,18 @@
       if (pl.stops.length >= 9) { toast('Mỗi ngày tối đa 9 điểm.', 'err'); return; }
       const p = pmap()[pid]; if (!p) return;
       const fitInfo = routeFitForDay(dk, p);
-      if (fitInfo.fit === 'bad' && !confirm(`"${p.name}" ngược tuyến (+${fitInfo.detourKm.toFixed(1)} km). Vẫn thêm vào Ngày ${DAYS.indexOf(dk) + 1}?`)) return;
+      if (fitInfo.fit === 'bad') {
+        const yes = await askConfirm({
+          tone: 'warn',
+          title: 'Điểm này bị ngược tuyến',
+          message: `Thêm điểm này sẽ làm quãng đường vòng thêm khoảng +${fitInfo.detourKm.toFixed(1)} km. Bạn vẫn muốn thêm vào Ngày ${DAYS.indexOf(dk) + 1}?`,
+          target: p.name,
+          meta: D.zones[p.zone] || '',
+          confirmLabel: 'Vẫn thêm',
+          cancelLabel: 'Chọn điểm khác'
+        });
+        if (!yes) return;
+      }
       const w = defaultWindowForSession(sk, dk, p);
       delete dayCache[dk];
       const ok = await savePlan(dk, pl.stops.concat([{ id: pid, w }]));
@@ -3947,7 +4196,19 @@
         paid: { ...(S.sheet[colId].paid || {}) },
         actual: Number(S.sheet[colId].actual) || 0
       } : null;
-      const label = backup?.item?.trim() || 'cột chi phí';
+      const label = backup?.item?.trim() || 'Mục chi chưa đặt tên';
+      const rowSum = Object.values(backup?.vals || {}).reduce((a, b) => a + Math.max(0, Number(b) || 0), 0);
+      const metaParts = [backup?.date || '', rowSum > 0 ? `Tổng đóng ${k(rowSum)}` : 'Chưa nhập tiền'].filter(Boolean);
+      const yes = await askConfirm({
+        title: 'Bạn có muốn xoá mục chi này?',
+        message: 'Mục chi sẽ bị xoá khỏi bảng tính chi phí chung của nhóm.',
+        target: label,
+        meta: metaParts.join(' · '),
+        confirmLabel: 'Xoá mục',
+        cancelLabel: 'Giữ lại',
+        tone: 'danger'
+      });
+      if (!yes) return;
       const ok = await del('sheet', colId);
       if (ok) {
         toast(`Đã xoá "${label}"`, 'ok', backup ? {
@@ -3995,7 +4256,18 @@
       if (!newP) return;
       const stops = planOf(dk).stops.map(x => ({ ...x }));
       if (!stops[+pi]) return;
-      if (t.hasAttribute('data-forcewarn') && !confirm(`"${newP.name}" làm đường đi xa/ngược tuyến hơn. Vẫn đổi?`)) return;
+      if (t.hasAttribute('data-forcewarn')) {
+        const yes = await askConfirm({
+          tone: 'warn',
+          title: 'Điểm thay thế bị ngược tuyến',
+          message: 'Chọn điểm này sẽ làm lộ trình xa hoặc vòng ngược hơn. Bạn vẫn muốn thay thế?',
+          target: newP.name,
+          meta: D.zones[newP.zone] || '',
+          confirmLabel: 'Vẫn đổi',
+          cancelLabel: 'Chọn điểm khác'
+        });
+        if (!yes) return;
+      }
       const oldId = stops[+pi].id;
       stops[+pi].id = newId;
       if (oldId && oldId !== newId) stops[+pi].alt = oldId;
@@ -4047,20 +4319,7 @@
       if (!needMe()) return;
       if (map) map.closePopup();
       const [d, i] = t.dataset.maprm.split('|');
-      const prevStops = planOf(d).stops.map(x => ({ ...x }));
-      const s = prevStops.slice();
-      const removed = pmap()[s[+i]?.id];
-      s.splice(+i, 1);
-      const ok = await savePlan(d, s);
-      if (ok && removed) {
-        toast(`Đã bỏ "${removed.name}"`, 'ok', {
-          undo: async () => {
-            delete dayCache[d];
-            const restored = await savePlan(d, prevStops);
-            if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
-          }
-        });
-      }
+      await confirmRemoveStop(d, i);
       return;
     }
     if (t.dataset.altnew) {
@@ -4218,20 +4477,7 @@
     if (t.dataset.rm) {
       if (!needMe()) return;
       const [d, i] = t.dataset.rm.split('|');
-      const prevStops = planOf(d).stops.map(x => ({ ...x }));
-      const s = prevStops.slice();
-      const removed = pmap()[s[+i]?.id];
-      s.splice(+i, 1);
-      const ok = await savePlan(d, s);
-      if (ok && removed) {
-        toast(`Đã bỏ "${removed.name}"`, 'ok', {
-          undo: async () => {
-            delete dayCache[d];
-            const restored = await savePlan(d, prevStops);
-            if (restored) toast(`Đã khôi phục "${removed.name}"`, 'ok');
-          }
-        });
-      }
+      await confirmRemoveStop(d, i);
       return;
     }
     if (t.dataset.vote) {
@@ -4244,6 +4490,20 @@
     if (t.dataset.delplace) {
       if (!needMe()) return;
       const rawId = t.dataset.delplace, fullId = 'u-' + rawId;
+      const placeObj = pmap()[fullId];
+      const usedDays = DAYS.map((dk, idx) => planOf(dk).stops.some(s => s.id === fullId || s.alt === fullId) ? `Ngày ${idx + 1}` : '').filter(Boolean);
+      const yes = await askConfirm({
+        title: 'Bạn có muốn xoá địa điểm này?',
+        message: usedDays.length
+          ? `Địa điểm đang nằm trong lịch trình (${usedDays.join(', ')}) và sẽ bị gỡ khỏi cả danh sách lẫn lộ trình.`
+          : 'Địa điểm tự thêm sẽ bị xoá khỏi danh sách của cả nhóm.',
+        target: placeObj?.name || 'Địa điểm tự thêm',
+        meta: usedDays.length ? `Đang dùng ở: ${usedDays.join(', ')}` : (CATS[placeObj?.cat] || ''),
+        confirmLabel: 'Xoá địa điểm',
+        cancelLabel: 'Giữ lại',
+        tone: 'danger'
+      });
+      if (!yes) return;
       const ok = await del('places', rawId);
       if (ok) {
         for (const dk of DAYS) {
@@ -4261,7 +4521,20 @@
       }
       return;
     }
-    if (t.dataset.delexp) { if (!needMe()) return; const ok = await del('exp', t.dataset.delexp); if (ok) toast('Đã xoá khoản chi', 'ok'); return; }
+    if (t.dataset.delexp) {
+      if (!needMe()) return;
+      const yes = await askConfirm({
+        title: 'Bạn có muốn xoá khoản chi này?',
+        message: 'Khoản chi sẽ bị xoá khỏi dữ liệu nhóm.',
+        confirmLabel: 'Xoá',
+        cancelLabel: 'Huỷ',
+        tone: 'danger'
+      });
+      if (!yes) return;
+      const ok = await del('exp', t.dataset.delexp);
+      if (ok) toast('Đã xoá khoản chi', 'ok');
+      return;
+    }
     if (t.dataset.stay) {
       if (!needMe()) return;
       const next = cfgStay() === t.dataset.stay ? null : t.dataset.stay;
@@ -4302,6 +4575,8 @@
       else delete cur.paid[mid];
       t.closest('.xls-mem-cell')?.classList.toggle('is-paid', !!t.checked);
       await put('sheet', id, cur);
+      const ms = members(), cols = sheetRowsSorted();
+      renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
       return;
     }
     if (t.dataset.xchkcol) {
@@ -4311,6 +4586,8 @@
       if (t.checked) members().forEach(m => { cur.paid[m.id] = true; });
       else cur.paid = {};
       await put('sheet', id, cur);
+      const ms = members(), cols = sheetRowsSorted();
+      renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
       return;
     }
     if (t.dataset.xid && t.dataset.xcol) {
@@ -4336,6 +4613,8 @@
         cur[col] = t.value.trim().slice(0, 120);
       }
       await put('sheet', id, cur);
+      const ms = members(), cols = sheetRowsSorted();
+      renderSheetSummary(ms, computeSheetTotals(ms, cols), cols);
       return;
     }
     if (t.dataset.startt) {
@@ -4451,5 +4730,5 @@
     window.addEventListener('scroll', syncScrollTop, { passive: true });
     syncScrollTop();
   }
-  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, placeSearchBlob };
+  window.__dl = { S: () => S, computeDay, planOf, buildCsvText, buildTripSummaryText, evalMoneyExpr, gmQuery, gmPlace, gmDir, getTemplates: () => TRIP_TEMPLATES, openPlaceModal, closePlaceModal, askConfirm, closeConfirmModal, placeSearchBlob };
 }
