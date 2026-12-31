@@ -1,12 +1,20 @@
-// Lưu trữ chung: Supabase (realtime) hoặc localStorage khi chưa cấu hình.
+// Lưu trữ chung: đồng bộ đám mây realtime hoặc lưu cục bộ khi ngoại tuyến.
 // Mỗi bản ghi có id dạng "bộ_sưu_tập:khoá", ví dụ votes:chis, plan:d1, exp:e1, cfg:start, cfg:stay.
 (function () {
   const rows = {};              // id -> data
-  let sb = null, channel = null, mode = 'local', onChange = () => {}, status = () => {};
+  let sb = null, channel = null, channelState = 'idle', mode = 'local', onChange = () => {}, status = () => {};
   const LS = 'dl27-kv';
-  const saveLocal = () => { try { localStorage.setItem(LS, JSON.stringify(rows)); } catch {} };
-  const emitApi = (op, ms, ok) => {
-    try { window.dispatchEvent(new CustomEvent('dl:api', { detail: { service: 'supabase', op, ms: Math.round(ms), ok } })); } catch {}
+  const saveLocal = () => {
+    try {
+      const snap = {};
+      for (const [k, v] of Object.entries(rows)) {
+        if (k !== 'cfg:sheetUrl') snap[k] = v;
+      }
+      localStorage.setItem(LS, JSON.stringify(snap));
+    } catch {}
+  };
+  const emitState = state => {
+    try { window.dispatchEvent(new CustomEvent('dl:status', { detail: { service: 'supabase', state } })); } catch {}
   };
 
   function split() {
@@ -24,13 +32,52 @@
     return error.status === 401 || error.status === 403 || error.code === '42501' || msg.includes('row-level security');
   }
 
+  function teardownChannel() {
+    if (channel && sb) {
+      try { sb.removeChannel(channel); } catch {}
+    }
+    channel = null;
+    channelState = 'idle';
+  }
+
+  function subscribeRealtime() {
+    if (!sb) return;
+    teardownChannel();
+    channel = sb.channel('kv-live-' + Date.now().toString(36))
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'kv' }, p => {
+        const changedId = (p.old && p.old.id) || (p.new && p.new.id) || '';
+        if (changedId === 'cfg:sheetUrl') return;
+        if (p.eventType === 'DELETE') {
+          if (p.old && p.old.id) delete rows[p.old.id];
+        } else if (p.new && p.new.id) {
+          rows[p.new.id] = p.new.data;
+        }
+        saveLocal();
+        emitState('synced');
+        onChange(split());
+      })
+      .subscribe(s => {
+        channelState = s;
+        if (s === 'SUBSCRIBED') {
+          emitState('synced');
+          status('cloud');
+        } else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') {
+          emitState('err');
+          status('error', 'Mất kết nối tự động');
+        }
+      });
+  }
+
   async function loadAllFromCloud() {
-    const t0 = performance.now();
     const { data, error } = await sb.from('kv').select('id,data').neq('id', 'cfg:sheetUrl');
-    emitApi('select kv', performance.now() - t0, !error);
-    if (error) throw error;
+    if (error) {
+      emitState('err');
+      throw error;
+    }
     for (const k of Object.keys(rows)) delete rows[k];
-    data.forEach(r => { if (r.id !== 'cfg:sheetUrl') rows[r.id] = r.data; });
+    (data || []).forEach(r => { if (r.id !== 'cfg:sheetUrl') rows[r.id] = r.data; });
+    saveLocal();
+    emitState('synced');
   }
 
   async function init(cfg, cb, st) {
@@ -40,10 +87,7 @@
     try { Object.assign(rows, JSON.parse(localStorage.getItem(LS) || '{}')); } catch {}
     delete rows['cfg:sheetUrl'];
 
-    if (channel && sb) {
-      try { sb.removeChannel(channel); } catch {}
-      channel = null;
-    }
+    teardownChannel();
 
     const url = cfg && cfg.SUPABASE_URL;
     const key = cfg && cfg.SUPABASE_ANON_KEY;
@@ -51,71 +95,76 @@
 
     if (url && key && window.supabase) {
       try {
+        status('syncing');
+        emitState('syncing');
         const opts = groupCode ? { global: { headers: { 'x-group-code': groupCode } } } : {};
         sb = window.supabase.createClient(url, key, opts);
         await loadAllFromCloud();
         mode = 'cloud';
-        channel = sb.channel('kv-live')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'kv' }, p => {
-            const changedId = (p.old && p.old.id) || (p.new && p.new.id) || '';
-            if (changedId === 'cfg:sheetUrl') return;
-            if (p.eventType === 'DELETE') {
-              if (p.old && p.old.id) delete rows[p.old.id];
-            } else if (p.new && p.new.id) {
-              rows[p.new.id] = p.new.data;
-            }
-            onChange(split());
-          })
-          .subscribe(s => {
-            if (s === 'SUBSCRIBED') status('cloud');
-            else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT') status('error', 'Mất kết nối realtime');
-          });
+        subscribeRealtime();
         status('cloud');
       } catch (e) {
+        teardownChannel();
         sb = null;
         mode = 'local';
-        status('error', e.message);
+        emitState('err');
+        status(isAuthError(e) ? 'auth_error' : 'error', 'Không kết nối được máy chủ dữ liệu');
       }
     } else {
       sb = null;
       mode = 'local';
+      emitState('local');
       status('local');
     }
     onChange(split());
   }
 
+  function disconnect() {
+    teardownChannel();
+    sb = null;
+    mode = 'local';
+  }
+
   async function refresh() {
     if (mode !== 'cloud' || !sb) {
+      emitState('local');
       status(mode);
       onChange(split());
-      return true;
+      return { ok: false, mode };
     }
     try {
+      emitState('syncing');
       await loadAllFromCloud();
+      if (channelState !== 'SUBSCRIBED') subscribeRealtime();
       status('cloud');
       onChange(split());
-      return true;
+      return { ok: true, mode: 'cloud' };
     } catch (e) {
-      status(isAuthError(e) ? 'auth_error' : 'error', e.message);
-      return false;
+      const authErr = isAuthError(e);
+      emitState('err');
+      status(authErr ? 'auth_error' : 'error', 'Không tải được dữ liệu');
+      return { ok: false, authError: authErr, mode: 'cloud' };
     }
   }
 
   async function put(id, data) {
     const prev = Object.prototype.hasOwnProperty.call(rows, id) ? rows[id] : undefined;
     rows[id] = data;
-    if (mode === 'cloud') {
-      const t0 = performance.now();
+    if (mode === 'cloud' && sb) {
       const { error } = await sb.from('kv').upsert({ id, data, updated_at: new Date().toISOString() });
-      emitApi('upsert ' + id.split(':')[0], performance.now() - t0, !error);
       if (error) {
         if (prev === undefined) delete rows[id]; else rows[id] = prev;
-        status(isAuthError(error) ? 'auth_error' : 'error', error.message);
+        emitState('err');
+        status(isAuthError(error) ? 'auth_error' : 'error', 'Không lưu được dữ liệu');
         onChange(split());
         return false;
       }
+      saveLocal();
+      emitState('synced');
+      status('cloud');
     } else {
       saveLocal();
+      emitState('local');
     }
     onChange(split());
     return true;
@@ -124,22 +173,29 @@
   async function del(id) {
     const prev = Object.prototype.hasOwnProperty.call(rows, id) ? rows[id] : undefined;
     delete rows[id];
-    if (mode === 'cloud') {
-      const t0 = performance.now();
+    if (mode === 'cloud' && sb) {
       const { error } = await sb.from('kv').delete().eq('id', id);
-      emitApi('delete ' + id.split(':')[0], performance.now() - t0, !error);
       if (error) {
         if (prev !== undefined) rows[id] = prev;
-        status(isAuthError(error) ? 'auth_error' : 'error', error.message);
+        emitState('err');
+        status(isAuthError(error) ? 'auth_error' : 'error', 'Không xoá được dữ liệu');
         onChange(split());
         return false;
       }
+      saveLocal();
+      emitState('synced');
+      status('cloud');
     } else {
       saveLocal();
+      emitState('local');
     }
     onChange(split());
     return true;
   }
 
-  window.Store = { init, refresh, put, del, get mode() { return mode; } };
+  window.Store = {
+    init, refresh, disconnect, put, del,
+    get mode() { return mode; },
+    get realtimeOk() { return mode === 'cloud' && channelState === 'SUBSCRIBED'; }
+  };
 })();

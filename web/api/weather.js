@@ -34,15 +34,13 @@ function warm() {
 }
 
 module.exports = async (req, res) => {
-  const t0 = performance.now();
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
 
   if (req.method && req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    return res.status(405).json({ error: 'Method not allowed', ms });
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   res.setHeader('Cache-Control', 'public, s-maxage=180, stale-while-revalidate=900');
@@ -51,32 +49,22 @@ module.exports = async (req, res) => {
   if (memCache) {
     const age = now - memCache.ts;
     if (age < FRESH_MS) {
-      const ms = Math.max(1, Math.round(performance.now() - t0));
-      res.setHeader('Server-Timing', `weather;dur=${ms};desc="hit"`);
-      return res.status(200).json({ ...memCache.data, ms, cached: true });
+      return res.status(200).json({ ...memCache.data, cached: true });
     }
     if (age < STALE_MS) {
       warm();
-      const ms = Math.max(1, Math.round(performance.now() - t0));
-      res.setHeader('Server-Timing', `weather;dur=${ms};desc="swr"`);
-      return res.status(200).json({ ...memCache.data, ms, cached: true });
+      return res.status(200).json({ ...memCache.data, cached: true });
     }
   }
 
   try {
     const data = await fetchUpstream();
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    res.setHeader('Server-Timing', `weather;dur=${ms};desc="origin"`);
-    return res.status(200).json({ ...data, ms, cached: false });
+    return res.status(200).json({ ...data, cached: false });
   } catch (e) {
     if (memCache) {
-      const ms = Math.max(1, Math.round(performance.now() - t0));
-      res.setHeader('Server-Timing', `weather;dur=${ms};desc="stale"`);
-      return res.status(200).json({ ...memCache.data, ms, cached: true });
+      return res.status(200).json({ ...memCache.data, cached: true });
     }
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    res.setHeader('Server-Timing', `weather;dur=${ms};desc="err"`);
-    return res.status(502).json({ error: e.message || 'Không lấy được thời tiết', ms });
+    return res.status(502).json({ error: e.message || 'Không lấy được thời tiết' });
   }
 };
 module.exports.warm = warm;

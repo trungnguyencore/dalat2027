@@ -49,7 +49,6 @@ async function resolve(input) {
 }
 
 module.exports = async (req, res) => {
-  const t0 = performance.now();
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -57,20 +56,15 @@ module.exports = async (req, res) => {
 
   if (req.method && req.method !== 'GET') {
     res.setHeader('Allow', 'GET');
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    return res.status(405).json({ error: 'Method not allowed', ms });
+    return res.status(405).json({ error: 'Method not allowed' });
   }
 
   const u = (req.query && req.query.url) || new URL(req.url || '/', 'http://x').searchParams.get('url') || '';
   try {
     const out = await resolve(String(u).trim().slice(0, 600));
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    res.setHeader('Server-Timing', `resolve;dur=${ms}`);
-    res.status(200).json({ ...out, ms });
+    res.status(200).json(out);
   } catch (e) {
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    res.setHeader('Server-Timing', `resolve;dur=${ms}`);
-    res.status(400).json({ error: e?.name === 'AbortError' ? 'Quá thời gian đọc link Google Maps' : (e?.message || 'Lỗi đọc link'), ms });
+    res.status(400).json({ error: e?.name === 'AbortError' ? 'Quá thời gian đọc link Google Maps' : (e?.message || 'Lỗi đọc link') });
   }
 };
 module.exports.resolve = resolve;

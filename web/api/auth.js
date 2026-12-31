@@ -58,12 +58,7 @@ function safeEqual(a, b) {
 }
 
 async function handler(req, res) {
-  const t0 = performance.now();
-  const reply = (code, payload) => {
-    const ms = Math.max(1, Math.round(performance.now() - t0));
-    res.setHeader('Server-Timing', `auth;dur=${ms}`);
-    return res.status(code).json({ ...payload, ms });
-  };
+  const reply = (code, payload) => res.status(code).json(payload);
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -76,7 +71,7 @@ async function handler(req, res) {
   const hasCloud = Boolean(supabaseUrl && supabaseAnonKey);
 
   if (!expected) {
-    return reply(500, { ok: false, error: 'Chưa cấu hình GROUP_PASSCODE trong biến môi trường.' });
+    return reply(500, { ok: false, error: 'Hệ thống chưa cấu hình mã nhóm.' });
   }
 
   if (req.method === 'GET') {

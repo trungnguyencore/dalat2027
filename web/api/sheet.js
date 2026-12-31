@@ -544,22 +544,19 @@ async function fetchParsedWorkbook(meta, forceRefresh = false) {
 }
 
 async function handler(req, res) {
-  const t0 = performance.now();
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Referrer-Policy', 'no-referrer');
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
 
   const reply = (code, payload) => {
-    const ms = Math.max(1, Math.round(performance.now() - t0));
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Server-Timing', `sheet;dur=${ms}`);
-    return res.status(code).json({ ...payload, ms });
+    return res.status(code).json(payload);
   };
 
   const expected = String(process.env.GROUP_PASSCODE || '').trim().toLowerCase();
   if (!expected) {
-    return reply(500, { ok: false, error: 'Chưa cấu hình GROUP_PASSCODE.' });
+    return reply(500, { ok: false, error: 'Hệ thống chưa cấu hình mã nhóm.' });
   }
 
   const q = req.query || {};
@@ -582,7 +579,7 @@ async function handler(req, res) {
     const mode = body.mode === 'edit' ? 'edit' : 'view';
     const meta = await resolveServerSheetMeta(expected, false);
     if (!meta) {
-      return reply(404, { ok: false, error: 'Chưa cấu hình PRIVATE_SHEET_URL trên server.' });
+      return reply(404, { ok: false, error: 'Chưa cấu hình bảng tính nhóm trên máy chủ.' });
     }
     const ticket = createTicket(expected, mode);
     return reply(200, { ok: true, ticket, mode, expiresIn: Math.round(TICKET_TTL_MS / 1000) });

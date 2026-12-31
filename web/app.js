@@ -95,119 +95,161 @@
   let psFallbackGoUrl = '';
   let isRowDragging = false;
 
-  // ---------- theo dõi tương tác & độ trễ API (ms) ----------
-  const API_META = {
-    auth: { label: 'Auth API', sub: '/api/auth' },
-    supabase: { label: 'Supabase DB', sub: 'public.kv · Realtime' },
-    osrm: { label: 'OSRM Routing', sub: 'Tối ưu đường & khoảng cách' },
-    weather: { label: 'Weather API', sub: '/api/weather · Edge cache' },
-    resolve: { label: 'Maps Resolver', sub: '/api/resolve' },
-    sheet: { label: 'Timeline Sheet', sub: '/api/sheet · Read-only proxy' }
+  // ---------- trạng thái dịch vụ & quy trình đồng bộ ----------
+  const SERVICE_META = {
+    auth: 'Xác thực nhóm',
+    supabase: 'Dữ liệu nhóm',
+    osrm: 'Định tuyến bản đồ',
+    weather: 'Thời tiết Đà Lạt',
+    resolve: 'Đọc link bản đồ',
+    sheet: 'Bảng Timeline'
   };
-  const apiStats = {};
+  const SERVICE_UI = {
+    synced: { label: 'Đã đồng bộ', cls: 'ok' },
+    ok: { label: 'Sẵn sàng', cls: 'ok' },
+    syncing: { label: 'Đang đồng bộ…', cls: 'warn' },
+    local: { label: 'Lưu cục bộ', cls: 'warn' },
+    offline: { label: 'Ngoại tuyến', cls: 'warn' },
+    err: { label: 'Gián đoạn', cls: 'err' },
+    idle: { label: 'Chưa dùng', cls: '' }
+  };
+  const serviceState = {};
+  let lastSyncAt = 0;
+  let syncInFlight = null;
 
-  function msClass(ms, ok) {
-    if (ok === false) return 'err';
-    if (ms == null) return '';
-    return ms <= 250 ? 'fast' : ms <= 700 ? 'mid' : 'slow';
-  }
-  function recordApi(service, op, ms, ok = true, cached = false) {
-    const val = Math.max(0, Math.round(Number(ms) || 0));
-    apiStats[service] = { op: String(op || ''), ms: val, ok: !!ok, cached: !!cached, at: Date.now() };
-    const pill = $('api-ms');
-    if (pill) {
-      pill.textContent = cached ? '0 ms' : `${val} ms`;
-      pill.className = 'api-ms ' + msClass(val, ok);
-      const label = API_META[service]?.label || service;
-      pill.title = `${label}: ${cached ? '0 ms (cache)' : val + ' ms'}${op ? ' · ' + op : ''}`;
-      pill.classList.remove('tick');
-      void pill.offsetWidth;
-      pill.classList.add('tick');
-    }
+  function setServiceState(service, state) {
+    if (!SERVICE_META[service]) return;
+    serviceState[service] = { state: SERVICE_UI[state] ? state : 'idle', at: Date.now() };
     renderApiPop();
+  }
+  function clearDayCacheAll() {
+    for (const dk of Object.keys(dayCache)) delete dayCache[dk];
   }
   function renderApiPop() {
     const el = $('api-list');
     if (!el) return;
-    const entries = Object.entries(API_META);
-    let measured = 0, sumMs = 0, lastAt = 0;
-    const rowsHtml = entries.map(([key, meta]) => {
-      const st = apiStats[key];
-      const cls = st ? msClass(st.ms, st.ok) : '';
-      const msTxt = !st ? 'Chưa gọi' : st.cached ? '0 ms · cache' : `${st.ms} ms`;
-      const opTxt = st?.op ? ` · ${esc(st.op)}` : '';
-      const pct = !st ? 0 : st.cached ? 6 : Math.min(100, Math.max(8, Math.round(st.ms / 8)));
-      if (st) {
-        measured++;
-        if (!st.cached) sumMs += st.ms;
-        if (st.at > lastAt) lastAt = st.at;
-      }
+    const entries = Object.entries(SERVICE_META);
+    let lastAt = lastSyncAt;
+    const rowsHtml = entries.map(([key, title]) => {
+      const rec = serviceState[key];
+      const ui = SERVICE_UI[rec?.state || 'idle'] || SERVICE_UI.idle;
+      if (rec?.at && rec.at > lastAt) lastAt = rec.at;
       return `<div class="api-row">
-      <div class="api-row-top">
-        <div class="api-info">
-          <span class="api-name"><i class="api-dot ${cls}"></i>${esc(meta.label)}</span>
-          <span class="api-sub">${esc(meta.sub)}${opTxt}</span>
-        </div>
-        <span class="api-badge ${cls}">${msTxt}</span>
-      </div>
-      <div class="api-bar" aria-hidden="true"><i class="${cls}" style="width:${pct}%"></i></div>
+      <span class="api-name"><i class="api-dot ${ui.cls}"></i>${esc(title)}</span>
+      <span class="api-badge ${ui.cls}">${esc(ui.label)}</span>
     </div>`;
     }).join('');
-    const liveCount = entries.filter(([k]) => apiStats[k] && !apiStats[k].cached).length;
-    const avgTxt = liveCount ? `TB ${Math.round(sumMs / liveCount)} ms` : 'Chế độ cache/local';
-    const timeTxt = lastAt ? new Date(lastAt).toLocaleTimeString('vi-VN', { hour12: false }) : '—';
+    const timeTxt = lastAt ? new Date(lastAt).toLocaleTimeString('vi-VN', { hour12: false }) : 'Chưa đồng bộ';
     el.innerHTML = rowsHtml + `<div class="api-pop-foot">
-    <span>Đã đo <b>${measured}/${entries.length}</b> · ${avgTxt} · ${timeTxt}</span>
+    <span>Cập nhật: <b>${timeTxt}</b></span>
     <span class="kbd-hint"><kbd>Esc</kbd> đóng</span>
   </div>`;
   }
-  async function pingAllApis() {
-    const btn = $('api-ping-all');
-    const ref = $('sync-refresh');
-    if (btn) { btn.disabled = true; btn.textContent = 'Đang ping…'; }
-    if (ref) ref.classList.add('spinning');
-    const tAll = performance.now();
-    await Promise.all([
-      (async () => {
-        const t0 = performance.now();
-        try {
-          const r = await fetchWithTimeout('/api/auth', {}, 6000);
-          const dt = performance.now() - t0;
-          const j = await r.json().catch(() => ({}));
-          recordApi('auth', j.ms ? `GET (srv ${j.ms}ms)` : 'GET', dt, r.ok);
-        } catch { recordApi('auth', 'local', 0, true, true); }
-      })(),
-      (async () => {
-        if (Store.mode === 'cloud') await Store.refresh();
-        else recordApi('supabase', 'offline local', 0, true, true);
-      })(),
-      (async () => {
-        const t0 = performance.now();
-        try {
-          let r = await fetchWithTimeout('/api/weather', {}, 6000);
-          if (r.status === 404) {
-            r = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh', {}, 6000);
-            recordApi('weather', 'ping', performance.now() - t0, r.ok);
-            return;
+  async function syncAllData(opts = {}) {
+    const force = opts.force !== false;
+    const silent = Boolean(opts.silent);
+    if (syncInFlight) return syncInFlight;
+    if (!silent && lastSyncAt && (Date.now() - lastSyncAt) < 2500) {
+      toast('Dữ liệu vừa được đồng bộ', 'ok');
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSyncStatus('local', '');
+      setServiceState('supabase', 'offline');
+      setServiceState('weather', 'offline');
+      if (!silent) toast('Thiết bị đang ngoại tuyến — đang dùng dữ liệu đã lưu', 'err');
+      return false;
+    }
+    if (!authed || !passcode) {
+      if (!silent) {
+        renderGate();
+        toast('Vui lòng nhập mã nhóm để đồng bộ', '');
+      }
+      return false;
+    }
+
+    syncInFlight = (async () => {
+      const btn = $('sync-now-btn');
+      const ref = $('sync-refresh');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang đồng bộ…'; }
+      if (ref) { ref.disabled = true; ref.classList.add('spinning'); }
+      setSyncStatus('syncing', '');
+
+      let dataOk = false;
+      let partialWarn = false;
+      try {
+        // Bước 1: Kiểm tra phiên & kết nối lại cloud nếu đang ở chế độ cục bộ
+        if (Store.mode !== 'cloud') {
+          setServiceState('auth', 'syncing');
+          const authRes = await verifyPasscode(passcode);
+          if (!authRes.ok) {
+            if (authRes.invalid) {
+              setSyncStatus('auth_error', '');
+              if (!silent) toast('Phiên mã nhóm không hợp lệ — vui lòng đăng nhập lại', 'err');
+              return false;
+            }
+            setServiceState('auth', 'offline');
+            setSyncStatus('error', 'Không kết nối được');
+            if (!silent) toast('Không thể kết nối máy chủ — kiểm tra mạng', 'err');
+            return false;
           }
-          const dt = performance.now() - t0;
-          const j = await r.json().catch(() => ({}));
-          if (r.ok && j?.current && j?.daily) {
-            wxData = j;
-            lsSet('dl27-wx', { ts: Date.now(), data: j });
-            renderWeather();
+          if (authRes.supabaseUrl && authRes.supabaseAnonKey) {
+            clearDayCacheAll();
+            await startStore(authRes);
+            dataOk = Store.mode === 'cloud';
+          } else {
+            setSyncStatus('local', '');
+            if (!silent) toast('Đang dùng chế độ lưu cục bộ trên máy', '');
+            return true;
           }
-          recordApi('weather', j.cached ? `edge cache (srv ${j.ms || 1}ms)` : (j.ms ? `srv ${j.ms}ms` : 'ping'), dt, r.ok);
-        } catch { recordApi('weather', 'lỗi mạng', performance.now() - t0, false); }
-      })()
-    ]);
-    if (ref) ref.classList.remove('spinning');
-    if (btn) { btn.disabled = false; btn.textContent = 'Ping tất cả'; }
-    toast(`Đã đo độ trễ API (${Math.round(performance.now() - tAll)} ms)`, 'ok');
+        } else {
+          // Bước 2: Tải lại bản ghi nhóm mới nhất + tự khôi phục kênh realtime nếu đứt
+          clearDayCacheAll();
+          const res = await Store.refresh();
+          if (res?.authError) {
+            if (!silent) toast('Phiên mã nhóm bị từ chối — vui lòng đăng nhập lại', 'err');
+            return false;
+          }
+          dataOk = Boolean(res?.ok);
+        }
+
+        // Bước 3: Cập nhật thời tiết (khi người dùng chủ động đồng bộ hoặc dữ liệu đã cũ > 3 phút)
+        if (force || (Date.now() - wxLastFetch) > 3 * 60 * 1000) {
+          const wxOk = await loadWeather();
+          if (!wxOk) partialWarn = true;
+        }
+
+        // Bước 4: Cập nhật bảng Timeline nếu đang mở tab hoặc đã tải trước đó
+        const timelineActive = Boolean($('timeline')?.classList.contains('on'));
+        if (timelineActive || (psData && psData.length)) {
+          const shOk = await loadPrivateSheet(true);
+          if (!shOk) partialWarn = true;
+        }
+
+        // Bước 5: Ghi nhận mốc đồng bộ & thông báo rõ ràng
+        if (dataOk) {
+          lastSyncAt = Date.now();
+          setSyncStatus('cloud', '');
+          renderApiPop();
+          if (!silent) {
+            toast(partialWarn ? 'Đã đồng bộ dữ liệu nhóm (một vài mục phụ tạm gián đoạn)' : 'Đã đồng bộ dữ liệu nhóm', 'ok');
+          }
+          return true;
+        }
+        setSyncStatus('error', 'Không tải được dữ liệu');
+        if (!silent) toast('Không thể đồng bộ dữ liệu — thử lại sau ít giây', 'err');
+        return false;
+      } finally {
+        if (ref) { ref.classList.remove('spinning'); ref.disabled = false; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Đồng bộ'; }
+        syncInFlight = null;
+      }
+    })();
+    return syncInFlight;
   }
-  window.addEventListener('dl:api', ev => {
+  window.addEventListener('dl:status', ev => {
     const d = ev.detail || {};
-    if (d.service) recordApi(d.service, d.op, d.ms, d.ok, d.cached);
+    if (d.service && d.state) setServiceState(d.service, d.state);
   });
 
   const ICO_CLOUD = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9z"/></svg>';
@@ -409,34 +451,37 @@
       psData = null;
       psErrorMsg = 'Vui lòng nhập mật khẩu nhóm để xem Timeline.';
       renderNativeSheetTable();
-      return;
+      return false;
     }
-    if (psLoading) return;
+    if (psLoading) return false;
     psLoading = true;
     psErrorMsg = '';
+    setServiceState('sheet', 'syncing');
     renderNativeSheetTable();
-    const t0 = performance.now();
+    let ok = false;
     try {
       const r = await fetchWithTimeout(`/api/sheet?action=data${forceRefresh ? '&refresh=1' : ''}`, {
         headers: { 'x-group-code': passcode }
       }, 12000);
-      const dt = performance.now() - t0;
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) {
-        recordApi('sheet', `HTTP ${r.status}`, dt, false);
-        throw new Error(j.error || `Không tải được bảng tính (HTTP ${r.status}).`);
+        setServiceState('sheet', 'err');
+        throw new Error(j.error || 'Không tải được dữ liệu bảng tính.');
       }
-      recordApi('sheet', j.cached ? `cache (srv ${j.ms || 1}ms)` : `sync (srv ${j.ms || 1}ms)`, dt, true, Boolean(j.cached));
+      setServiceState('sheet', 'synced');
       psData = Array.isArray(j.sheets) ? j.sheets : [];
       psUpdatedAt = j.updatedAt || Date.now();
       if (psActiveSheet >= psData.length) psActiveSheet = 0;
       psZoomAutoFitted = false;
+      ok = true;
     } catch (err) {
+      setServiceState('sheet', 'err');
       psErrorMsg = err?.message || 'Không tải được dữ liệu Timeline.';
     } finally {
       psLoading = false;
       renderNativeSheetTable();
     }
+    return ok;
   }
 
   function renderNativeSheetTable() {
@@ -1447,7 +1492,7 @@
       wxData = cached.data;
       renderWeather();
     }
-    const t0 = performance.now();
+    let ok = false;
     try {
       let r = await fetchWithTimeout('/api/weather', {}, 7000);
       if (r.status === 404) {
@@ -1455,22 +1500,36 @@
       }
       if (!r.ok) throw new Error('wx');
       const j = await r.json();
-      const dt = performance.now() - t0;
       wxLastFetch = Date.now();
-      recordApi('weather', j.cached ? `live SWR (srv ${j.ms || 1}ms)` : 'forecast', dt, true);
+      setServiceState('weather', 'synced');
       wxData = j;
       lsSet('dl27-wx', { ts: wxLastFetch, data: j });
+      ok = true;
     } catch {
-      recordApi('weather', 'offline', performance.now() - t0, false);
+      setServiceState('weather', (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'err');
       if (!wxData) wxData = null;
     }
     renderWeather();
+    return ok;
   }
   setInterval(() => {
-    if (!document.hidden) loadWeather();
+    if (!document.hidden && (typeof navigator === 'undefined' || navigator.onLine !== false)) loadWeather();
   }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && Date.now() - wxLastFetch > 3 * 60 * 1000) loadWeather();
+    if (document.hidden) return;
+    if (Date.now() - wxLastFetch > 3 * 60 * 1000) loadWeather();
+    if (authed && Store.mode === 'cloud' && Date.now() - lastSyncAt > 2 * 60 * 1000) {
+      syncAllData({ force: false, silent: true });
+    }
+  });
+  window.addEventListener('offline', () => {
+    setSyncStatus('local', '');
+    setServiceState('supabase', 'offline');
+    setServiceState('weather', 'offline');
+  });
+  window.addEventListener('online', () => {
+    if (authed && passcode) syncAllData({ force: true, silent: true });
+    else loadWeather();
   });
 
   function renderWeather() {
@@ -3906,7 +3965,6 @@
   async function verifyPasscode(code) {
     code = String(code || '').trim().toLowerCase();
     if (!code) return { ok: false, error: 'Vui lòng nhập mã nhóm.' };
-    const t0 = performance.now();
     try {
       const r = await fetchWithTimeout('/api/auth', {
         method: 'POST',
@@ -3914,10 +3972,12 @@
         body: JSON.stringify({ passcode: code })
       }, 7000);
       if (r.status === 404 || r.status === 405) throw new Error('NO_API');
-      const dt = performance.now() - t0;
       const j = await r.json().catch(() => ({}));
-      recordApi('auth', j.ms ? `POST (srv ${j.ms}ms)` : 'POST', dt, r.ok && j.ok);
-      if (!r.ok || !j.ok) return { ok: false, error: j.error || 'Sai mã nhóm.' };
+      if (!r.ok || !j.ok) {
+        setServiceState('auth', 'err');
+        return { ok: false, invalid: r.status === 401, error: j.error || 'Sai mã nhóm.' };
+      }
+      setServiceState('auth', 'ok');
       return {
         ok: true,
         passcode: j.passcode || code,
@@ -3925,26 +3985,40 @@
         supabaseAnonKey: j.supabaseAnonKey || ''
       };
     } catch (e) {
-      const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
-      if (code === localCode) {
-        recordApi('auth', 'local', 0, true, true);
-        return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true };
+      if (e?.message === 'NO_API') {
+        const localCode = String((window.CONFIG && window.CONFIG.LOCAL_PASSCODE) || 'dalat2027').trim().toLowerCase();
+        if (code === localCode) {
+          setServiceState('auth', 'local');
+          return { ok: true, passcode: code, supabaseUrl: '', supabaseAnonKey: '', localFallback: true };
+        }
+        setServiceState('auth', 'err');
+        return { ok: false, invalid: true, error: 'Sai mã nhóm (chế độ cục bộ).' };
       }
-      recordApi('auth', 'sai mã', performance.now() - t0, false);
-      return { ok: false, error: 'Sai mã nhóm (chế độ local).' };
+      setServiceState('auth', 'offline');
+      return { ok: false, offline: true, error: 'Không kết nối được máy chủ xác thực. Kiểm tra mạng và thử lại.' };
     }
   }
 
   function setSyncStatus(s, msg) {
     const dot = $('sync-dot');
     const txt = $('sync');
-    dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'local' ? 'local' : 'err');
-    if (s === 'cloud') txt.textContent = 'Đã đồng bộ';
-    else if (s === 'local') txt.textContent = 'Offline';
-    else if (s === 'auth_error') {
+    if (dot) {
+      dot.className = 'sync-dot ' + (s === 'cloud' ? 'cloud' : s === 'syncing' ? 'syncing' : s === 'local' ? 'local' : 'err');
+    }
+    if (!txt) return;
+    if (s === 'cloud') {
+      txt.textContent = 'Đã đồng bộ';
+      if (!lastSyncAt) lastSyncAt = Date.now();
+    } else if (s === 'syncing') {
+      txt.textContent = 'Đang đồng bộ…';
+    } else if (s === 'local') {
+      txt.textContent = (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'Ngoại tuyến' : 'Lưu cục bộ';
+    } else if (s === 'auth_error') {
       txt.textContent = 'Cần đăng nhập lại';
       banner('Phiên mã nhóm bị từ chối khi lưu. Bấm Thoát và nhập lại mã nhóm.');
-    } else txt.textContent = 'Lỗi: ' + (msg || '');
+    } else {
+      txt.textContent = msg || 'Gián đoạn đồng bộ';
+    }
   }
 
   async function startStore(authRes) {
@@ -4010,25 +4084,24 @@
     };
     const direct = local(url);
     if (direct && !/^https?:\/\//i.test(url)) {
-      recordApi('resolve', 'toạ độ trực tiếp', 0, true, true);
+      setServiceState('resolve', 'ok');
       return checkDalat(direct);
     }
-    const t0 = performance.now();
     try {
       const r = await fetchWithTimeout('/api/resolve?url=' + encodeURIComponent(url), {}, 8000);
-      const dt = performance.now() - t0;
       if (r.ok) {
         const j = await r.json();
-        recordApi('resolve', j.ms ? `resolve (srv ${j.ms}ms)` : 'resolve', dt, true);
+        setServiceState('resolve', 'ok');
         return checkDalat(j);
       }
       const j = await r.json().catch(() => ({}));
-      recordApi('resolve', 'lỗi', dt, false);
+      setServiceState('resolve', 'err');
       if (!/^https?:/.test(location.protocol)) throw 0;
       throw new Error(j.error || 'Không đọc được link');
     } catch (e) {
       if (e?.message && e.message.includes('Đà Lạt')) throw e;
-      if (direct) { recordApi('resolve', 'regex local', 0, true, true); return checkDalat(direct); }
+      if (direct) { setServiceState('resolve', 'ok'); return checkDalat(direct); }
+      setServiceState('resolve', 'err');
       throw new Error(e.message || 'Không đọc được link. Dùng link đầy đủ có "@toạ độ", nhập "lat, lng", hoặc tìm theo tên.');
     }
   }
@@ -4054,7 +4127,10 @@
         passcode = authRes.passcode;
         lsSet('dl27-passcode', passcode);
         authed = true;
+        clearDayCacheAll();
         await startStore(authRes);
+        if (Store.mode === 'cloud') lastSyncAt = Date.now();
+        if ($('timeline')?.classList.contains('on')) loadPrivateSheet(false);
       }
       if (!gatePick) {
         showGateErr('Chọn tên của bạn trước khi vào.');
@@ -4454,8 +4530,8 @@
       $('api-toggle')?.setAttribute('aria-expanded', 'false');
       return;
     }
-    if (t.id === 'api-ping-all') {
-      await pingAllApis();
+    if (t.id === 'sync-now-btn' || t.id === 'sync-refresh') {
+      await syncAllData({ force: true });
       return;
     }
     if (t.dataset.sadd) {
@@ -5001,15 +5077,6 @@
       applyTheme(theme);
       return;
     }
-    if (t.id === 'sync-refresh') {
-      t.disabled = true;
-      t.classList.add('spinning');
-      const ok = await Store.refresh();
-      t.classList.remove('spinning');
-      t.disabled = false;
-      toast(ok ? 'Đã đồng bộ lại' : 'Không tải được dữ liệu', ok ? 'ok' : 'err');
-      return;
-    }
     if (t.dataset.mapswap) {
       const [dk, pi, sid] = t.dataset.mapswap.split('|');
       if (map) map.closePopup();
@@ -5165,8 +5232,12 @@
     if (t.id === 'b-me') return locateMe();
     if (t.id === 'who-change') { me = ''; gatePick = ''; lsSet('dl27-me', ''); renderGate(); return; }
     if (t.id === 'who-logout') {
+      Store.disconnect();
       authed = false; passcode = ''; me = ''; gatePick = '';
+      lastSyncAt = 0;
+      for (const k of Object.keys(serviceState)) delete serviceState[k];
       psData = null; psActiveSheet = 0; psErrorMsg = ''; psUpdatedAt = 0; psZoomAutoFitted = false;
+      clearDayCacheAll();
       closeSheetAuthModal();
       setSheetFullscreen(false);
       if ($('ps-table-host')) $('ps-table-host').innerHTML = '';
@@ -5175,6 +5246,8 @@
       $('gate-code').value = '';
       $('gate-code').type = 'password';
       if ($('gate-eye')) { $('gate-eye').textContent = 'Hiện'; $('gate-eye').setAttribute('aria-pressed', 'false'); }
+      setSyncStatus('local', '');
+      renderApiPop();
       showGateErr('');
       renderGate();
       toast('Đã thoát', '');
@@ -5439,7 +5512,7 @@
         toast(psGateMode === 'edit' ? 'Đã mở Google Sheets (cần quyền Write trên Drive)' : 'Đã mở Google Sheets', 'ok');
       }
     } catch {
-      if (errEl) { errEl.textContent = 'Không kết nối được server /api/sheet.'; errEl.hidden = false; }
+      if (errEl) { errEl.textContent = 'Không kết nối được máy chủ bảng tính.'; errEl.hidden = false; }
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -5510,20 +5583,28 @@
     renderGate();
     loadWeather();
     if (passcode) {
+      setSyncStatus('syncing', '');
       const authRes = await verifyPasscode(passcode);
       if (authRes.ok) {
         authed = true;
         passcode = authRes.passcode;
+        clearDayCacheAll();
         await startStore(authRes);
+        if (Store.mode === 'cloud') lastSyncAt = Date.now();
+        renderApiPop();
         renderGate();
+        if ($('timeline')?.classList.contains('on')) loadPrivateSheet(false);
         return;
       }
-      passcode = '';
-      lsSet('dl27-passcode', '');
+      if (authRes.invalid) {
+        passcode = '';
+        lsSet('dl27-passcode', '');
+      }
     }
     ready = true;
     renderCommon();
     setSyncStatus('local', '');
+    renderApiPop();
     renderGate();
   })();
   const scrollTopBtn = $('scroll-top');

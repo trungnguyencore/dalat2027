@@ -142,11 +142,6 @@ body{
 @keyframes spin360{
   to{transform:rotate(360deg)}
 }
-@keyframes apiTick{
-  0%{transform:scale(1)}
-  40%{transform:scale(1.08)}
-  100%{transform:scale(1)}
-}
 @keyframes toastIn{
   from{opacity:0;transform:translate(-50%,10px) scale(.96)}
   to{opacity:1;transform:translate(-50%,0) scale(1)}
@@ -378,31 +373,17 @@ header{
 .sync-trigger:hover:not(:disabled){background:var(--surface)!important;transform:none!important}
 .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}
 .sync-dot.cloud{background:var(--ok);animation:pulseHalo 2.4s ease-in-out infinite}
+.sync-dot.syncing{background:var(--warn-ink);animation:pulseHalo 1.2s ease-in-out infinite}
 .sync-dot.local{background:var(--warn-ink)}
 .sync-dot.err{background:var(--err)}
-.sync{font-size:12.5px;font-weight:600;color:var(--mute);white-space:nowrap}
-.api-ms{
-  font-size:11.5px;
-  font-weight:700;
-  font-variant-numeric:tabular-nums;
-  padding:2px 7px;
-  border-radius:99px;
-  background:var(--surface-2);
-  color:var(--ink);
-  white-space:nowrap;
-  transition:background-color .2s var(--ease-spring),color .2s var(--ease-spring);
-}
-.api-ms.tick{animation:apiTick .28s var(--ease-spring)}
-.api-ms.fast{background:var(--ok-bg);color:var(--ok)}
-.api-ms.mid{background:var(--warn-bg);color:var(--warn-ink)}
-.api-ms.slow,.api-ms.err{background:var(--err-bg);color:var(--err)}
+.sync{font-size:12.5px;font-weight:600;color:var(--ink);white-space:nowrap}
 #sync-refresh.spinning svg{animation:spin360 .75s linear infinite}
 
 .api-pop{
   position:absolute;
   top:calc(100% + 10px);
   right:0;
-  width:min(340px,calc(100vw - 24px));
+  width:min(312px,calc(100vw - 24px));
   z-index:2500;
   background:var(--glass-strong);
   backdrop-filter:blur(26px) saturate(200%);
@@ -425,36 +406,16 @@ header{
 }
 .api-list{display:grid;gap:6px}
 .api-row{
-  display:grid;
-  gap:5px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
   padding:8px 10px;
   border-radius:11px;
   background:var(--glass-btn);
   border:1px solid var(--line);
   box-shadow:inset 0 1px 0 var(--glass-rim);
 }
-.api-row-top{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-}
-.api-bar{
-  height:3px;
-  border-radius:99px;
-  background:var(--surface-2);
-  overflow:hidden;
-}
-.api-bar i{
-  display:block;
-  height:100%;
-  border-radius:99px;
-  background:var(--line2);
-  transition:width .36s var(--ease-spring);
-}
-.api-bar i.fast{background:var(--ok)}
-.api-bar i.mid{background:var(--warn-ink)}
-.api-bar i.slow,.api-bar i.err{background:var(--err)}
 .api-pop-foot{
   display:flex;
   align-items:center;
@@ -477,17 +438,14 @@ header{
   color:var(--ink);
   box-shadow:inset 0 1px 0 var(--glass-rim);
 }
-.api-info{display:grid;gap:1px;min-width:0}
-.api-name{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--ink)}
-.api-sub{font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.api-name{display:inline-flex;align-items:center;gap:7px;font-size:13px;font-weight:700;color:var(--ink);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .api-dot{width:7px;height:7px;border-radius:50%;background:var(--line2);flex:none}
-.api-dot.fast{background:var(--ok)}
-.api-dot.mid{background:var(--warn-ink)}
-.api-dot.slow,.api-dot.err{background:var(--err)}
+.api-dot.ok{background:var(--ok)}
+.api-dot.warn{background:var(--warn-ink)}
+.api-dot.err{background:var(--err)}
 .api-badge{
   font-size:11.5px;
   font-weight:700;
-  font-variant-numeric:tabular-nums;
   padding:2px 8px;
   border-radius:99px;
   background:var(--card);
@@ -496,9 +454,9 @@ header{
   white-space:nowrap;
   flex:none;
 }
-.api-badge.fast{background:var(--ok-bg);color:var(--ok);border-color:var(--pine-bd)}
-.api-badge.mid{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-bd)}
-.api-badge.slow,.api-badge.err{background:var(--err-bg);color:var(--err);border-color:var(--err)}
+.api-badge.ok{background:var(--ok-bg);color:var(--ok);border-color:var(--pine-bd)}
+.api-badge.warn{background:var(--warn-bg);color:var(--warn-ink);border-color:var(--warn-bd)}
+.api-badge.err{background:var(--err-bg);color:var(--err);border-color:var(--err)}
 .icon-btn{
   min-height:28px;
   min-width:28px;
@@ -2567,10 +2525,9 @@ form.f{display:grid;gap:10px}
   .brand-sub{font-size:10.5px;padding:1.5px 6px}
   .topbar h1{font-size:16.5px;overflow:hidden;text-overflow:ellipsis}
   .topbar-r{gap:5px}
-  .sync{display:none}
+  .sync{font-size:11.5px;max-width:96px;overflow:hidden;text-overflow:ellipsis}
   .sync-wrap{padding:2px 3px;gap:1px;min-height:32px}
-  .sync-trigger{padding:0 5px!important;gap:4px}
-  .api-ms{font-size:11px;padding:2px 6px}
+  .sync-trigger{padding:0 6px!important;gap:5px}
   #theme-toggle.sm{min-height:32px;padding:0 9px;font-size:12px;gap:4px}
   .who{margin-top:8px;gap:6px}
   #who-name{font-size:12.5px;padding:4px 10px}
