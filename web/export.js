@@ -950,9 +950,10 @@
     <div><h1>Lịch trình Đà Lạt 2027 · 3N2Đ</h1><p>Chỗ ở: ${escHtml(payload.homeName || 'Home chính (khu trung tâm)')} · Dự trù ~${totalPer.toLocaleString('vi-VN')}k/người (${nMem} người) · Xuất ${escHtml(nowStr)}</p></div>
     <button class="btn" onclick="window.print()">In / Lưu PDF</button>
   </div>
-  ${(lg.group2 || lg.group1) ? `<div class="lg">
+  ${(lg.group2 || lg.group1 || lg.departure) ? `<div class="lg">
     ${lg.group2 ? `<div><strong>${escHtml(lg.group2.title)}</strong><br>${escHtml(lg.group2.members)}<br>${escHtml(lg.group2.note)}</div>` : ''}
     ${lg.group1 ? `<div><strong>${escHtml(lg.group1.title)}</strong><br>${escHtml(lg.group1.members)}<br>${escHtml(lg.group1.note)}</div>` : ''}
+    ${lg.departure ? `<div><strong>${escHtml(lg.departure.title)}</strong><br>${escHtml(lg.departure.members)}<br>${escHtml(lg.departure.note)}</div>` : ''}
   </div>` : ''}
   ${dayCards}
 </div></body></html>`;
@@ -988,6 +989,10 @@
     }
     if (lg.group1) {
       pushEv('g1-arrive', '2027-01-11', 1200, '2027-01-12', 180, 'Nhóm 1 di chuyển lên Đà Lạt', payload.homeName || 'Trung tâm Đà Lạt', `${lg.group1.members} — ${lg.group1.note}`);
+    }
+    if (lg.departure) {
+      pushEv('stay-thach', '2027-01-14', 1290, '2027-01-14', 1439, 'Sang nhà Thạch (Xào Bò)', 'Đà Lạt, Lâm Đồng', lg.departure.note);
+      pushEv('return-sg', '2027-01-15', 1200, '2027-01-15', 1439, 'Đà Lạt → Sài Gòn (Về nhà)', 'Đà Lạt → TP.HCM', lg.departure.note);
     }
     for (const d of (payload.days || [])) {
       if (!d.date) continue;

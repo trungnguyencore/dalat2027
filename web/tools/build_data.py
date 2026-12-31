@@ -1044,6 +1044,11 @@ data = {
             'members': 'Các thành viên còn lại',
             'note': 'Tới Đà Lạt tầm 3h sáng 12/1 · hội quân cùng xe từ Home phụ sang Home chính (khu trung tâm · ẩn vị trí) cất đồ rồi đi Ngày 1.',
         },
+        'departure': {
+            'title': 'Tối 14/1 → Tối 15/1 (Lịch kết thúc & về SG)',
+            'members': 'Đầy đủ cả nhóm',
+            'note': 'Tối 14/1 sang nhà Thạch (Xào Bò) nghỉ lại · Tối 15/1 lên xe từ Đà Lạt về lại Sài Gòn.',
+        },
     },
     'places': out,
     'rain': src['rain'],

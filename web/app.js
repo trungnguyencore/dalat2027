@@ -214,9 +214,9 @@
           dataOk = Boolean(res?.ok);
         }
 
-        // Bước 3: Cập nhật thời tiết (khi người dùng chủ động đồng bộ hoặc dữ liệu đã cũ > 3 phút)
-        if (force || (Date.now() - wxLastFetch) > 3 * 60 * 1000) {
-          const wxOk = await loadWeather();
+        // Bước 3: Cập nhật thời tiết chuẩn đúng khung 11–15/01/2027
+        if (force || !isValidTripWx(wxData) || (Date.now() - wxLastFetch) > 3 * 60 * 1000) {
+          const wxOk = await loadWeather(Boolean(force));
           if (!wxOk) partialWarn = true;
         }
 
@@ -1633,21 +1633,46 @@
   const isRainCode = code => (code >= 51 && code <= 67) || (code >= 80 && code <= 82) || code >= 95;
   const isOutdoorPlace = p => !!p && !p.rain && (p.cat === 'may' || p.cat === 'checkin');
 
+  const WX_DATES = ['2027-01-11', '2027-01-12', '2027-01-13', '2027-01-14', '2027-01-15'];
+  const WX_DAY_KEY = { '2027-01-12': 'd1', '2027-01-13': 'd2', '2027-01-14': 'd3' };
+  const WX_SHORT_TAG = {
+    '2027-01-11': '2 ng trước',
+    '2027-01-12': 'N1',
+    '2027-01-13': 'N2',
+    '2027-01-14': 'N3 · nhà Thạch',
+    '2027-01-15': 'tối về SG'
+  };
+  const WX_DAY_NOTE = {
+    '2027-01-11': '11/1 · 2 người lên trước (Xào Bò & Trunk)',
+    '2027-01-12': '12/1 · Ngày 1 đầy đủ',
+    '2027-01-13': '13/1 · Ngày 2 đầy đủ',
+    '2027-01-14': '14/1 · Ngày 3 · tối sang nhà Thạch Xào Bò',
+    '2027-01-15': '15/1 · tối Đà Lạt → Sài Gòn về'
+  };
+  const isValidTripWx = d =>
+    Boolean(d && d.daily && Array.isArray(d.daily.time) &&
+      d.daily.time.length === WX_DATES.length &&
+      WX_DATES.every((dt, i) => d.daily.time[i] === dt));
+
   let wxLastFetch = 0;
-  async function loadWeather() {
+  async function loadWeather(forceRefresh = false) {
     const cached = lsGet('dl27-wx', null);
-    if (!wxData && cached && cached.data && cached.data.current && cached.data.daily) {
+    if (!wxData && cached && isValidTripWx(cached.data)) {
       wxData = cached.data;
       renderWeather();
+    } else if (cached && cached.data && !isValidTripWx(cached.data)) {
+      lsSet('dl27-wx', null);
     }
     let ok = false;
     try {
-      let r = await fetchWithTimeout('/api/weather', {}, 7000);
+      const apiUrl = `/api/weather${forceRefresh ? '?refresh=1' : ''}`;
+      let r = await fetchWithTimeout(apiUrl, forceRefresh ? { cache: 'no-store' } : {}, 7000);
       if (r.status === 404) {
-        r = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4', {}, 7000);
+        r = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&start_date=2027-01-11&end_date=2027-01-15', { cache: 'no-store' }, 7000);
       }
       if (!r.ok) throw new Error('wx');
       const j = await r.json();
+      if (!isValidTripWx(j)) throw new Error('wx-dates');
       wxLastFetch = Date.now();
       setServiceState('weather', 'synced');
       wxData = j;
@@ -1655,17 +1680,17 @@
       ok = true;
     } catch {
       setServiceState('weather', (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'offline' : 'err');
-      if (!wxData) wxData = null;
+      if (wxData && !isValidTripWx(wxData)) wxData = null;
     }
     renderWeather();
     return ok;
   }
   setInterval(() => {
-    if (!document.hidden && (typeof navigator === 'undefined' || navigator.onLine !== false)) loadWeather();
+    if (!document.hidden && (typeof navigator === 'undefined' || navigator.onLine !== false)) loadWeather(true);
   }, 5 * 60 * 1000);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
-    if (Date.now() - wxLastFetch > 3 * 60 * 1000) loadWeather();
+    if (!isValidTripWx(wxData) || Date.now() - wxLastFetch > 3 * 60 * 1000) loadWeather(true);
     if (authed && Store.mode === 'cloud' && Date.now() - lastSyncAt > 2 * 60 * 1000) {
       syncAllData({ force: false, silent: true });
     }
@@ -1677,50 +1702,65 @@
   });
   window.addEventListener('online', () => {
     if (authed && passcode) syncAllData({ force: true, silent: true });
-    else loadWeather();
+    else loadWeather(true);
   });
 
   function renderWeather() {
     const el = $('weather-strip');
     if (!el) return;
     const P = pmap();
-    const dayIdx = DAYS.indexOf(curDay) + 1;
+    const di = DAYS.indexOf(curDay);
+    const dayIdx = di + 1;
+    const selDate = dayDate(di);
     const outdoorCnt = planOf(curDay).stops.filter(s => isOutdoorPlace(P[s.id])).length;
     const rainBtn = `<button type="button" id="b-rain-plan" class="sm wx-rain-btn${rainPlanMode ? ' on' : ''}" aria-pressed="${rainPlanMode ? 'true' : 'false'}">${ICO_RAIN}<span class="wx-rain-full">${rainPlanMode ? 'Tắt chế độ mưa' : 'Phương án mưa'}</span><span class="wx-rain-short">${rainPlanMode ? 'Tắt mưa' : 'Mưa'}</span></button>`;
     const rainBanner = (show) => show ? `<div class="wx-alert">
-      <span>${outdoorCnt ? `Ngày ${dayIdx} có <b>${outdoorCnt} điểm ngoài trời</b> — cân nhắc bấm <b>Đổi ⇄</b> hoặc <b>Thay thế</b> sang quán trong nhà.` : `Ngày ${dayIdx} không có điểm ngoài trời, đi mưa vẫn rất ổn.`}</span>
+      <span>${outdoorCnt ? `Ngày ${dayIdx} (${selDate ? dlabel(selDate).slice(3) : ''}) có <b>${outdoorCnt} điểm ngoài trời</b> — cân nhắc bấm <b>Đổi ⇄</b> hoặc <b>Thay thế</b> sang quán trong nhà.` : `Ngày ${dayIdx} không có điểm ngoài trời, đi mưa vẫn rất ổn.`}</span>
       <div class="wx-alert-acts">
         <button type="button" class="sm" data-gorain="1">Lọc quán tránh mưa</button>
         <button type="button" class="sm pri" data-applytpl="food">Mẫu 3 · Tránh mưa</button>
       </div>
     </div>` : '';
 
-    if (!wxData || !wxData.current || !wxData.daily) {
+    if (!isValidTripWx(wxData)) {
       el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
-      el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt tháng 1</span><span class="wx-meta">Sáng sớm 11–14°C · Trưa 22–24°C</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
+      el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt 11–15/01/2027</span><span class="wx-meta">Đang kiểm tra dự báo 5 ngày…</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
       return;
     }
-    const cur = wxData.current;
     const daily = wxData.daily;
-    const popNow = Number(cur.precipitation_probability ?? daily.precipitation_probability_max?.[0] ?? 0);
-    const rainRisk = isRainCode(cur.weather_code) || popNow >= 50 || (daily.precipitation_probability_max?.[0] || 0) >= 60;
+    const selIdx = Math.max(0, daily.time.indexOf(selDate));
+    const selMin = Math.round(daily.temperature_2m_min?.[selIdx] ?? 0);
+    const selMax = Math.round(daily.temperature_2m_max?.[selIdx] ?? 0);
+    const selCode = Number(daily.weather_code?.[selIdx] ?? 0);
+    const selPop = Math.round(Number(daily.precipitation_probability_max?.[selIdx] ?? 0));
+    const rainRisk = isRainCode(selCode) || selPop >= 50;
 
-    const chips = (daily.time || []).slice(1, 4).map((dt, i) => {
-      const idx = i + 1;
+    const chips = daily.time.map((dt, idx) => {
       const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
       const maxT = Math.round(daily.temperature_2m_max?.[idx] ?? 0);
-      const pop = Math.round(daily.precipitation_probability_max?.[idx] ?? 0);
+      const code = Number(daily.weather_code?.[idx] ?? 0);
+      const pop = Math.round(Number(daily.precipitation_probability_max?.[idx] ?? 0));
       const label = dlabel(dt).slice(3);
-      return `<span class="wx-chip">${esc(label)}: ${minT}–${maxT}°C · mưa ${pop}%</span>`;
+      const tag = WX_SHORT_TAG[dt] || '';
+      const dk = WX_DAY_KEY[dt] || '';
+      const active = dt === selDate;
+      const wet = isRainCode(code) || pop >= 50;
+      const tip = `${WX_DAY_NOTE[dt] || label}: ${wmoText(code)} · ${minT}–${maxT}°C · khả năng mưa ${pop}%`;
+      const cls = `wx-chip${active ? ' on' : ''}${wet ? ' wx-rain' : ''}`;
+      if (dk) {
+        return `<button type="button" class="${cls} wx-chip-btn" data-day="${dk}" title="${esc(tip)}"><b>${esc(label)}</b>${tag ? ` <span class="wx-tag">${esc(tag)}</span>` : ''}: ${minT}–${maxT}°C · ${pop}%</button>`;
+      }
+      return `<span class="${cls}" title="${esc(tip)}"><b>${esc(label)}</b>${tag ? ` <span class="wx-tag">${esc(tag)}</span>` : ''}: ${minT}–${maxT}°C · ${pop}%</span>`;
     }).join('');
 
+    const selLabel = selDate ? dlabel(selDate).slice(3) : '11–15/1';
     el.className = 'wx-strip' + ((rainRisk || rainPlanMode) ? ' warn' : '');
     el.innerHTML = `
-    <div class="wx-now">
+    <div class="wx-now" title="${esc(WX_DAY_NOTE[selDate] || '')}">
       <span class="wx-ico">${(rainRisk || rainPlanMode) ? ICO_RAIN : ICO_CLOUD}</span>
-      <span class="wx-temp">${Math.round(cur.temperature_2m)}°C</span>
-      <span class="wx-desc">${esc(wmoText(cur.weather_code))}</span>
-      <span class="wx-meta">Ẩm ${Math.round(cur.relative_humidity_2m)}% · mưa ${Math.round(popNow)}%</span>
+      <span class="wx-temp">${selMin}–${selMax}°C</span>
+      <span class="wx-desc">${esc(selLabel)} · ${esc(wmoText(selCode))}</span>
+      <span class="wx-meta">Mưa ${selPop}% · 11–15/01/2027</span>
     </div>
     <div class="wx-days">${chips}</div>
     ${rainBtn}
@@ -2899,25 +2939,39 @@
     };
 
     const arrivalCardHtml = () => {
-      if (di !== 0 || !D.tripLogistics) return '';
-      const g2 = D.tripLogistics.group2, g1 = D.tripLogistics.group1;
-      const subUrl = okUrl(D.homeSub?.link) ? D.homeSub.link : gmPlace(D.homeSub);
-      return `<div class="arrival-card" aria-label="Lịch tập trung 11/1 đến 12/1">
-        <div class="arrival-head"><span>Lịch tập trung 11/1 → sáng 12/1</span><span class="pill-mute">2 nhóm</span></div>
-        <div class="arrival-grid">
-          <div class="arr-item">
-            <strong>${esc(g2.title)}</strong>
-            <span class="arr-who">${esc(g2.members)}</span>
-            <span class="arr-note">${esc(g2.note)}</span>
-            <div class="arr-acts"><a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(subUrl)}">${ICO_PIN}<span>Home phụ · L'amie</span></a></div>
+      if (!D.tripLogistics) return '';
+      if (di === 0) {
+        const g2 = D.tripLogistics.group2, g1 = D.tripLogistics.group1;
+        const subUrl = okUrl(D.homeSub?.link) ? D.homeSub.link : gmPlace(D.homeSub);
+        return `<div class="arrival-card" aria-label="Lịch tập trung 11/1 đến 12/1">
+          <div class="arrival-head"><span>Lịch tập trung 11/1 → sáng 12/1</span><span class="pill-mute">2 nhóm</span></div>
+          <div class="arrival-grid">
+            <div class="arr-item">
+              <strong>${esc(g2.title)}</strong>
+              <span class="arr-who">${esc(g2.members)}</span>
+              <span class="arr-note">${esc(g2.note)}</span>
+              <div class="arr-acts"><a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(subUrl)}">${ICO_PIN}<span>Home phụ · L'amie</span></a></div>
+            </div>
+            <div class="arr-item">
+              <strong>${esc(g1.title)}</strong>
+              <span class="arr-who">${esc(g1.members)}</span>
+              <span class="arr-note">${esc(g1.note)}</span>
+            </div>
           </div>
+        </div>`;
+      }
+      if (di === 2 && D.tripLogistics.departure) {
+        const dep = D.tripLogistics.departure;
+        return `<div class="arrival-card" aria-label="Lịch kết thúc 14/1 đến 15/1">
+          <div class="arrival-head"><span>Tối 14/1 → Tối 15/1 (Lịch về)</span><span class="pill-mute">DL → SG</span></div>
           <div class="arr-item">
-            <strong>${esc(g1.title)}</strong>
-            <span class="arr-who">${esc(g1.members)}</span>
-            <span class="arr-note">${esc(g1.note)}</span>
+            <strong>${esc(dep.title)}</strong>
+            <span class="arr-who">${esc(dep.members)}</span>
+            <span class="arr-note">${esc(dep.note)}</span>
           </div>
-        </div>
-      </div>`;
+        </div>`;
+      }
+      return '';
     };
 
     // Chế độ 1: Hiện các địa điểm (ghim) trước, chưa tính hay vẽ đường nối
@@ -5743,7 +5797,7 @@
     else setMapOpen(true);
     route();
     renderGate();
-    loadWeather();
+    loadWeather(true);
     if (passcode) {
       setSyncStatus('syncing', '');
       const authRes = await verifyPasscode(passcode);
