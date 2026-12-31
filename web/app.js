@@ -3,6 +3,15 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const okUrl = u => typeof u === 'string' && u.startsWith('https://');
+  async function fetchWithTimeout(url, opts = {}, timeoutMs = 8000) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : 0;
+    try {
+      return await fetch(url, ctl ? { ...opts, signal: ctl.signal } : opts);
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
   const k = n => Math.round(n).toLocaleString('vi-VN') + 'k';
   const tr = n => (n / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + ' tr';
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
@@ -162,7 +171,7 @@
       (async () => {
         const t0 = performance.now();
         try {
-          const r = await fetch('/api/auth');
+          const r = await fetchWithTimeout('/api/auth', {}, 6000);
           const dt = performance.now() - t0;
           const j = await r.json().catch(() => ({}));
           recordApi('auth', j.ms ? `GET (srv ${j.ms}ms)` : 'GET', dt, r.ok);
@@ -175,9 +184,9 @@
       (async () => {
         const t0 = performance.now();
         try {
-          let r = await fetch('/api/weather');
+          let r = await fetchWithTimeout('/api/weather', {}, 6000);
           if (r.status === 404) {
-            r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh');
+            r = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m&timezone=Asia%2FHo_Chi_Minh', {}, 6000);
             recordApi('weather', 'ping', performance.now() - t0, r.ok);
             return;
           }
@@ -408,9 +417,9 @@
     renderNativeSheetTable();
     const t0 = performance.now();
     try {
-      const r = await fetch(`/api/sheet?action=data${forceRefresh ? '&refresh=1' : ''}`, {
+      const r = await fetchWithTimeout(`/api/sheet?action=data${forceRefresh ? '&refresh=1' : ''}`, {
         headers: { 'x-group-code': passcode }
-      });
+      }, 12000);
       const dt = performance.now() - t0;
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok) {
@@ -609,7 +618,7 @@
     const isPlay = p.cat === 'may' || p.cat === 'checkin';
 
     const galHtml = gal.length > 1
-      ? `<div class="pm-gallery">${gal.map((u, idx) => `<button type="button" class="pm-gbtn${idx === 0 ? ' on' : ''}" data-pmimg="${esc(u)}" data-pmidx="${idx + 1}" data-pmtot="${gal.length}" aria-label="Xem ảnh ${idx + 1}"><img src="${esc(u)}" alt="${esc(p.name)} ${idx + 1}" loading="lazy"></button>`).join('')}</div>`
+      ? `<div class="pm-gallery">${gal.map((u, idx) => `<button type="button" class="pm-gbtn${idx === 0 ? ' on' : ''}" data-pmimg="${esc(u)}" data-pmidx="${idx + 1}" data-pmtot="${gal.length}" aria-label="Xem ảnh ${idx + 1}"><img src="${esc(u)}" alt="${esc(p.name)} ${idx + 1}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb"></button>`).join('')}</div>`
       : '';
 
     let detailHtml = '';
@@ -645,7 +654,7 @@
       : `<div class="pm-qadd">${DAYS.map((d, i) => `<button type="button" class="sm" data-qadd="${esc(p.id)}|${d}">+ Ngày ${i + 1}</button>`).join('')}</div>`;
 
     box.innerHTML = `<div class="pm-hero">
-      <img class="pm-hero-img" id="pm-hero-img" src="${esc(hero)}" alt="${esc(p.name)}" onerror="this.onerror=null;this.src=window.__dlImgFb">
+      <img class="pm-hero-img" id="pm-hero-img" src="${esc(hero)}" alt="${esc(p.name)}" decoding="async" onerror="this.onerror=null;this.src=window.__dlImgFb">
       ${gal.length > 1 ? `<span class="pm-gcount" id="pm-gcount">1 / ${gal.length} ảnh</span>` : ''}
       <button type="button" class="pm-close" data-pmclose="1" aria-label="Đóng">×</button>
     </div>
@@ -1440,9 +1449,9 @@
     }
     const t0 = performance.now();
     try {
-      let r = await fetch('/api/weather');
+      let r = await fetchWithTimeout('/api/weather', {}, 7000);
       if (r.status === 404) {
-        r = await fetch('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4');
+        r = await fetchWithTimeout('https://api.open-meteo.com/v1/forecast?latitude=11.9404&longitude=108.4583&current=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Asia%2FHo_Chi_Minh&forecast_days=4', {}, 7000);
       }
       if (!r.ok) throw new Error('wx');
       const j = await r.json();
@@ -3899,11 +3908,11 @@
     if (!code) return { ok: false, error: 'Vui lòng nhập mã nhóm.' };
     const t0 = performance.now();
     try {
-      const r = await fetch('/api/auth', {
+      const r = await fetchWithTimeout('/api/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ passcode: code })
-      });
+      }, 7000);
       if (r.status === 404 || r.status === 405) throw new Error('NO_API');
       const dt = performance.now() - t0;
       const j = await r.json().catch(() => ({}));
@@ -4006,7 +4015,7 @@
     }
     const t0 = performance.now();
     try {
-      const r = await fetch('/api/resolve?url=' + encodeURIComponent(url));
+      const r = await fetchWithTimeout('/api/resolve?url=' + encodeURIComponent(url), {}, 8000);
       const dt = performance.now() - t0;
       if (r.ok) {
         const j = await r.json();
@@ -5409,11 +5418,11 @@
     if (errEl) { errEl.textContent = ''; errEl.hidden = true; }
     if (fb) fb.hidden = true;
     try {
-      const r = await fetch('/api/sheet', {
+      const r = await fetchWithTimeout('/api/sheet', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'ticket', passcode: code, mode: psGateMode })
-      });
+      }, 8000);
       const j = await r.json().catch(() => ({}));
       if (!r.ok || !j.ok || !j.ticket) {
         if (errEl) { errEl.textContent = j.error || 'Sai mật khẩu nhóm hoặc chưa cấu hình Sheet.'; errEl.hidden = false; }
