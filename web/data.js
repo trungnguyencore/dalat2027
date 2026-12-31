@@ -1,5 +1,5 @@
 window.DATA = {
- "updated": "2026-12-23",
+ "updated": "2026-12-31",
  "members": [
   {
    "id": "baoan",
@@ -238,6 +238,43 @@ window.DATA = {
    ]
   },
   {
+   "id": "may-caudat",
+   "name": "Đồi chè Cầu Đất (Cầu Đất Farm)",
+   "cat": "may",
+   "zone": "caudat",
+   "open": "Săn mây 5:30–7:00; khu tham quan 7:30–17:00",
+   "p": [
+    0,
+    90
+   ],
+   "new": null,
+   "trust": 3,
+   "note": "Miễn phí vào cổng, tour trà khoảng 90k. Có mặt trước 6:00.",
+   "src": "https://mia.vn/cam-nang-du-lich/san-may-doi-che-cau-dat-19414",
+   "lat": 11.884704,
+   "lng": 108.563305,
+   "approx": false,
+   "w": "dawn",
+   "gmaps": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
+   "addr": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Tham quan đồi chè Cầu Đất",
+     "p": "Miễn phí"
+    },
+    {
+     "n": "Khu săn mây / đồ uống tại đồi chè",
+     "p": "40k – 90k"
+    }
+   ]
+  },
+  {
    "id": "may-thienphucduc",
    "name": "Đồi Thiên Phúc Đức",
    "cat": "may",
@@ -312,39 +349,39 @@ window.DATA = {
    ]
   },
   {
-   "id": "may-caudat",
-   "name": "Đồi chè Cầu Đất (Cầu Đất Farm)",
+   "id": "may-daphu",
+   "name": "Đồi Đa Phú",
    "cat": "may",
-   "zone": "caudat",
-   "open": "Săn mây 5:30–7:00; khu tham quan 7:30–17:00",
+   "zone": "bac",
+   "open": "Tự do",
    "p": [
     0,
-    90
+    0
    ],
    "new": null,
-   "trust": 3,
-   "note": "Miễn phí vào cổng, tour trà khoảng 90k. Có mặt trước 6:00.",
-   "src": "https://mia.vn/cam-nang-du-lich/san-may-doi-che-cau-dat-19414",
-   "lat": 11.884704,
-   "lng": 108.563305,
+   "trust": 2,
+   "note": "Miễn phí, đường lên hơi khó, nên đi xe số.",
+   "src": "https://www.vietjetair.com/vi/pages/cam-nang-du-lich-1640944806320/cac-dia-diem-san-may-da-lat-cuc-chill-cuc-chat-1669027331142",
+   "lat": 11.9821,
+   "lng": 108.4041,
    "approx": false,
    "w": "dawn",
-   "gmaps": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
-   "addr": "Đồi chè Cầu Đất , Cầu Đất Farm, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+   "gmaps": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
+   "addr": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
    "gallery": [
-    "https://images.unsplash.com/photo-1528127269322-539801943592?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
     "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
     "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
    ],
    "tickets": [
     {
-     "n": "Tham quan đồi chè Cầu Đất",
+     "n": "Vé vào cổng tham quan",
      "p": "Miễn phí"
     },
     {
-     "n": "Khu săn mây / đồ uống tại đồi chè",
-     "p": "40k – 90k"
+     "n": "Gửi xe máy",
+     "p": "5k – 10k"
     }
    ]
   },
@@ -453,43 +490,6 @@ window.DATA = {
    ]
   },
   {
-   "id": "may-daphu",
-   "name": "Đồi Đa Phú",
-   "cat": "may",
-   "zone": "bac",
-   "open": "Tự do",
-   "p": [
-    0,
-    0
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Miễn phí, đường lên hơi khó, nên đi xe số.",
-   "src": "https://www.vietjetair.com/vi/pages/cam-nang-du-lich-1640944806320/cac-dia-diem-san-may-da-lat-cuc-chill-cuc-chat-1669027331142",
-   "lat": 11.9821,
-   "lng": 108.4041,
-   "approx": false,
-   "w": "dawn",
-   "gmaps": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
-   "addr": "Đồi Đa Phú, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=480&q=75"
-   ],
-   "tickets": [
-    {
-     "n": "Vé vào cổng tham quan",
-     "p": "Miễn phí"
-    },
-    {
-     "n": "Gửi xe máy",
-     "p": "5k – 10k"
-    }
-   ]
-  },
-  {
    "id": "cf-ancafe",
    "name": "An Café (63Bis Ba Tháng Hai)",
    "cat": "cafe",
@@ -533,6 +533,91 @@ window.DATA = {
    "view": "Sân vườn xanh mát thoáng rộng ngay trung tâm, dễ ngồi nhóm 6 người, có khu trong nhà."
   },
   {
+   "id": "cf-bluedream",
+   "name": "Blue Dream Bread (14 Vạn Hạnh)",
+   "cat": "cafe",
+   "zone": "tt",
+   "open": "7:30 – 21:00",
+   "p": [
+    45,
+    85
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "day",
+   "lat": 11.963664,
+   "lng": 108.445698,
+   "approx": false,
+   "gmaps": "Blue Dream Bread, 14 Vạn Hạnh, Phường 8, Đà Lạt, Lâm Đồng",
+   "addr": "14 Vạn Hạnh, Phường 8, Đà Lạt",
+   "note": "Tiệm bánh Âu thủ công & cafe sân vườn viral TikTok/Instagram: croissant bơ nướng mới mỗi sáng, bánh ngọt & trà nóng rất chill.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "view": "Tiệm bánh Âu sân vườn xanh mát và phòng kính ấm cúng đường Vạn Hạnh, ngập ánh nắng sáng.",
+   "menu": [
+    {
+     "n": "Croissant bơ / Pain au chocolat nướng nóng",
+     "p": "35k – 65k"
+    },
+    {
+     "n": "Bánh ngọt Âu / tart trái cây theo ngày",
+     "p": "55k – 85k"
+    },
+    {
+     "n": "Cà phê latte / trà hoa quả nóng",
+     "p": "45k – 65k"
+    }
+   ]
+  },
+  {
+   "id": "cf-cacaooi",
+   "name": "Ca Cao Ơi (4 Phan Bội Châu)",
+   "cat": "cafe",
+   "zone": "tt",
+   "open": "7:30 – 22:00",
+   "p": [
+    40,
+    70
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "night",
+   "nightView": true,
+   "lat": 11.943999,
+   "lng": 108.436711,
+   "approx": false,
+   "gmaps": "Ca Cao Ơi, 4 Phan Bội Châu, Phường 1, Đà Lạt, Lâm Đồng",
+   "addr": "4 Phan Bội Châu, Phường 1, Đà Lạt",
+   "note": "Tiệm cacao tông cam hot TikTok & Threads cách chợ 3 phút đi bộ: cacao nóng nguyên chất, cacao trứng & bánh chocolate ấm bụng.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1514933651103-005eec06c04b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "view": "Tiệm cacao nhỏ xinh tông cam ấm áp ngay gần Chợ Đà Lạt, có chỗ ngồi trong nhà tránh lạnh & mưa.",
+   "menu": [
+    {
+     "n": "Cacao nóng nguyên chất / cacao sữa đá",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Cacao kem trứng / cacao matcha",
+     "p": "50k – 65k"
+    },
+    {
+     "n": "Bánh brownie / tiramisu cacao",
+     "p": "45k – 65k"
+    }
+   ]
+  },
+  {
    "id": "cf-tung",
    "name": "Cà phê Tùng (6 Khu Hòa Bình)",
    "cat": "cafe",
@@ -574,6 +659,48 @@ window.DATA = {
     }
    ],
    "view": "Quán di sản từ cuối thập niên 1950 ngay Khu Hòa Bình, không gian hoài cổ trong nhà, nhạc Trịnh."
+  },
+  {
+   "id": "cf-doimotnguoi",
+   "name": "Đợi Một Người (Hẻm 63 Đèo Prenn)",
+   "cat": "cafe",
+   "zone": "tuyenlam",
+   "open": "8:00 – 20:00",
+   "p": [
+    55,
+    85
+   ],
+   "new": null,
+   "trust": 3,
+   "note": "Nhà kính giữa mặt hồ ẩn mình trong rừng thông hướng Tuyền Lâm – đèo Prenn, không gian chữa lành ổn định nhiều năm.",
+   "src": "https://hdvlocal.com",
+   "lat": 11.910058,
+   "lng": 108.452729,
+   "approx": false,
+   "w": "day",
+   "gmaps": "Đợi Một Người , Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "addr": "Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "55k – 70k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "60k – 85k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "55k – 85k"
+    }
+   ],
+   "view": "Nhà kính nhỏ nằm giữa mặt hồ trong rừng thông hướng Tuyền Lâm – đèo Prenn."
   },
   {
    "id": "cf-intheforest",
@@ -965,6 +1092,49 @@ window.DATA = {
    "view": "View 360° ôm trọn thung lũng nhà kính Xóm Lèo – Trại Mát, buổi tối rực sáng ánh đèn vàng."
   },
   {
+   "id": "cf-ocuamuadong",
+   "name": "Tiệm cà phê Ô Cửa Mùa Đông (88 Đồng Tâm)",
+   "cat": "cafe",
+   "zone": "tt",
+   "open": "7:00 – 22:00",
+   "p": [
+    45,
+    75
+   ],
+   "new": null,
+   "trust": 3,
+   "w": "night",
+   "nightView": true,
+   "gmaps": "Tiệm Cà Phê Ô Cửa Mùa Đông, 88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "note": "Không gian gỗ vintage có hiên ngắm đồi về đêm, phù hợp ngồi nhóm nhỏ trò chuyện sau bữa tối.",
+   "src": "",
+   "lat": 11.9296,
+   "lng": 108.4268,
+   "approx": false,
+   "addr": "88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cà phê phin / sữa đá / bạc xỉu",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Trà trái cây / trà gừng nóng",
+     "p": "50k – 75k"
+    },
+    {
+     "n": "Cacao / matcha nóng / bánh ngọt",
+     "p": "45k – 75k"
+    }
+   ],
+   "view": "Nhà gỗ vintage có ban công thoáng ngắm sườn đồi và đèn phố về đêm."
+  },
+  {
    "id": "cf-thongoi",
    "name": "Tiệm cà phê Thông Ơi (31/8 Ba Tháng Tư)",
    "cat": "cafe",
@@ -1051,49 +1221,6 @@ window.DATA = {
    "view": "Nhà kính retro giữa vườn cúc họa mi nhìn xuống thung lũng nhà lồng Trại Mát."
   },
   {
-   "id": "cf-ocuamuadong",
-   "name": "Tiệm cà phê Ô Cửa Mùa Đông (88 Đồng Tâm)",
-   "cat": "cafe",
-   "zone": "tt",
-   "open": "7:00 – 22:00",
-   "p": [
-    45,
-    75
-   ],
-   "new": null,
-   "trust": 3,
-   "w": "night",
-   "nightView": true,
-   "gmaps": "Tiệm Cà Phê Ô Cửa Mùa Đông, 88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng",
-   "note": "Không gian gỗ vintage có hiên ngắm đồi về đêm, phù hợp ngồi nhóm nhỏ trò chuyện sau bữa tối.",
-   "src": "",
-   "lat": 11.9296,
-   "lng": 108.4268,
-   "approx": false,
-   "addr": "88 Đồng Tâm, Phường 4, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1559925393-8be0ec4767c8?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1470252649378-9c29740c9fa8?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Cà phê phin / sữa đá / bạc xỉu",
-     "p": "45k – 60k"
-    },
-    {
-     "n": "Trà trái cây / trà gừng nóng",
-     "p": "50k – 75k"
-    },
-    {
-     "n": "Cacao / matcha nóng / bánh ngọt",
-     "p": "45k – 75k"
-    }
-   ],
-   "view": "Nhà gỗ vintage có ban công thoáng ngắm sườn đồi và đèn phố về đêm."
-  },
-  {
    "id": "cf-woodstock",
    "name": "Woodstock Coffee (80 Bùi Thị Xuân)",
    "cat": "cafe",
@@ -1136,48 +1263,6 @@ window.DATA = {
     }
    ],
    "view": "Nhà gỗ phong cách acoustic ấm áp ngay trung tâm Bùi Thị Xuân, mở khuya tới 22:30."
-  },
-  {
-   "id": "cf-doimotnguoi",
-   "name": "Đợi Một Người (Hẻm 63 Đèo Prenn)",
-   "cat": "cafe",
-   "zone": "tuyenlam",
-   "open": "8:00 – 20:00",
-   "p": [
-    55,
-    85
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Nhà kính giữa mặt hồ ẩn mình trong rừng thông hướng Tuyền Lâm – đèo Prenn, không gian chữa lành ổn định nhiều năm.",
-   "src": "https://hdvlocal.com",
-   "lat": 11.910058,
-   "lng": 108.452729,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Đợi Một Người , Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "addr": "Hẻm 63 Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Cà phê phin / sữa đá / bạc xỉu",
-     "p": "55k – 70k"
-    },
-    {
-     "n": "Trà trái cây / trà gừng nóng",
-     "p": "60k – 85k"
-    },
-    {
-     "n": "Cacao / matcha nóng / bánh ngọt",
-     "p": "55k – 85k"
-    }
-   ],
-   "view": "Nhà kính nhỏ nằm giữa mặt hồ trong rừng thông hướng Tuyền Lâm – đèo Prenn."
   },
   {
    "id": "cf-changvang",
@@ -1612,43 +1697,43 @@ window.DATA = {
    "view": "Nhìn trực diện thung lũng nhà kính Trại Mát lên đèn rực rỡ ban đêm."
   },
   {
-   "id": "an-banhcanh",
-   "name": "Bánh canh Xuân An (15A Nhà Chung)",
+   "id": "an-banhbeobahuong",
+   "name": "Bánh bèo Số 4 Bà Hường (402 Phan Đình Phùng)",
    "cat": "an",
    "zone": "tt",
-   "open": "7:00 – 21:00",
+   "open": "10:00 – 20:00",
    "p": [
     30,
-    50
+    45
    ],
    "new": null,
    "trust": 3,
-   "note": "Quán lâu năm dân bản địa cực chuộng: sáng bán bún bò/mì Quảng, từ trưa (11:30) bán bánh canh chả cá, giò heo.",
-   "src": "https://dulichfun.com/quan-an-ngon-o-da-lat-noi-tieng-va-dong-khach.html",
-   "lat": 11.93595,
-   "lng": 108.43855,
+   "rain": true,
+   "w": "day",
+   "lat": 11.954171,
+   "lng": 108.432074,
    "approx": false,
-   "w": "breakfast",
-   "gmaps": "Bánh canh Xuân An , 15A Nhà Chung, Đà Lạt, Lâm Đồng",
-   "addr": "15A Nhà Chung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gmaps": "Bánh Bèo Số 4 Bà Hường, 402 Phan Đình Phùng, Phường 2, Đà Lạt, Lâm Đồng",
+   "addr": "402 Phan Đình Phùng, Phường 2, Đà Lạt",
+   "note": "Quán bản địa lâu đời được khen dày trên Threads & Foody: bánh bèo chén nóng phủ chấy tôm, da heo giòn rụm, nước mắm ấm.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
    "gallery": [
-    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
    ],
    "menu": [
     {
-     "n": "Bánh canh chả cá / giò heo (từ 11:30)",
-     "p": "30k – 45k"
+     "n": "Phần bánh bèo chén chấy tôm & da heo",
+     "p": "30k – 40k"
     },
     {
-     "n": "Bún bò Huế (buổi sáng)",
-     "p": "35k – 50k"
+     "n": "Chả lụa / bánh bột lọc gọi thêm",
+     "p": "10k – 20k"
     },
     {
-     "n": "Mì Quảng gà / heo (buổi sáng)",
-     "p": "35k – 45k"
+     "n": "Sữa đậu nành / trà nóng",
+     "p": "10k – 15k"
     }
    ]
   },
@@ -1822,6 +1907,87 @@ window.DATA = {
    ]
   },
   {
+   "id": "an-banhcanh",
+   "name": "Bánh canh Xuân An (15A Nhà Chung)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "7:00 – 21:00",
+   "p": [
+    30,
+    50
+   ],
+   "new": null,
+   "trust": 3,
+   "note": "Quán lâu năm dân bản địa cực chuộng: sáng bán bún bò/mì Quảng, từ trưa (11:30) bán bánh canh chả cá, giò heo.",
+   "src": "https://dulichfun.com/quan-an-ngon-o-da-lat-noi-tieng-va-dong-khach.html",
+   "lat": 11.93595,
+   "lng": 108.43855,
+   "approx": false,
+   "w": "breakfast",
+   "gmaps": "Bánh canh Xuân An , 15A Nhà Chung, Đà Lạt, Lâm Đồng",
+   "addr": "15A Nhà Chung, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh canh chả cá / giò heo (từ 11:30)",
+     "p": "30k – 45k"
+    },
+    {
+     "n": "Bún bò Huế (buổi sáng)",
+     "p": "35k – 50k"
+    },
+    {
+     "n": "Mì Quảng gà / heo (buổi sáng)",
+     "p": "35k – 45k"
+    }
+   ]
+  },
+  {
+   "id": "an-banhmichaoicolor",
+   "name": "Bánh mì chảo Icolor (23/2 Đặng Thái Thân)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "7:00 – 14:00",
+   "p": [
+    45,
+    75
+   ],
+   "new": null,
+   "trust": 3,
+   "w": "breakfast",
+   "lat": 11.929516,
+   "lng": 108.449563,
+   "approx": false,
+   "gmaps": "Bánh Mì Chảo Icolor, 23/2 Đặng Thái Thân, Phường 3, Đà Lạt, Lâm Đồng",
+   "addr": "23/2 Đặng Thái Thân, Phường 3, Đà Lạt",
+   "note": "Viral TikTok ăn sáng view rừng thông thoáng đãng: chảo gang nóng hổi trứng ốp la, xíu mại, pate béo & phô mai kéo sợi.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh mì chảo thập cẩm (trứng, xíu mại, pate, phô mai)",
+     "p": "55k – 75k"
+    },
+    {
+     "n": "Bánh mì chảo bò sốt tiêu đen",
+     "p": "65k – 80k"
+    },
+    {
+     "n": "Sữa đậu nành / trà đào / cà phê sáng",
+     "p": "20k – 35k"
+    }
+   ]
+  },
+  {
    "id": "an-banhminga",
    "name": "Bánh mì Nga (22 Ba Tháng Hai)",
    "cat": "an",
@@ -1949,6 +2115,46 @@ window.DATA = {
    ]
   },
   {
+   "id": "an-banhtrang46",
+   "name": "Bánh tráng nướng Cô Phượng (46 Nguyễn Văn Trỗi)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "15:00 – 22:30",
+   "p": [
+    20,
+    40
+   ],
+   "new": null,
+   "trust": 3,
+   "w": "night",
+   "lat": 11.94615,
+   "lng": 108.43625,
+   "approx": false,
+   "gmaps": "Bánh Tráng Nướng 46 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng",
+   "addr": "46 Nguyễn Văn Trỗi, Phường 2, Đà Lạt",
+   "note": "Tọa độ pizza Đà Lạt hot TikTok ngay phố đi bộ: vỏ mỏng giòn rụm, nhiều phô mai, trứng cút, khô bò, pate & sốt me.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh tráng trứng cút phô mai khô bò",
+     "p": "25k – 35k"
+    },
+    {
+     "n": "Bánh tráng đặc biệt hải sản / pate",
+     "p": "35k – 45k"
+    },
+    {
+     "n": "Sữa đậu nành nóng / trà tắc",
+     "p": "12k – 18k"
+    }
+   ]
+  },
+  {
    "id": "an-banhtrang",
    "name": "Bánh tráng nướng Dì Đinh (26 Hoàng Diệu)",
    "cat": "an",
@@ -1986,6 +2192,47 @@ window.DATA = {
     {
      "n": "Sữa đậu nành / nước ép",
      "p": "15k – 25k"
+    }
+   ]
+  },
+  {
+   "id": "an-banhuotchong",
+   "name": "Bánh ướt chồng (Hẻm 50 Ngô Quyền)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "7:00 – 19:00",
+   "p": [
+    40,
+    70
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "lunch",
+   "lat": 11.957441,
+   "lng": 108.427103,
+   "approx": false,
+   "gmaps": "Bánh Ướt Chồng, Hẻm 50 Ngô Quyền, Phường 6, Đà Lạt, Lâm Đồng",
+   "addr": "Hẻm 50 Ngô Quyền, Phường 6, Đà Lạt",
+   "note": "Hot TikTok & Threads: bánh ướt tráng nóng xếp chồng dĩa, tự cuốn thịt nướng, nem chua, xoài xanh chấm mắm nêm & mắm ngọt.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bánh ướt nóng xếp chồng (tính theo đĩa)",
+     "p": "3k – 5k/đĩa"
+    },
+    {
+     "n": "Thịt nướng / nem chua / chả cốm ăn kèm",
+     "p": "25k – 45k/đĩa"
+    },
+    {
+     "n": "Combo bánh ướt chồng đầy đủ 1 người",
+     "p": "45k – 70k"
     }
    ]
   },
@@ -2155,6 +2402,47 @@ window.DATA = {
    ]
   },
   {
+   "id": "an-bunbothientrang",
+   "name": "Bún bò Thiên Trang (2 Hồ Tùng Mậu)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "6:30 – 15:00",
+   "p": [
+    50,
+    70
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "breakfast",
+   "lat": 11.937302,
+   "lng": 108.443793,
+   "approx": false,
+   "gmaps": "Bún Bò Huế Thiên Trang, 2 Hồ Tùng Mậu, Phường 3, Đà Lạt, Lâm Đồng",
+   "addr": "2 Hồ Tùng Mậu, Phường 3, Đà Lạt",
+   "note": "Quán bún bò nổi tiếng trên Foody & Threads ngay trung tâm: nước dùng thơm mắm ruốc sả, gân mềm, giò heo đầy đặn.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bún bò tái nạm / gân chả",
+     "p": "50k – 60k"
+    },
+    {
+     "n": "Bún bò đặc biệt giò heo",
+     "p": "65k – 75k"
+    },
+    {
+     "n": "Chả Huế thêm / trà atiso",
+     "p": "10k – 15k"
+    }
+   ]
+  },
+  {
    "id": "an-bunrieucolan",
    "name": "Bún riêu Cô Lan (29 Nguyễn Văn Trỗi)",
    "cat": "an",
@@ -2234,6 +2522,88 @@ window.DATA = {
     {
      "n": "Chè thập cẩm lạnh",
      "p": "20k – 30k"
+    }
+   ]
+  },
+  {
+   "id": "an-comnieunhungoc",
+   "name": "Cơm niêu Như Ngọc (1/18 Hồ Tùng Mậu)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "10:00 – 21:00",
+   "p": [
+    80,
+    140
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "lunch",
+   "lat": 11.937804,
+   "lng": 108.438243,
+   "approx": false,
+   "gmaps": "Cơm Niêu Như Ngọc, 1/18 Hồ Tùng Mậu, Phường 3, Đà Lạt, Lâm Đồng",
+   "addr": "1/18 Hồ Tùng Mậu, Phường 3, Đà Lạt",
+   "note": "Điểm ăn cơm gia đình top Foody & TikTok ngay trung tâm: cơm niêu cháy giòn, cá bống kho tộ, canh atiso hầm giò heo hợp nhóm đông.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Cơm niêu cháy giòn",
+     "p": "20k – 25k/niêu"
+    },
+    {
+     "n": "Cá bống kho tộ / thịt kho tiêu / gà kho gừng",
+     "p": "85k – 145k"
+    },
+    {
+     "n": "Canh atiso hầm giò heo / rau xào Đà Lạt",
+     "p": "65k – 130k"
+    }
+   ]
+  },
+  {
+   "id": "an-kembonari",
+   "name": "Kem bơ Nari (74C Nguyễn Văn Trỗi)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "9:00 – 22:00",
+   "p": [
+    30,
+    55
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "night",
+   "lat": 11.947369,
+   "lng": 108.436818,
+   "approx": false,
+   "gmaps": "Kem Bơ Nari, 74C Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng",
+   "addr": "74C Nguyễn Văn Trỗi, Phường 2, Đà Lạt",
+   "note": "Tiệm kem bơ viral TikTok & Threads sát Chợ Đà Lạt: bơ sáp xay mịn ít ngọt, kết hợp kem dừa & kem sầu riêng mát béo.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Kem bơ sáp Nari truyền thống",
+     "p": "30k – 35k"
+    },
+    {
+     "n": "Kem bơ sầu riêng / kem bơ dừa tươi",
+     "p": "40k – 55k"
+    },
+    {
+     "n": "Trái cây tô / yaourt phô mai",
+     "p": "25k – 40k"
     }
    ]
   },
@@ -2407,6 +2777,47 @@ window.DATA = {
    ]
   },
   {
+   "id": "an-nemhungvan",
+   "name": "Nem nướng Hùng Vân (150 Bùi Thị Xuân)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "10:00 – 21:00",
+   "p": [
+    45,
+    65
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "lunch",
+   "lat": 11.943136,
+   "lng": 108.440433,
+   "approx": false,
+   "gmaps": "Nem Nướng Hùng Vân, 150 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng",
+   "addr": "150 Bùi Thị Xuân, Phường 2, Đà Lạt",
+   "note": "Được review cao trên TikTok & Riviu cạnh trung tâm: nem nướng than thơm, rau Đà Lạt tươi, tương chấm đậu phộng béo sánh.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Phần nem nướng cuốn đầy đủ + tương đậu",
+     "p": "45k – 60k"
+    },
+    {
+     "n": "Nem nướng / ram giòn gọi thêm",
+     "p": "25k – 35k"
+    },
+    {
+     "n": "Nước sâm / trà atiso",
+     "p": "12k – 20k"
+    }
+   ]
+  },
+  {
    "id": "an-phobang",
    "name": "Phở Bằng (18 Nguyễn Văn Trỗi)",
    "cat": "an",
@@ -2572,6 +2983,47 @@ window.DATA = {
    ]
   },
   {
+   "id": "an-yaourt48",
+   "name": "Yaourt phô mai Cô Cúc (48 Khe Sanh)",
+   "cat": "an",
+   "zone": "tt",
+   "open": "7:00 – 21:00",
+   "p": [
+    15,
+    35
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "day",
+   "lat": 11.93177,
+   "lng": 108.459068,
+   "approx": false,
+   "gmaps": "Yaourt Phô Mai 48 Khe Sanh, Phường 10, Đà Lạt, Lâm Đồng",
+   "addr": "48 Khe Sanh, Phường 10, Đà Lạt",
+   "note": "Huyền thoại ăn vặt phủ sóng TikTok & Riviu: sữa chua phô mai béo mịn nhà làm ăn cùng trứng lòng đào muối tiêu chanh.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1563805042-7684c019e1cb?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1565299624946-b28f40a0ae38?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Yaourt phô mai nhà làm",
+     "p": "10k – 12k/hũ"
+    },
+    {
+     "n": "Trứng gà lòng đào muối tiêu chanh",
+     "p": "10k/quả"
+    },
+    {
+     "n": "Bánh flan / sữa chua nếp cẩm",
+     "p": "12k – 18k"
+    }
+   ]
+  },
+  {
    "id": "an-ganuong",
    "name": "Gà nướng cơm lam Đèo Tà Nung (ĐT725)",
    "cat": "an",
@@ -2700,6 +3152,47 @@ window.DATA = {
     {
      "n": "Dâu lắc / bắp xào bơ",
      "p": "25k – 40k"
+    }
+   ]
+  },
+  {
+   "id": "nh-cutkitbbq",
+   "name": "Cút Kít BBQ & Beer (145 Phan Bội Châu)",
+   "cat": "nhau",
+   "zone": "tt",
+   "open": "16:30 – 22:30",
+   "p": [
+    160,
+    240
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "dinner",
+   "lat": 11.943862,
+   "lng": 108.436411,
+   "approx": false,
+   "gmaps": "Cút Kít BBQ & Beer, 145 Phan Bội Châu, Phường 1, Đà Lạt, Lâm Đồng",
+   "addr": "145 Phan Bội Châu, Phường 1, Đà Lạt",
+   "note": "Review cao trên Riviu & TikTok ngay trung tâm: nướng than hoa thịt cắt dày ướp sốt đậm, kèm lẩu thái & bia mát hợp tụ tập.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555126634-323283e090fa?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Set nướng than hoa BBQ nhóm (bò, heo, hải sản)",
+     "p": "240k – 450k"
+    },
+    {
+     "n": "Lẩu thái hải sản / lẩu kim chi",
+     "p": "190k – 280k/nồi"
+    },
+    {
+     "n": "Bia tươi / nước ngọt / rau nấm thêm",
+     "p": "20k – 40k"
     }
    ]
   },
@@ -2840,6 +3333,51 @@ window.DATA = {
    ]
   },
   {
+   "id": "nh-cuduc",
+   "name": "Nướng ngói Cu Đức (6A Nguyễn Lương Bằng)",
+   "cat": "nhau",
+   "zone": "tt",
+   "open": "10:00 – 22:00",
+   "p": [
+    150,
+    220
+   ],
+   "new": null,
+   "trust": 3,
+   "w": "dinner",
+   "note": "Quán nướng ngói lâu năm không ám khói, thịt bò/heo/hải sản ướp đậm đà, giá rõ ràng không vẽ vời kiểu quán nướng TikTok.",
+   "src": "https://mia.vn",
+   "lat": 11.951291,
+   "lng": 108.435617,
+   "approx": false,
+   "gmaps": "Nướng ngói Cu Đức , 6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
+   "addr": "6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bò tơ / ba chỉ / vú heo nướng ngói",
+     "p": "100k – 220k/đĩa"
+    },
+    {
+     "n": "Hải sản nướng ngói",
+     "p": "130k – 220k/đĩa"
+    },
+    {
+     "n": "Lẩu dê / lẩu bò",
+     "p": "160k – 250k/nồi"
+    },
+    {
+     "n": "Rau / bánh mì / chấm chao",
+     "p": "15k – 30k"
+    }
+   ]
+  },
+  {
    "id": "nh-quanxua",
    "name": "Nướng Ngói Quán Xưa (427/3 Phan Đình Phùng)",
    "cat": "nhau",
@@ -2886,47 +3424,88 @@ window.DATA = {
    ]
   },
   {
-   "id": "nh-cuduc",
-   "name": "Nướng ngói Cu Đức (6A Nguyễn Lương Bằng)",
+   "id": "nh-oc33",
+   "name": "Ốc nhồi thịt 33 (33 Hai Bà Trưng)",
    "cat": "nhau",
    "zone": "tt",
-   "open": "10:00 – 22:00",
+   "open": "10:00 – 21:30",
    "p": [
-    150,
-    220
+    120,
+    180
    ],
    "new": null,
    "trust": 3,
    "w": "dinner",
-   "note": "Quán nướng ngói lâu năm không ám khói, thịt bò/heo/hải sản ướp đậm đà, giá rõ ràng không vẽ vời kiểu quán nướng TikTok.",
-   "src": "https://mia.vn",
-   "lat": 11.951291,
-   "lng": 108.435617,
+   "note": "Thố ốc bươu nhồi thịt giữ nóng trên bếp than chấm mắm gừng sả cay, có thêm bò nướng & lẩu đuôi bò cho nhóm 6 người.",
+   "src": "https://caonguyentourist.com",
+   "lat": 11.948317,
+   "lng": 108.433552,
    "approx": false,
-   "gmaps": "Nướng ngói Cu Đức , 6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
-   "addr": "6A Nguyễn Lương Bằng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+   "gmaps": "Ốc nhồi thịt 33 , 33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
+   "addr": "33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
    "gallery": [
-    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
+    "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
    ],
    "menu": [
     {
-     "n": "Bò tơ / ba chỉ / vú heo nướng ngói",
-     "p": "100k – 220k/đĩa"
+     "n": "Ốc bươu nhồi thịt (best seller)",
+     "p": "120k – 160k/thố"
     },
     {
-     "n": "Hải sản nướng ngói",
-     "p": "130k – 220k/đĩa"
+     "n": "Bò / heo nướng sả",
+     "p": "100k – 150k"
     },
     {
-     "n": "Lẩu dê / lẩu bò",
-     "p": "160k – 250k/nồi"
+     "n": "Mực nướng muối ớt",
+     "p": "120k – 180k"
     },
     {
-     "n": "Rau / bánh mì / chấm chao",
-     "p": "15k – 30k"
+     "n": "Lẩu đuôi bò",
+     "p": "160k – 220k/nồi"
+    }
+   ]
+  },
+  {
+   "id": "nh-nuongchu",
+   "name": "Quán Nướng Chu (3 Phạm Ngũ Lão)",
+   "cat": "nhau",
+   "zone": "tt",
+   "open": "17:00 – 23:00",
+   "p": [
+    140,
+    210
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "dinner",
+   "lat": 11.938182,
+   "lng": 108.435886,
+   "approx": false,
+   "gmaps": "Quán Nướng Chu, 3 Phạm Ngũ Lão, Phường 3, Đà Lạt, Lâm Đồng",
+   "addr": "3 Phạm Ngũ Lão, Phường 3, Đà Lạt",
+   "note": "Quán nướng ngói & nhậu đêm nổi tiếng trên TikTok lẫn dân địa phương sát Home: bò tơ nướng, ba chỉ ngũ vị, vú heo nướng chao.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Bò tơ nướng ngói / ba chỉ ướp ngũ vị",
+     "p": "110k – 180k/đĩa"
+    },
+    {
+     "n": "Vú heo nướng chao / mực nướng sa tế",
+     "p": "110k – 170k/đĩa"
+    },
+    {
+     "n": "Lẩu nóng nhậu đêm kèm rau Đà Lạt",
+     "p": "180k – 260k/nồi"
     }
    ]
   },
@@ -2977,47 +3556,88 @@ window.DATA = {
    ]
   },
   {
-   "id": "nh-oc33",
-   "name": "Ốc nhồi thịt 33 (33 Hai Bà Trưng)",
+   "id": "nh-gatuktuk",
+   "name": "Tiệm gà TukTuk (Trần Khánh Dư – P.8)",
    "cat": "nhau",
    "zone": "tt",
-   "open": "10:00 – 21:30",
+   "open": "10:00 – 22:00",
    "p": [
     120,
-    180
+    190
    ],
    "new": null,
    "trust": 3,
+   "rain": true,
    "w": "dinner",
-   "note": "Thố ốc bươu nhồi thịt giữ nóng trên bếp than chấm mắm gừng sả cay, có thêm bò nướng & lẩu đuôi bò cho nhóm 6 người.",
-   "src": "https://caonguyentourist.com",
-   "lat": 11.948317,
-   "lng": 108.433552,
+   "lat": 11.960893,
+   "lng": 108.44091,
    "approx": false,
-   "gmaps": "Ốc nhồi thịt 33 , 33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
-   "addr": "33 Hai Bà Trưng, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
+   "gmaps": "Tiệm Gà TukTuk, Phường 8, Đà Lạt, Lâm Đồng",
+   "addr": "Trần Khánh Dư – Trần Đại Nghĩa, Phường 8, Đà Lạt",
+   "note": "Rất nổi trên TikTok & Riviu: gà nướng sốt tiêu xanh đậm đà, gà nướng mắm nhĩ ăn kèm cơm lam & khoai tây lắc nóng.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
    "gallery": [
-    "https://images.unsplash.com/photo-1559737558-2f5a35f4523b?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75"
+   ],
+   "menu": [
+    {
+     "n": "Gà nướng sốt tiêu xanh (nửa con / nguyên con)",
+     "p": "160k – 310k"
+    },
+    {
+     "n": "Gà nướng mắm nhĩ / gà nướng ngũ vị",
+     "p": "160k – 310k"
+    },
+    {
+     "n": "Cơm lam ống tre / khoai tây lắc / gỏi gà",
+     "p": "35k – 85k"
+    }
+   ]
+  },
+  {
+   "id": "nh-tuytuulau",
+   "name": "Túy Tửu Lầu (19 Ngô Thì Sỹ)",
+   "cat": "nhau",
+   "zone": "tt",
+   "open": "10:00 – 23:00",
+   "p": [
+    150,
+    230
+   ],
+   "new": null,
+   "trust": 3,
+   "rain": true,
+   "w": "dinner",
+   "lat": 11.932275,
+   "lng": 108.423078,
+   "approx": false,
+   "gmaps": "Túy Tửu Lầu, 19 Ngô Thì Sỹ, Phường 4, Đà Lạt, Lâm Đồng",
+   "addr": "19 Ngô Thì Sỹ, Phường 4, Đà Lạt",
+   "note": "Quán lẩu nướng kiếm hiệp viral TikTok & Threads: bò nướng đá Hàn Băng Chưởng, uống rượu bằng bát, cực vui cho nhóm đông.",
+   "src": "",
+   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
     "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75"
    ],
    "menu": [
     {
-     "n": "Ốc bươu nhồi thịt (best seller)",
-     "p": "120k – 160k/thố"
+     "n": "Hàn Băng Chưởng (bò nướng đá nóng)",
+     "p": "165k – 220k"
     },
     {
-     "n": "Bò / heo nướng sả",
-     "p": "100k – 150k"
+     "n": "Lẩu kiếm hiệp / lẩu gà tiềm ớt hiểm",
+     "p": "240k – 340k/nồi"
     },
     {
-     "n": "Mực nướng muối ớt",
+     "n": "Ếch xào lăn / sườn nướng ngũ vị",
      "p": "120k – 180k"
     },
     {
-     "n": "Lẩu đuôi bò",
-     "p": "160k – 220k/nồi"
+     "n": "Rượu táo mèo / rượu nếp uống bát",
+     "p": "80k – 140k/bình"
     }
    ]
   },
@@ -3349,6 +3969,43 @@ window.DATA = {
    ]
   },
   {
+   "id": "ci-duongham",
+   "name": "Đường hầm Đất Sét (Hồ Tuyền Lâm)",
+   "cat": "checkin",
+   "zone": "tuyenlam",
+   "open": "7:00 – 17:00",
+   "p": [
+    120,
+    120
+   ],
+   "new": null,
+   "trust": 3,
+   "gmaps": "Đường Hầm Điêu Khắc Đà Lạt, Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "note": "Khu điêu khắc đất đỏ bazan kèm hồ vô cực sát Hồ Tuyền Lâm, đi sâu theo trục Nam sau Datanla.",
+   "src": "",
+   "lat": 11.8842,
+   "lng": 108.4209,
+   "approx": false,
+   "w": "day",
+   "addr": "Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng người lớn (gồm hồ vô cực)",
+     "p": "120k/người"
+    },
+    {
+     "n": "Vé trẻ em (1m – 1.2m)",
+     "p": "30k – 50k"
+    }
+   ]
+  },
+  {
    "id": "ci-gadalat",
    "name": "Ga Đà Lạt (1 Quang Trung)",
    "cat": "checkin",
@@ -3538,6 +4195,51 @@ window.DATA = {
    ]
   },
   {
+   "id": "ci-datanla",
+   "name": "Thác Datanla (Đèo Prenn)",
+   "cat": "checkin",
+   "zone": "tuyenlam",
+   "open": "7:15 – 17:00",
+   "p": [
+    80,
+    250
+   ],
+   "new": null,
+   "trust": 3,
+   "note": "Vé vào cổng 80k, có máng trượt xuyên rừng thông Alpine Coaster (tính phí riêng ~110–250k). Rất tiện ghép ngày đi Hồ Tuyền Lâm.",
+   "src": "https://letsflytravel.vn",
+   "lat": 11.901177,
+   "lng": 108.448844,
+   "approx": false,
+   "w": "day",
+   "gmaps": "Thác Datanla , Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "addr": "Đèo Prenn, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
+   "gallery": [
+    "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
+   ],
+   "tickets": [
+    {
+     "n": "Vé vào cổng người lớn (trẻ \u003c1m miễn phí)",
+     "p": "80k/người"
+    },
+    {
+     "n": "Máng trượt xuyên rừng Alpine Coaster",
+     "p": "50k – 110k"
+    },
+    {
+     "n": "Cáp treo (1 chiều / khứ hồi)",
+     "p": "70k – 120k"
+    },
+    {
+     "n": "Zipline / High Rope Course",
+     "p": "Tính riêng tại quầy"
+    }
+   ]
+  },
+  {
    "id": "ci-truclamview",
    "name": "Thiền viện Trúc Lâm (Hồ Tuyền Lâm)",
    "cat": "checkin",
@@ -3616,51 +4318,6 @@ window.DATA = {
    ]
   },
   {
-   "id": "ci-datanla",
-   "name": "Thác Datanla (Đèo Prenn)",
-   "cat": "checkin",
-   "zone": "tuyenlam",
-   "open": "7:15 – 17:00",
-   "p": [
-    80,
-    250
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Vé vào cổng 80k, có máng trượt xuyên rừng thông Alpine Coaster (tính phí riêng ~110–250k). Rất tiện ghép ngày đi Hồ Tuyền Lâm.",
-   "src": "https://letsflytravel.vn",
-   "lat": 11.901177,
-   "lng": 108.448844,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Thác Datanla , Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "addr": "Đèo Prenn, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1432405972618-c60b0225b8f9?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
-   ],
-   "tickets": [
-    {
-     "n": "Vé vào cổng người lớn (trẻ \u003c1m miễn phí)",
-     "p": "80k/người"
-    },
-    {
-     "n": "Máng trượt xuyên rừng Alpine Coaster",
-     "p": "50k – 110k"
-    },
-    {
-     "n": "Cáp treo (1 chiều / khứ hồi)",
-     "p": "70k – 120k"
-    },
-    {
-     "n": "Zipline / High Rope Course",
-     "p": "Tính riêng tại quầy"
-    }
-   ]
-  },
-  {
    "id": "ci-vuonhoa",
    "name": "Vườn hoa Thành phố Đà Lạt (2 Trần Nhân Tông)",
    "cat": "checkin",
@@ -3698,39 +4355,39 @@ window.DATA = {
    ]
   },
   {
-   "id": "ci-duongham",
-   "name": "Đường hầm Đất Sét (Hồ Tuyền Lâm)",
+   "id": "ci-robin",
+   "name": "Đồi Robin",
    "cat": "checkin",
    "zone": "tuyenlam",
-   "open": "7:00 – 17:00",
+   "open": "Ban ngày",
    "p": [
-    120,
-    120
+    0,
+    100
    ],
    "new": null,
-   "trust": 3,
-   "gmaps": "Đường Hầm Điêu Khắc Đà Lạt, Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng",
-   "note": "Khu điêu khắc đất đỏ bazan kèm hồ vô cực sát Hồ Tuyền Lâm, đi sâu theo trục Nam sau Datanla.",
-   "src": "",
-   "lat": 11.8842,
-   "lng": 108.4209,
+   "trust": 2,
+   "note": "View toàn thành phố. Đi cáp treo thì tốn thêm tiền.",
+   "src": "https://ohdidi.vn/blog/kinh-nghiem-du-lich/check-in-da-lat",
+   "lat": 11.923039,
+   "lng": 108.44343,
    "approx": false,
    "w": "day",
-   "addr": "Hồ Tuyền Lâm, Phường 4, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+   "gmaps": "Đồi Robin, Đà Lạt, Lâm Đồng",
+   "addr": "Đồi Robin, Đà Lạt, Lâm Đồng",
+   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
    "gallery": [
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75",
+    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
     "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1490750967868-88aa4486c946?auto=format&fit=crop&w=480&q=75"
+    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
    ],
    "tickets": [
     {
-     "n": "Vé vào cổng người lớn (gồm hồ vô cực)",
-     "p": "120k/người"
+     "n": "Lên đồi ngắm cảnh bằng xe máy",
+     "p": "Miễn phí"
     },
     {
-     "n": "Vé trẻ em (1m – 1.2m)",
-     "p": "30k – 50k"
+     "n": "Cáp treo Đồi Robin – Thiền viện Trúc Lâm",
+     "p": "100k – 120k (khứ hồi)"
     }
    ]
   },
@@ -3768,43 +4425,6 @@ window.DATA = {
     {
      "n": "Gửi xe máy",
      "p": "5k – 10k"
-    }
-   ]
-  },
-  {
-   "id": "ci-robin",
-   "name": "Đồi Robin",
-   "cat": "checkin",
-   "zone": "tuyenlam",
-   "open": "Ban ngày",
-   "p": [
-    0,
-    100
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "View toàn thành phố. Đi cáp treo thì tốn thêm tiền.",
-   "src": "https://ohdidi.vn/blog/kinh-nghiem-du-lich/check-in-da-lat",
-   "lat": 11.923039,
-   "lng": 108.44343,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Đồi Robin, Đà Lạt, Lâm Đồng",
-   "addr": "Đồi Robin, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1511497584788-876760111969?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1439066615861-d1af74d74000?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=480&q=75"
-   ],
-   "tickets": [
-    {
-     "n": "Lên đồi ngắm cảnh bằng xe máy",
-     "p": "Miễn phí"
-    },
-    {
-     "n": "Cáp treo Đồi Robin – Thiền viện Trúc Lâm",
-     "p": "100k – 120k (khứ hồi)"
     }
    ]
   }

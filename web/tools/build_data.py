@@ -117,6 +117,22 @@ EXACT = {
     'may-diengio': {'lat': 11.8789, 'lng': 108.5698},
     'o-lengkeng': {'lat': 11.9337, 'lng': 108.4628},
     'o-seenhouse': {'lat': 11.9012, 'lng': 108.4318},
+    # 15 quán ăn / nhậu / cafe gần trung tâm tổng hợp từ TikTok, Threads, Riviu & Foody (tọa độ OSM xác thực)
+    'an-banhuotchong': {'lat': 11.957441, 'lng': 108.427103},
+    'an-banhbeobahuong': {'lat': 11.954171, 'lng': 108.432074},
+    'an-comnieunhungoc': {'lat': 11.937804, 'lng': 108.438243},
+    'an-banhmichaoicolor': {'lat': 11.929516, 'lng': 108.449563},
+    'an-bunbothientrang': {'lat': 11.937302, 'lng': 108.443793},
+    'an-nemhungvan': {'lat': 11.943136, 'lng': 108.440433},
+    'an-yaourt48': {'lat': 11.931770, 'lng': 108.459068},
+    'an-kembonari': {'lat': 11.947369, 'lng': 108.436818},
+    'an-banhtrang46': {'lat': 11.946150, 'lng': 108.436250},
+    'nh-tuytuulau': {'lat': 11.932275, 'lng': 108.423078},
+    'nh-gatuktuk': {'lat': 11.960893, 'lng': 108.440910},
+    'nh-cutkitbbq': {'lat': 11.943862, 'lng': 108.436411},
+    'nh-nuongchu': {'lat': 11.938182, 'lng': 108.435886},
+    'cf-cacaooi': {'lat': 11.943999, 'lng': 108.436711},
+    'cf-bluedream': {'lat': 11.963664, 'lng': 108.445698},
 }
 
 # Lọc bỏ các điểm seeding TikTok khai trương, điểm thiếu xác thực (trust=1) và các điểm đã loại
@@ -334,6 +350,53 @@ add(id='an-dungbeo', name='Sữa đậu nành Dung Béo (2/2 Nguyễn Văn Cừ)
     gmaps='Sữa Đậu Nành Dung Béo, 2/2 Nguyễn Văn Cừ, Phường 1, Đà Lạt, Lâm Đồng',
     note='Quán sữa đậu nành & bánh ngọt đêm đông khách địa phương gần chợ, ấm bụng trước khi về phòng.', src='')
 
+# ---- Bổ sung v68: 15 quán ăn / nhậu / cafe ngon gần trung tâm tổng hợp từ TikTok, Threads, Riviu & Foody ----
+add(id='an-banhuotchong', name='Bánh ướt chồng (Hẻm 50 Ngô Quyền)', cat='an', zone='tt', open='7:00 – 19:00', p=[40, 70], new=None, trust=3, rain=True, w='lunch',
+    gmaps='Bánh Ướt Chồng, Hẻm 50 Ngô Quyền, Phường 6, Đà Lạt, Lâm Đồng',
+    note='Hot TikTok & Threads: bánh ướt tráng nóng xếp chồng dĩa, tự cuốn thịt nướng, nem chua, xoài xanh chấm mắm nêm & mắm ngọt.', src='')
+add(id='an-banhbeobahuong', name='Bánh bèo Số 4 Bà Hường (402 Phan Đình Phùng)', cat='an', zone='tt', open='10:00 – 20:00', p=[30, 45], new=None, trust=3, rain=True, w='day',
+    gmaps='Bánh Bèo Số 4 Bà Hường, 402 Phan Đình Phùng, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Quán bản địa lâu đời được khen dày trên Threads & Foody: bánh bèo chén nóng phủ chấy tôm, da heo giòn rụm, nước mắm ấm.', src='')
+add(id='an-comnieunhungoc', name='Cơm niêu Như Ngọc (1/18 Hồ Tùng Mậu)', cat='an', zone='tt', open='10:00 – 21:00', p=[80, 140], new=None, trust=3, rain=True, w='lunch',
+    gmaps='Cơm Niêu Như Ngọc, 1/18 Hồ Tùng Mậu, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Điểm ăn cơm gia đình top Foody & TikTok ngay trung tâm: cơm niêu cháy giòn, cá bống kho tộ, canh atiso hầm giò heo hợp nhóm đông.', src='')
+add(id='an-banhmichaoicolor', name='Bánh mì chảo Icolor (23/2 Đặng Thái Thân)', cat='an', zone='tt', open='7:00 – 14:00', p=[45, 75], new=None, trust=3, w='breakfast',
+    gmaps='Bánh Mì Chảo Icolor, 23/2 Đặng Thái Thân, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Viral TikTok ăn sáng view rừng thông thoáng đãng: chảo gang nóng hổi trứng ốp la, xíu mại, pate béo & phô mai kéo sợi.', src='')
+add(id='an-bunbothientrang', name='Bún bò Thiên Trang (2 Hồ Tùng Mậu)', cat='an', zone='tt', open='6:30 – 15:00', p=[50, 70], new=None, trust=3, rain=True, w='breakfast',
+    gmaps='Bún Bò Huế Thiên Trang, 2 Hồ Tùng Mậu, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Quán bún bò nổi tiếng trên Foody & Threads ngay trung tâm: nước dùng thơm mắm ruốc sả, gân mềm, giò heo đầy đặn.', src='')
+add(id='an-nemhungvan', name='Nem nướng Hùng Vân (150 Bùi Thị Xuân)', cat='an', zone='tt', open='10:00 – 21:00', p=[45, 65], new=None, trust=3, rain=True, w='lunch',
+    gmaps='Nem Nướng Hùng Vân, 150 Bùi Thị Xuân, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Được review cao trên TikTok & Riviu cạnh trung tâm: nem nướng than thơm, rau Đà Lạt tươi, tương chấm đậu phộng béo sánh.', src='')
+add(id='an-yaourt48', name='Yaourt phô mai Cô Cúc (48 Khe Sanh)', cat='an', zone='tt', open='7:00 – 21:00', p=[15, 35], new=None, trust=3, rain=True, w='day',
+    gmaps='Yaourt Phô Mai 48 Khe Sanh, Phường 10, Đà Lạt, Lâm Đồng',
+    note='Huyền thoại ăn vặt phủ sóng TikTok & Riviu: sữa chua phô mai béo mịn nhà làm ăn cùng trứng lòng đào muối tiêu chanh.', src='')
+add(id='an-kembonari', name='Kem bơ Nari (74C Nguyễn Văn Trỗi)', cat='an', zone='tt', open='9:00 – 22:00', p=[30, 55], new=None, trust=3, rain=True, w='night',
+    gmaps='Kem Bơ Nari, 74C Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Tiệm kem bơ viral TikTok & Threads sát Chợ Đà Lạt: bơ sáp xay mịn ít ngọt, kết hợp kem dừa & kem sầu riêng mát béo.', src='')
+add(id='an-banhtrang46', name='Bánh tráng nướng Cô Phượng (46 Nguyễn Văn Trỗi)', cat='an', zone='tt', open='15:00 – 22:30', p=[20, 40], new=None, trust=3, w='night',
+    gmaps='Bánh Tráng Nướng 46 Nguyễn Văn Trỗi, Phường 2, Đà Lạt, Lâm Đồng',
+    note='Tọa độ pizza Đà Lạt hot TikTok ngay phố đi bộ: vỏ mỏng giòn rụm, nhiều phô mai, trứng cút, khô bò, pate & sốt me.', src='')
+add(id='nh-tuytuulau', name='Túy Tửu Lầu (19 Ngô Thì Sỹ)', cat='nhau', zone='tt', open='10:00 – 23:00', p=[150, 230], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Túy Tửu Lầu, 19 Ngô Thì Sỹ, Phường 4, Đà Lạt, Lâm Đồng',
+    note='Quán lẩu nướng kiếm hiệp viral TikTok & Threads: bò nướng đá Hàn Băng Chưởng, uống rượu bằng bát, cực vui cho nhóm đông.', src='')
+add(id='nh-gatuktuk', name='Tiệm gà TukTuk (Trần Khánh Dư – P.8)', cat='nhau', zone='tt', open='10:00 – 22:00', p=[120, 190], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Tiệm Gà TukTuk, Phường 8, Đà Lạt, Lâm Đồng',
+    note='Rất nổi trên TikTok & Riviu: gà nướng sốt tiêu xanh đậm đà, gà nướng mắm nhĩ ăn kèm cơm lam & khoai tây lắc nóng.', src='')
+add(id='nh-cutkitbbq', name='Cút Kít BBQ & Beer (145 Phan Bội Châu)', cat='nhau', zone='tt', open='16:30 – 22:30', p=[160, 240], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Cút Kít BBQ & Beer, 145 Phan Bội Châu, Phường 1, Đà Lạt, Lâm Đồng',
+    note='Review cao trên Riviu & TikTok ngay trung tâm: nướng than hoa thịt cắt dày ướp sốt đậm, kèm lẩu thái & bia mát hợp tụ tập.', src='')
+add(id='nh-nuongchu', name='Quán Nướng Chu (3 Phạm Ngũ Lão)', cat='nhau', zone='tt', open='17:00 – 23:00', p=[140, 210], new=None, trust=3, rain=True, w='dinner',
+    gmaps='Quán Nướng Chu, 3 Phạm Ngũ Lão, Phường 3, Đà Lạt, Lâm Đồng',
+    note='Quán nướng ngói & nhậu đêm nổi tiếng trên TikTok lẫn dân địa phương sát Home: bò tơ nướng, ba chỉ ngũ vị, vú heo nướng chao.', src='')
+add(id='cf-cacaooi', name='Ca Cao Ơi (4 Phan Bội Châu)', cat='cafe', zone='tt', open='7:30 – 22:00', p=[40, 70], new=None, trust=3, rain=True, w='night', nightView=True,
+    gmaps='Ca Cao Ơi, 4 Phan Bội Châu, Phường 1, Đà Lạt, Lâm Đồng',
+    note='Tiệm cacao tông cam hot TikTok & Threads cách chợ 3 phút đi bộ: cacao nóng nguyên chất, cacao trứng & bánh chocolate ấm bụng.', src='')
+add(id='cf-bluedream', name='Blue Dream Bread (14 Vạn Hạnh)', cat='cafe', zone='tt', open='7:30 – 21:00', p=[45, 85], new=None, trust=3, rain=True, w='day',
+    gmaps='Blue Dream Bread, 14 Vạn Hạnh, Phường 8, Đà Lạt, Lâm Đồng',
+    note='Tiệm bánh Âu thủ công & cafe sân vườn viral TikTok/Instagram: croissant bơ nướng mới mỗi sáng, bánh ngọt & trà nóng rất chill.', src='')
+
 # ---- Bổ sung v49: Check-in & Săn mây nổi bật ----
 add(id='ci-truclamview', name='Thiền viện Trúc Lâm (Hồ Tuyền Lâm)', cat='checkin', zone='tuyenlam', open='5:00 – 21:00', p=[0, 0], new=None, trust=3,
     gmaps='Thiền Viện Trúc Lâm Đà Lạt, Trúc Lâm Yên Tử, Phường 3, Đà Lạt, Lâm Đồng',
@@ -471,6 +534,11 @@ IMG_EXACT = {
     'cf-cheoveooo': 'cf_sunset', 'cf-chiecla': 'cf_sunset', 'cf-tuimoto': 'cf_garden',
     'cf-laviet': 'cf_spec', 'cf-tung': 'cf_spec', 'cf-still': 'cf_wood', 'cf-ancafe': 'cf_garden',
     'cf-melinh': 'cf_day1', 'cf-intheforest': 'pine1', 'cf-doimotnguoi': 'lake1',
+    'an-banhuotchong': 'snack1', 'an-banhbeobahuong': 'snack2', 'an-comnieunhungoc': 'hotpot2',
+    'an-banhmichaoicolor': 'banhmi1', 'an-bunbothientrang': 'pho1', 'an-nemhungvan': 'snack1',
+    'an-yaourt48': 'dessert', 'an-kembonari': 'dessert', 'an-banhtrang46': 'snack2',
+    'nh-tuytuulau': 'bbq2', 'nh-gatuktuk': 'bbq1', 'nh-cutkitbbq': 'bbq2', 'nh-nuongchu': 'bbq1',
+    'cf-cacaooi': 'cf_wood', 'cf-bluedream': 'cf_garden',
 }
 
 def _hidx(pid, n):
@@ -784,6 +852,82 @@ MENU_EXACT = {
         {'n': 'Trà trái cây / cacao nóng', 'p': '50k – 75k'},
         {'n': 'Bánh ngọt ngồi chill tối', 'p': '40k – 60k'},
     ],
+    'an-banhuotchong': [
+        {'n': 'Bánh ướt nóng xếp chồng (tính theo đĩa)', 'p': '3k – 5k/đĩa'},
+        {'n': 'Thịt nướng / nem chua / chả cốm ăn kèm', 'p': '25k – 45k/đĩa'},
+        {'n': 'Combo bánh ướt chồng đầy đủ 1 người', 'p': '45k – 70k'},
+    ],
+    'an-banhbeobahuong': [
+        {'n': 'Phần bánh bèo chén chấy tôm & da heo', 'p': '30k – 40k'},
+        {'n': 'Chả lụa / bánh bột lọc gọi thêm', 'p': '10k – 20k'},
+        {'n': 'Sữa đậu nành / trà nóng', 'p': '10k – 15k'},
+    ],
+    'an-comnieunhungoc': [
+        {'n': 'Cơm niêu cháy giòn', 'p': '20k – 25k/niêu'},
+        {'n': 'Cá bống kho tộ / thịt kho tiêu / gà kho gừng', 'p': '85k – 145k'},
+        {'n': 'Canh atiso hầm giò heo / rau xào Đà Lạt', 'p': '65k – 130k'},
+    ],
+    'an-banhmichaoicolor': [
+        {'n': 'Bánh mì chảo thập cẩm (trứng, xíu mại, pate, phô mai)', 'p': '55k – 75k'},
+        {'n': 'Bánh mì chảo bò sốt tiêu đen', 'p': '65k – 80k'},
+        {'n': 'Sữa đậu nành / trà đào / cà phê sáng', 'p': '20k – 35k'},
+    ],
+    'an-bunbothientrang': [
+        {'n': 'Bún bò tái nạm / gân chả', 'p': '50k – 60k'},
+        {'n': 'Bún bò đặc biệt giò heo', 'p': '65k – 75k'},
+        {'n': 'Chả Huế thêm / trà atiso', 'p': '10k – 15k'},
+    ],
+    'an-nemhungvan': [
+        {'n': 'Phần nem nướng cuốn đầy đủ + tương đậu', 'p': '45k – 60k'},
+        {'n': 'Nem nướng / ram giòn gọi thêm', 'p': '25k – 35k'},
+        {'n': 'Nước sâm / trà atiso', 'p': '12k – 20k'},
+    ],
+    'an-yaourt48': [
+        {'n': 'Yaourt phô mai nhà làm', 'p': '10k – 12k/hũ'},
+        {'n': 'Trứng gà lòng đào muối tiêu chanh', 'p': '10k/quả'},
+        {'n': 'Bánh flan / sữa chua nếp cẩm', 'p': '12k – 18k'},
+    ],
+    'an-kembonari': [
+        {'n': 'Kem bơ sáp Nari truyền thống', 'p': '30k – 35k'},
+        {'n': 'Kem bơ sầu riêng / kem bơ dừa tươi', 'p': '40k – 55k'},
+        {'n': 'Trái cây tô / yaourt phô mai', 'p': '25k – 40k'},
+    ],
+    'an-banhtrang46': [
+        {'n': 'Bánh tráng trứng cút phô mai khô bò', 'p': '25k – 35k'},
+        {'n': 'Bánh tráng đặc biệt hải sản / pate', 'p': '35k – 45k'},
+        {'n': 'Sữa đậu nành nóng / trà tắc', 'p': '12k – 18k'},
+    ],
+    'nh-tuytuulau': [
+        {'n': 'Hàn Băng Chưởng (bò nướng đá nóng)', 'p': '165k – 220k'},
+        {'n': 'Lẩu kiếm hiệp / lẩu gà tiềm ớt hiểm', 'p': '240k – 340k/nồi'},
+        {'n': 'Ếch xào lăn / sườn nướng ngũ vị', 'p': '120k – 180k'},
+        {'n': 'Rượu táo mèo / rượu nếp uống bát', 'p': '80k – 140k/bình'},
+    ],
+    'nh-gatuktuk': [
+        {'n': 'Gà nướng sốt tiêu xanh (nửa con / nguyên con)', 'p': '160k – 310k'},
+        {'n': 'Gà nướng mắm nhĩ / gà nướng ngũ vị', 'p': '160k – 310k'},
+        {'n': 'Cơm lam ống tre / khoai tây lắc / gỏi gà', 'p': '35k – 85k'},
+    ],
+    'nh-cutkitbbq': [
+        {'n': 'Set nướng than hoa BBQ nhóm (bò, heo, hải sản)', 'p': '240k – 450k'},
+        {'n': 'Lẩu thái hải sản / lẩu kim chi', 'p': '190k – 280k/nồi'},
+        {'n': 'Bia tươi / nước ngọt / rau nấm thêm', 'p': '20k – 40k'},
+    ],
+    'nh-nuongchu': [
+        {'n': 'Bò tơ nướng ngói / ba chỉ ướp ngũ vị', 'p': '110k – 180k/đĩa'},
+        {'n': 'Vú heo nướng chao / mực nướng sa tế', 'p': '110k – 170k/đĩa'},
+        {'n': 'Lẩu nóng nhậu đêm kèm rau Đà Lạt', 'p': '180k – 260k/nồi'},
+    ],
+    'cf-cacaooi': [
+        {'n': 'Cacao nóng nguyên chất / cacao sữa đá', 'p': '40k – 55k'},
+        {'n': 'Cacao kem trứng / cacao matcha', 'p': '50k – 65k'},
+        {'n': 'Bánh brownie / tiramisu cacao', 'p': '45k – 65k'},
+    ],
+    'cf-bluedream': [
+        {'n': 'Croissant bơ / Pain au chocolat nướng nóng', 'p': '35k – 65k'},
+        {'n': 'Bánh ngọt Âu / tart trái cây theo ngày', 'p': '55k – 85k'},
+        {'n': 'Cà phê latte / trà hoa quả nóng', 'p': '45k – 65k'},
+    ],
 }
 
 VIEW_EXACT = {
@@ -812,6 +956,8 @@ VIEW_EXACT = {
     'cf-wildernest': 'Thôn quê giữa đồi thông và suối nhỏ đèo Tà Nung, thoáng rộng gần thiên nhiên.',
     'cf-gach': 'Không gian mộc kiểu cũ trên đèo Tà Nung, view thung lũng cây xanh mát mắt.',
     'cf-meli': 'Thư quán ấm cúng có sách & nhạc nhẹ ngay trung tâm Trần Hưng Đạo.',
+    'cf-cacaooi': 'Tiệm cacao nhỏ xinh tông cam ấm áp ngay gần Chợ Đà Lạt, có chỗ ngồi trong nhà tránh lạnh & mưa.',
+    'cf-bluedream': 'Tiệm bánh Âu sân vườn xanh mát và phòng kính ấm cúng đường Vạn Hạnh, ngập ánh nắng sáng.',
 }
 
 TICKETS_EXACT = {

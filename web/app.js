@@ -81,7 +81,10 @@
   let curDay = lsGet('dl27-day', 'd1'); if (!DAYS.includes(curDay)) curDay = 'd1';
   let curCostSub = lsGet('dl27-cost-sub', 'excel'); if (curCostSub === 'chia-tien') curCostSub = 'excel';
   let wxData = null;
+  let wxOpen = false;
   let rainPlanMode = false;
+  const expandedStops = new Set();
+  const stopKey = (dk, id) => `${dk}:${id}`;
   let ready = false;
   let toastTimer = 0;
   let psData = null;
@@ -1727,7 +1730,7 @@
 
     if (!isValidTripWx(wxData)) {
       el.className = 'wx-strip' + (rainPlanMode ? ' warn' : '');
-      el.innerHTML = `<div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt 11–15/01</span><span class="wx-meta">Đang tải dự báo…</span></div>${rainBtn}${rainBanner(rainPlanMode)}`;
+      el.innerHTML = `<div class="wx-head"><div class="wx-now"><span class="wx-ico">${ICO_CLOUD}</span><span class="wx-desc">Đà Lạt 11–15/01</span><span class="wx-meta">Đang tải…</span></div><div class="wx-head-r">${rainBtn}</div></div>${rainBanner(rainPlanMode)}`;
       return;
     }
     const daily = wxData.daily;
@@ -1737,6 +1740,7 @@
     const selCode = Number(daily.weather_code?.[selIdx] ?? 0);
     const selPop = Math.round(Number(daily.precipitation_probability_max?.[selIdx] ?? 0));
     const highRain = isRainCode(selCode) || selPop >= 60;
+    const expanded = wxOpen || rainPlanMode || highRain;
 
     const chips = daily.time.map((dt, idx) => {
       const minT = Math.round(daily.temperature_2m_min?.[idx] ?? 0);
@@ -1756,17 +1760,24 @@
     }).join('');
 
     const selLabel = selDate ? dlabel(selDate).slice(3) : '11–15/1';
-    el.className = 'wx-strip' + ((highRain || rainPlanMode) ? ' warn' : '');
+    el.className = 'wx-strip' + ((highRain || rainPlanMode) ? ' warn' : '') + (expanded ? ' is-open' : '');
     el.innerHTML = `
-    <div class="wx-now" title="${esc(WX_DAY_NOTE[selDate] || '')}">
-      <span class="wx-ico">${(highRain || rainPlanMode) ? ICO_RAIN : ICO_CLOUD}</span>
-      <span class="wx-temp">${selMin}–${selMax}°C</span>
-      <span class="wx-desc">${esc(selLabel)} · ${esc(wmoText(selCode))}</span>
-      <span class="wx-meta">Mưa ${selPop}%</span>
+    <div class="wx-head">
+      <div class="wx-now" title="${esc(WX_DAY_NOTE[selDate] || '')}">
+        <span class="wx-ico">${(highRain || rainPlanMode) ? ICO_RAIN : ICO_CLOUD}</span>
+        <span class="wx-temp">${selMin}–${selMax}°C</span>
+        <span class="wx-desc">${esc(selLabel)} · ${esc(wmoText(selCode))}</span>
+        <span class="wx-meta">Mưa ${selPop}%</span>
+      </div>
+      <div class="wx-head-r">
+        ${rainBtn}
+        <button type="button" class="sm wx-toggle-btn" data-wxtoggle="1" aria-expanded="${expanded ? 'true' : 'false'}">${expanded ? 'Thu gọn ▴' : '5 ngày ▾'}</button>
+      </div>
     </div>
-    <div class="wx-days">${chips}</div>
-    ${rainBtn}
-    ${rainBanner(rainPlanMode || highRain)}`;
+    <div class="wx-more"${expanded ? '' : ' hidden'}>
+      <div class="wx-days">${chips}</div>
+      ${rainBanner(rainPlanMode || highRain)}
+    </div>`;
   }
 
   // ---------- gợi ý Plan B / Plan C ----------
@@ -2480,6 +2491,40 @@
           ]
         }
       }
+    },
+    {
+      id: 'tiktok-food', cat: 'food', rhythm: '07:30 – 22:00', badge: 'Hot TikTok',
+      name: 'Mẫu 21 · Food Tour Trung Tâm (Hot TikTok & Threads)',
+      desc: 'Quán ngon viral trên TikTok, Threads & Riviu sát trung tâm (≤ 2.8 km): Bánh mì chảo Icolor, Bánh ướt chồng, Cơm niêu Như Ngọc, Túy Tửu Lầu, Ca Cao Ơi.',
+      days: {
+        d1: {
+          label: 'Ngày 1 · Bánh mì chảo Icolor – Cơm niêu – Nướng Chu', startT: 450, stops: [
+            { id: 'an-banhmichaoicolor', alt: 'an-bunbothientrang', w: 'breakfast' },
+            { id: 'an-yaourt48', alt: 'cf-intheforest', w: 'day' },
+            { id: 'an-comnieunhungoc', alt: 'an-nemhungvan', w: 'lunch' },
+            { id: 'nh-nuongchu', alt: 'nh-cutkitbbq', w: 'dinner' },
+            { id: 'cf-cacaooi', alt: 'an-kembonari', w: 'night' }
+          ]
+        },
+        d2: {
+          label: 'Ngày 2 · Blue Dream Bread – Bánh ướt chồng – Túy Tửu Lầu', startT: 480, stops: [
+            { id: 'an-banhcanle', alt: 'an-xiumaihd', w: 'breakfast' },
+            { id: 'cf-bluedream', alt: 'cf-still', w: 'day' },
+            { id: 'an-banhuotchong', alt: 'an-banhbeobahuong', w: 'lunch' },
+            { id: 'nh-tuytuulau', alt: 'nh-cutkitbbq', w: 'dinner' },
+            { id: 'an-banhtrang46', alt: 'an-kembonari', w: 'night' }
+          ]
+        },
+        d3: {
+          label: 'Ngày 3 · Bún bò Thiên Trang – Tiệm gà TukTuk – Kem Nari', startT: 480, stops: [
+            { id: 'an-bunbothientrang', alt: 'an-banhcanh', w: 'breakfast' },
+            { id: 'ci-gadalat', alt: 'ci-nhathoconga', w: 'day' },
+            { id: 'an-nemhungvan', alt: 'an-banhbeobahuong', w: 'lunch' },
+            { id: 'nh-gatuktuk', alt: 'nh-cutkitbbq', w: 'dinner' },
+            { id: 'an-kembonari', alt: 'cf-cacaooi', w: 'night' }
+          ]
+        }
+      }
     }
   ];
 
@@ -2558,7 +2603,7 @@
     <summary class="trip-tpl-sum">
       <span class="trip-tpl-sum-l">
         <span class="trip-tpl-pill">${TRIP_TEMPLATES.length} mẫu</span>
-        <span class="tpl-sum-full">Gợi ý lịch 3N2Đ có sẵn</span>
+        <span class="tpl-sum-full">Gợi ý 3N2Đ · gồm Food Tour TikTok</span>
       </span>
       <span class="trip-tpl-hint">Chọn mẫu ▾</span>
     </summary>
@@ -2913,6 +2958,7 @@
       const outCnt = rainPlanMode ? valid.filter(s => isOutdoorPlace(P[s.id])).length : 0;
       const dtTxt = dayDate(di) ? dlabel(dayDate(di)) : '';
       const mc = bySessCounts?.morn ?? 0, ac = bySessCounts?.aft ?? 0, ec = bySessCounts?.eve ?? 0;
+      const allOpen = valid.length > 0 && valid.every(s => expandedStops.has(stopKey(curDay, s.id)));
       const statParts = [
         `${valid.length} điểm`,
         estCost ? `~${k(estCost)}/ng` : '',
@@ -2925,10 +2971,64 @@
       }).join('')}</div>`;
       return `<div class="day-hero-card" id="day-brief" aria-label="Tổng quan Ngày ${di + 1}">
         <div class="dh-top">
-          <h2 class="dh-day">Ngày ${di + 1}${dtTxt ? ` <span class="dh-date">${esc(dtTxt)}</span>` : ''}</h2>
-          <span class="dh-stats">${statParts}</span>
+          <div class="dh-title-grp">
+            <h2 class="dh-day">Ngày ${di + 1}${dtTxt ? ` <span class="dh-date">${esc(dtTxt)}</span>` : ''}</h2>
+            <span class="dh-stats">${statParts}</span>
+          </div>
+          ${valid.length ? `<button type="button" class="sm dh-exp-btn" data-expandall="${allOpen ? '0' : '1'}">${allOpen ? 'Thu gọn ▴' : 'Mở hết ▾'}</button>` : ''}
         </div>
         ${jumpHtml}
+      </div>`;
+    };
+
+    const stopCardHtml = ({ st, stopCfg, pi, idx, sk, timeVal, timeHint, isLocked, curStay, openConflict, late, isHl }) => {
+      const stayOpts = [30, 45, 60, 90, 120, 180];
+      if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
+      stayOpts.sort((a, b) => a - b);
+      const isOpen = expandedStops.has(stopKey(curDay, st.id));
+      const outdoor = rainPlanMode && isOutdoorPlace(st);
+      const indoorTag = (rainPlanMode && st.rain) ? '<span class="tag rain-tag">Trong nhà</span>' : '';
+      const outdoorTag = outdoor ? '<span class="tag ap">Ngoài trời</span>' : '';
+      const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
+      const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
+      const priceTxt = st.p[1] ? k(avgP(st)) : 'Miễn phí';
+      const metaFull = [st.open || '', D.zones[st.zone] || '', priceTxt].filter(Boolean).join(' · ');
+      const compactSub = [
+        R.fmtDur(curStay),
+        priceTxt,
+        altP ? `Phụ: ${shortLabel(altP.name)}` : (D.zones[st.zone] || '')
+      ].filter(Boolean).join(' · ');
+      const hasWarn = openConflict || late;
+      const tmCls = `tm-pill${isLocked ? ' locked' : timeVal ? '' : ' is-auto'}`;
+      return `<div class="stop sess-${sk}${isOpen ? ' is-open' : ''}${isHl ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" data-skey="${esc(stopKey(curDay, st.id))}">
+        <div class="stop-row" data-stoggle="${esc(curDay)}|${esc(st.id)}|${idx}" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <button type="button" class="${tmCls}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${timeVal}"${timeHint ? ` data-hint="${timeHint}"` : ''} aria-label="Chọn giờ đến ${esc(st.name)}">${ICO_CLOCK}<span>${timeVal || 'Giờ'}</span></button>
+          <span class="n ${sk}">${idx + 1}</span>
+          <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="40" height="40" loading="lazy" decoding="async" title="Xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
+          <div class="stop-sum">
+            <div class="stop-sum-top"><span class="stop-name">${esc(st.name)}</span><span class="live-badge">Đang ở đây</span>${hasWarn ? '<span class="stop-warn-dot" title="Giờ chưa khớp hoặc trễ">!</span>' : ''}</div>
+            <div class="stop-sub">${esc(compactSub)}</div>
+          </div>
+          <span class="stop-chev" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+        </div>
+        <div class="stop-drawer"${isOpen ? '' : ' hidden'}>
+          <div class="stop-meta"><span>${esc(metaFull)}</span>${nightTag}${outdoorTag}${indoorTag}</div>
+          ${openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) chưa khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
+          ${late ? `<div class="late">Trễ ${R.fmtDur(late)} so với khung giờ.</div>` : ''}
+          <div class="stop-fields">
+            <label class="sf-item"><span>Thời lượng</span><select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select></label>
+            <label class="sf-item"><span>Khung giờ</span><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${stopCfg.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select></label>
+            ${isLocked ? `<button type="button" class="sm tm-reset-btn" data-tclear="${esc(curDay)}|${pi}">Giờ tự động</button>` : ''}
+          </div>
+          ${altPairHtml(stopCfg, pi)}
+          <div class="acts">
+            <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
+            <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở trên Google Maps">${ICO_PIN}<span>Maps</span></a>
+            <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
+            <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button>
+          </div>
+          <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div>
+        </div>
       </div>`;
     };
 
@@ -2977,7 +3077,7 @@
       let h = dayBriefHtml(undefined, { morn: bySess.morn.length, aft: bySess.aft.length, eve: bySess.eve.length });
       h += arrivalCardHtml();
       const startVal = toHHMM(pl.startT ?? 480);
-      h += `<div class="node"><div class="tm"><button type="button" class="tm-inp" data-timepick="start|${esc(curDay)}" data-val="${startVal}" aria-label="Chọn giờ xuất phát">${ICO_CLOCK}<span>${startVal}</span></button></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát · ${esc(H.masked ? 'Home chính' : H.name)}</span></h4></div></div>`;
+      h += `<div class="home-strip"><button type="button" class="tm-pill" data-timepick="start|${esc(curDay)}" data-val="${startVal}" aria-label="Chọn giờ xuất phát">${ICO_CLOCK}<span>${startVal}</span></button><span class="n home-n">H</span><span class="home-txt">Xuất phát · ${esc(H.masked ? 'Home chính' : H.name)}</span></div>`;
 
       for (const sk of ['morn', 'aft', 'eve']) {
         const items = bySess[sk];
@@ -2993,41 +3093,17 @@
         if (sk === 'eve' && items.length > 2) {
           h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm để kịp nghỉ ngơi.</div>`;
         }
+        h += '<div class="stop-stack">';
         for (const { s, st, pi, idx } of items) {
           const curStay = Number(s.stay) > 0 ? Number(s.stay) : (R.STAY[st.cat] || 60);
-          const stayOpts = [30, 45, 60, 90, 120, 180];
-          if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
-          stayOpts.sort((a, b) => a - b);
           const timeVal = typeof s.at === 'number' ? toHHMM(s.at) : '';
-          const outdoor = rainPlanMode && isOutdoorPlace(st);
-          const indoorTag = (rainPlanMode && st.rain) ? '<span class="tag rain-tag">Trong nhà</span>' : '';
-          const outdoorTag = outdoor ? '<span class="tag ap">Ngoài trời</span>' : '';
-          const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
           const sessHint = sk === 'morn' ? '08:00' : sk === 'aft' ? '14:00' : '19:00';
-          const metaLine = [st.open || '', D.zones[st.zone] || ''].filter(Boolean).join(' · ');
-          h += `<div class="node"><div class="tm">
-            <button type="button" class="tm-inp${typeof s.at === 'number' ? ' locked' : ' is-auto'}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${timeVal}" data-hint="${sessHint}" aria-label="Chọn giờ đến ${esc(st.name)}">${ICO_CLOCK}<span>${timeVal || 'Giờ'}</span></button>
-            <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
-          </div>
-          <div class="stop sess-${sk}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}">
-          <div class="stop-main">
-            <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="64" height="64" loading="lazy" decoding="async" title="Xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
-            <div class="stop-body">
-              <div class="stop-head"><h4><span class="n ${sk}">${idx + 1}</span><span class="stop-name">${esc(st.name)}</span></h4><span class="stop-price">${st.p[1] ? k(avgP(st)) : 'Miễn phí'}</span></div>
-              <div class="stop-meta"><span>${esc(metaLine)}</span>${nightTag}${outdoorTag}${indoorTag}</div>
-              ${altPairHtml(s, pi)}
-            </div>
-          </div>
-          <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${s.w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
-            <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
-            <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở trên Google Maps">${ICO_PIN}<span>Maps</span></a>
-            <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
-            <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
-          <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+          h += stopCardHtml({ st, stopCfg: s, pi, idx, sk, timeVal, timeHint: sessHint, isLocked: typeof s.at === 'number', curStay, openConflict: false, late: 0, isHl: false });
         }
+        h += '</div>';
       }
 
-      h += `<div class="node"><div class="tm">—</div><div class="stop home"><h4><span class="n">H</span><span>${di === 2 ? 'Tối 14/1 · Sang nhà Thạch (Xào Bò)' : 'Về Home chính'}</span></h4>${di === 2 ? '<div class="sub">Tối 15/1 xuất phát Đà Lạt → Sài Gòn về.</div>' : ''}</div></div>`;
+      h += `<div class="home-strip home-end"><span class="tm-static">—</span><span class="n home-n">H</span><div class="home-txt"><span>${di === 2 ? 'Tối 14/1 · Sang nhà Thạch (Xào Bò)' : 'Về Home chính'}</span>${di === 2 ? '<small>Tối 15/1 xuất phát Đà Lạt → Sài Gòn về</small>' : ''}</div></div>`;
       h += corridorBoxHtml(curDay);
       $('daylist').innerHTML = h;
       const wp = rawStops.map(x => gmQuery(x.st)).join('|');
@@ -3079,7 +3155,7 @@
 
     h += arrivalCardHtml();
     const startValR = toHHMM(best.startT);
-    h += `<div class="node"><div class="tm"><button type="button" class="tm-inp" data-timepick="start|${esc(curDay)}" data-val="${startValR}" aria-label="Chọn giờ xuất phát">${ICO_CLOCK}<span>${startValR}</span></button></div><div class="stop home"><h4><span class="n">H</span><span>Xuất phát · ${esc(H.masked ? 'Home chính' : H.name)}</span></h4></div></div>`;
+    h += `<div class="home-strip"><button type="button" class="tm-pill" data-timepick="start|${esc(curDay)}" data-val="${startValR}" aria-label="Chọn giờ xuất phát">${ICO_CLOCK}<span>${startValR}</span></button><span class="n home-n">H</span><span class="home-txt">Xuất phát · ${esc(H.masked ? 'Home chính' : H.name)}</span></div>`;
 
     for (const sk of ['morn', 'aft', 'eve']) {
       const items = bySess[sk];
@@ -3097,50 +3173,23 @@
         h += `<div class="eve-limit-note">Buổi tối nên giữ tối đa 2 điểm để kịp nghỉ ngơi.</div>`;
       }
 
+      h += '<div class="stop-stack">';
       for (const { s, idx } of items) {
         const st = stops[s.i], l = legs[idx], from = seq[idx], to = seq[idx + 1], pi = pl.stops.findIndex(x => x.id === st.key);
         const curStay = s.stay || R.STAY[st.cat] || 60;
-        const stayOpts = [30, 45, 60, 90, 120, 180];
-        if (!stayOpts.includes(curStay)) stayOpts.push(curStay);
-        stayOpts.sort((a, b) => a - b);
-        const outdoor = rainPlanMode && isOutdoorPlace(st);
-        const indoorTag = (rainPlanMode && st.rain) ? '<span class="tag rain-tag">Trong nhà</span>' : '';
-        const outdoorTag = outdoor ? '<span class="tag ap">Ngoài trời</span>' : '';
-        const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-        const metaLine = [st.open || '', D.zones[st.zone] || ''].filter(Boolean).join(' · ');
-        h += `<div class="leg" data-leg="${idx}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="note">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · nhận phòng 14:00' : ''}</span>` : s.waited ? `<span class="note">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
         const arrValR = toHHMM(s.arr);
-        h += `<div class="node"><div class="tm">
-          <button type="button" class="tm-inp${s.customAt ? ' locked' : ''}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${arrValR}" aria-label="Chọn giờ đến ${esc(st.name)}">${ICO_CLOCK}<span>${arrValR}</span></button>
-          <select class="stay-inp" data-tstay="${esc(curDay)}|${pi}" aria-label="Thời lượng tại ${esc(st.name)}">${stayOpts.map(m => `<option value="${m}"${curStay === m ? ' selected' : ''}>${R.fmtDur(m)}</option>`).join('')}</select>
-          ${s.customAt ? `<button type="button" class="tm-reset" data-tclear="${esc(curDay)}|${pi}">Tự động</button>` : ''}
-        </div>
-        <div class="stop sess-${sk}${hlIdx === idx ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}">
-        <div class="stop-main">
-          <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="64" height="64" loading="lazy" decoding="async" title="Xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
-          <div class="stop-body">
-            <div class="stop-head"><h4><span class="n ${sk}">${idx + 1}</span><span class="stop-name">${esc(st.name)}</span><span class="live-badge">Đang ở đây</span></h4><span class="stop-price">${st.p[1] ? k(avgP(st)) : 'Miễn phí'}</span></div>
-            <div class="stop-meta"><span>${esc(metaLine)}</span>${nightTag}${outdoorTag}${indoorTag}</div>
-            ${altPairHtml(pl.stops[pi], pi)}
-          </div>
-        </div>
-        ${s.openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) chưa khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
-        ${s.late ? `<div class="late">Trễ ${R.fmtDur(s.late)} so với khung giờ.</div>` : ''}
-        <div class="acts"><select data-w="${esc(curDay)}|${pi}" aria-label="Khung giờ">${Object.keys(R.WLABEL).filter(w => w !== 'dawn' || curDay === 'd1').map(w => `<option value="${w}"${pl.stops[pi].w === w ? ' selected' : ''}>${esc(R.WLABEL[w])}</option>`).join('')}</select>
-          <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
-          <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở trên Google Maps">${ICO_PIN}<span>Maps</span></a>
-          <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
-          <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button></div>
-        <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div></div></div>`;
+        h += `<div class="leg leg-slim" data-leg="${idx}"><span class="leg-rail" aria-hidden="true"></span><div class="info"><span class="leg-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(s.travel)}</b> · ${(l.dist / 1000).toFixed(1)} km</span><span class="leg-live">Đang đi</span><a class="leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(from, to))}">Chỉ đường ↗</a>${s.waited >= 90 ? `<span class="leg-wait">nghỉ ${R.fmtDur(s.waited)}${curDay === 'd1' ? ' · nhận phòng 14h' : ''}</span>` : s.waited ? `<span class="leg-wait">chờ ${R.fmtDur(s.waited)}</span>` : ''}</div></div>`;
+        h += stopCardHtml({ st, stopCfg: pl.stops[pi], pi, idx, sk, timeVal: arrValR, timeHint: '', isLocked: Boolean(s.customAt), curStay, openConflict: Boolean(s.openConflict), late: s.late || 0, isHl: hlIdx === idx });
       }
+      h += '</div>';
     }
 
     const lastL = legs[legs.length - 1];
     const backFrom = seq.length >= 2 ? seq[seq.length - 2] : H;
     if (best.sched.length) {
-      h += `<div class="leg" data-leg="${best.sched.length}"><div class="line"></div><div class="info"><span class="leg-chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km</span><span class="leg-live">Đang về</span><a class="leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(backFrom, H))}">Chỉ đường ↗</a></div></div>`;
+      h += `<div class="leg leg-slim" data-leg="${best.sched.length}"><span class="leg-rail" aria-hidden="true"></span><div class="info"><span class="leg-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.5 18H15l-2-8h-3M14 6h3l1 9"/></svg><b>${R.fmtDur(best.back)}</b> về · ${(lastL ? (lastL.dist / 1000).toFixed(1) : '0.0')} km</span><span class="leg-live">Đang về</span><a class="leg-dir" target="_blank" rel="noopener noreferrer" href="${esc(gmDir(backFrom, H))}">Chỉ đường ↗</a></div></div>`;
     }
-    h += `<div class="node"><div class="tm">${R.fmtTime(best.end)}</div><div class="stop home"><h4><span class="n">H</span><span>${di === 2 ? 'Tối 14/1 · Sang nhà Thạch (Xào Bò)' : 'Về Home chính'}</span></h4>${di === 2 ? `<div class="sub">Tối 15/1 xuất phát Đà Lạt → Sài Gòn về.${best.over ? ' Về quá 23:00.' : ''}</div>` : (best.over ? '<div class="sub">Về quá 23:00.</div>' : '')}</div></div>`;
+    h += `<div class="home-strip home-end"><span class="tm-static">${R.fmtTime(best.end)}</span><span class="n home-n">H</span><div class="home-txt"><span>${di === 2 ? 'Tối 14/1 · Sang nhà Thạch (Xào Bò)' : 'Về Home chính'}</span>${di === 2 ? `<small>Tối 15/1 xuất phát Đà Lạt → Sài Gòn về${best.over ? ' · Về quá 23:00' : ''}</small>` : (best.over ? '<small>Về quá 23:00</small>' : '')}</div></div>`;
     h += corridorBoxHtml(curDay);
 
     $('daylist').innerHTML = h;
@@ -4472,6 +4521,11 @@
       }
       return;
     }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target?.matches?.('[data-stoggle]')) {
+      e.preventDefault();
+      e.target.click();
+      return;
+    }
     if (e.key === 'Enter' || ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && e.target?.matches?.('#xls-table input.xls-num, #xls-table input.xls-actual'))) {
       if (e.target?.matches?.('#xls-table input[data-xid]')) {
         const table = $('xls-table');
@@ -4701,8 +4755,54 @@
       }
     }
     if (!t) {
+      const stoggle = e.target.closest('[data-stoggle]');
+      if (stoggle && !e.target.closest('a, select, input, button, [data-detail]')) {
+        const [dk, sid, idxStr] = stoggle.dataset.stoggle.split('|');
+        const key = stopKey(dk, sid);
+        const card = stoggle.closest('.stop');
+        const drawer = card?.querySelector('.stop-drawer');
+        const nextOpen = !expandedStops.has(key);
+        if (nextOpen) expandedStops.add(key);
+        else expandedStops.delete(key);
+        if (card) card.classList.toggle('is-open', nextOpen);
+        if (drawer) drawer.hidden = !nextOpen;
+        stoggle.setAttribute('aria-expanded', String(nextOpen));
+        const valid = planOf(curDay).stops.filter(s => pmap()[s.id]);
+        const expBtn = document.querySelector('[data-expandall]');
+        if (expBtn && valid.length) {
+          const allOpen = valid.every(s => expandedStops.has(stopKey(curDay, s.id)));
+          expBtn.dataset.expandall = allOpen ? '0' : '1';
+          expBtn.textContent = allOpen ? 'Thu gọn ▴' : 'Mở hết ▾';
+        }
+        if (nextOpen && idxStr !== undefined) focusStopOnMap(+idxStr);
+        return;
+      }
       const stopCard = e.target.closest('.stop[data-hl]');
       if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+      return;
+    }
+    if (t.dataset.wxtoggle) {
+      wxOpen = !wxOpen;
+      renderWeather();
+      return;
+    }
+    if (t.dataset.expandall !== undefined) {
+      const openAll = t.dataset.expandall === '1';
+      const valid = planOf(curDay).stops.filter(s => pmap()[s.id]);
+      valid.forEach(s => {
+        const key = stopKey(curDay, s.id);
+        if (openAll) expandedStops.add(key);
+        else expandedStops.delete(key);
+      });
+      document.querySelectorAll('#daylist .stop[data-skey]').forEach(card => {
+        card.classList.toggle('is-open', openAll);
+        const dr = card.querySelector('.stop-drawer');
+        if (dr) dr.hidden = !openAll;
+        const row = card.querySelector('[data-stoggle]');
+        if (row) row.setAttribute('aria-expanded', String(openAll));
+      });
+      t.dataset.expandall = openAll ? '0' : '1';
+      t.textContent = openAll ? 'Thu gọn ▴' : 'Mở hết ▾';
       return;
     }
     if (t.id === 'scroll-top') {
@@ -5283,6 +5383,15 @@
     if (t.dataset.mapswap) {
       const [dk, pi, sid] = t.dataset.mapswap.split('|');
       if (map) map.closePopup();
+      const key = stopKey(dk, sid);
+      expandedStops.add(key);
+      const card = document.querySelector(`.stop[data-skey="${CSS.escape(key)}"]`);
+      if (card) {
+        card.classList.add('is-open');
+        const dr = card.querySelector('.stop-drawer');
+        if (dr) dr.hidden = false;
+        card.querySelector('[data-stoggle]')?.setAttribute('aria-expanded', 'true');
+      }
       const panel = $(`alt-${dk}-${pi}`);
       if (panel) {
         fillAltPanel(panel, dk, pi, sid, false);
@@ -5407,6 +5516,7 @@
       if (DAYS.includes(dk)) {
         curDay = dk;
         hlIdx = -1;
+        if (pid) expandedStops.add(stopKey(dk, pid));
         lsSet('dl27-day', curDay);
         stopSim(true);
         location.hash = '#lo-trinh';
