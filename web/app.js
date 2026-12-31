@@ -3058,7 +3058,7 @@
     if (placeAfter) ins++;
     rows.splice(Math.max(0, ins), 0, moved);
     await persistRowOrder(rows);
-    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang STT ${ins + 1}`, 'ok');
+    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang vị trí ${ins + 1}`, 'ok');
   }
   async function moveSheetRow(rowId, delta) {
     const rows = sheetRowsSorted();
@@ -3068,7 +3068,7 @@
     const [moved] = rows.splice(idx, 1);
     rows.splice(target, 0, moved);
     await persistRowOrder(rows);
-    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang STT ${target + 1}`, 'ok');
+    toast(`Đã chuyển "${moved[1].item || 'Mục chi'}" sang vị trí ${target + 1}`, 'ok');
   }
   function computeSheetTotals(ms, rows) {
     const bal = {}, colSums = {}, colActuals = {}, colSurplus = {};
@@ -3238,7 +3238,7 @@
           const sm = fmtSurplusCell(sur);
           return `<div class="xitem-row">
             <div class="xitem-top">
-              <span class="xitem-name"><span class="stt-num" style="margin-right:6px">${idx + 1}</span>${esc(r.item || 'Chưa đặt tên')}${r.date ? `<span class="xitem-date">· ${esc(r.date)}</span>` : ''}</span>
+              <span class="xitem-name">${esc(r.item || 'Chưa đặt tên')}${r.date ? `<span class="xitem-date">· ${esc(r.date)}</span>` : ''}</span>
               <span class="xitem-nums">
                 <span class="xitem-sum">${cs > 0.4 ? k(cs) : '0k'}</span>
                 ${act > 0 ? sm.html : ''}
@@ -3402,7 +3402,6 @@
     const { bal, colSums, colActuals, colSurplus, colPaidCnt, colReqCnt, grand, grandActual, grandSurplus, hasAnyActual } = totals;
 
     const thead = `<thead><tr>
-    <th class="c-stt" title="Số thứ tự · Kéo ⋮⋮ hoặc bấm ↑↓ để đổi vị trí">STT</th>
     <th class="c-item">Mục chi</th>
     ${ms.map(m => {
       const isMe = m.id === me;
@@ -3430,18 +3429,9 @@
         const sumFormulaTip = `=SUM(${ms.map(m => m.name).join(' + ')}) = ${k(s)}`;
         const surFormulaTip = a > 0 ? `= Tổng đóng (${k(s)}) − Thực chi (${k(a)}) = ${sur > 0.4 ? 'Dư ' + k(sur) : sur < -0.4 ? 'Thiếu ' + k(Math.abs(sur)) : '0k'}` : 'Nhập Thực chi để tự tính Phần dư';
         return `<tr data-xrow="${esc(id)}" class="${allPaid ? 'is-all-paid' : ''}">
-          <td class="c-stt">
-            <div class="stt-wrap">
-              <span class="stt-num">${rIdx + 1}</span>
-              <span class="drag-handle" draggable="true" data-xdrag="${esc(id)}" title="Kéo để đổi thứ tự hàng" aria-label="Kéo hàng ${rIdx + 1}">⋮⋮</span>
-              <div class="row-mv-group">
-                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|-1"${rIdx === 0 ? ' disabled' : ''} title="Đẩy lên" aria-label="Đẩy hàng ${rIdx + 1} lên">↑</button>
-                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|1"${rIdx === cols.length - 1 ? ' disabled' : ''} title="Đẩy xuống" aria-label="Đẩy hàng ${rIdx + 1} xuống">↓</button>
-              </div>
-            </div>
-          </td>
           <td class="c-item">
             <div class="xls-row-top">
+              <span class="drag-handle" draggable="true" data-xdrag="${esc(id)}" title="Kéo để đổi thứ tự hàng" aria-label="Kéo hàng ${rIdx + 1}">⋮⋮</span>
               <button type="button" class="row-st-btn${allPaid ? ' full' : ''}" data-xstall="${esc(id)}" title="Bấm để đánh dấu Đủ / Chưa cả dòng (giữ nguyên ai đang Không cần)">${allPaid ? 'Đủ ✓' : `${pc}/${rc}`}</button>
               <input type="text" class="xls-cell" data-xid="${esc(id)}" data-xcol="item" value="${esc(r.item || '')}" title="${esc(r.item || '')}" placeholder="Tên mục chi" aria-label="Tên mục chi">
               <button type="button" class="xls-del" data-xdel="${esc(id)}" title="Xoá mục chi này" aria-label="Xoá mục">×</button>
@@ -3449,6 +3439,10 @@
             <div class="xls-row-meta">
               <input type="text" class="xls-cell xls-col-sub" data-xid="${esc(id)}" data-xcol="date" value="${esc(r.date || '')}" title="${esc(r.date || '')}" placeholder="Ngày" aria-label="Ngày">
               <span class="xls-paid-cnt${allPaid ? ' full' : ''}" data-xpcnt="${esc(id)}" title="Số người đã đóng / số người cần đóng">${pc}/${rc} Đủ</span>
+              <div class="row-mv-group">
+                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|-1"${rIdx === 0 ? ' disabled' : ''} title="Đẩy lên" aria-label="Đẩy hàng ${rIdx + 1} lên">↑</button>
+                <button type="button" class="row-mv-btn" data-xmove="${esc(id)}|1"${rIdx === cols.length - 1 ? ' disabled' : ''} title="Đẩy xuống" aria-label="Đẩy hàng ${rIdx + 1} xuống">↓</button>
+              </div>
             </div>
             <div class="xls-row-note">
               <input type="text" class="xls-cell xls-note-inp" data-xid="${esc(id)}" data-xcol="note" value="${esc(r.note || '')}" title="${esc(r.note || '')}" placeholder="Ghi chú…" aria-label="Ghi chú ${esc(r.item || '')}">
@@ -3466,12 +3460,11 @@
           <td class="c-sur ${sm.cls}" data-csur="${esc(id)}" title="${esc(surFormulaTip)}">${sm.html}</td>
         </tr>`;
       }).join('')
-      : `<tr><td colspan="${ms.length + 5}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
+      : `<tr><td colspan="${ms.length + 4}" class="xls-empty-td">Bấm <b>+ Thêm mục</b> hoặc <b>Chia đều nhanh</b> để bắt đầu.</td></tr>`}</tbody>`;
 
     const grandSurMeta = fmtSurplusCell(hasAnyActual ? grandSurplus : null);
     const tfoot = `<tfoot>
     <tr class="tfoot-total">
-      <td class="c-stt"></td>
       <td class="c-item" title="=SUM từng cột">TỔNG</td>
       ${ms.map(m => `<td class="num${m.id === me ? ' is-me' : ''}" data-msum="${esc(m.id)}" title="=SUM(${esc(m.name)})">${fmtMoneyK(bal[m.id] || 0)}</td>`).join('')}
       <td class="num${grand > 0.4 ? ' total-val' : ''}" data-grand="1" title="=SUM(Tổng đóng)">${fmtMoneyK(grand)}</td>
