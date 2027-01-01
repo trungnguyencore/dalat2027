@@ -69,7 +69,7 @@
   const sessionOf = min => min < 690 ? 'morn' : min < 1050 ? 'aft' : 'eve';
 
   // ---------- state ----------
-  let S = { avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {} };
+  let S = { avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, actual: {}, cfg: {}, plan: {}, pos: {} };
   let me = lsGet('dl27-me', '');
   let passcode = lsGet('dl27-passcode', '');
   let authed = false;
@@ -4266,20 +4266,23 @@
     el.hidden = !msg;
   }
   function setCostSub(sub) {
-    curCostSub = (sub === 'budget') ? 'budget' : 'excel';
+    curCostSub = (sub === 'budget' || sub === 'actual') ? sub : 'excel';
     lsSet('dl27-cost-sub', curCostSub);
     $('sub-excel').hidden = curCostSub !== 'excel';
     $('sub-budget').hidden = curCostSub !== 'budget';
+    if ($('sub-actual')) $('sub-actual').hidden = curCostSub !== 'actual';
     document.querySelectorAll('.subtabs [data-sub]').forEach(b => {
       b.classList.toggle('on', b.dataset.sub === curCostSub);
       b.setAttribute('aria-selected', String(b.dataset.sub === curCostSub));
     });
     if (curCostSub === 'excel') requestAnimationFrame(syncExcelScrollEdge);
+    if (curCostSub === 'actual') renderActual();
   }
   function renderCommon() {
     const ae = document.activeElement;
     const typingFix = ae && ae.id && ae.id.startsWith('fix-');
     const typingSheet = ae && ae.matches && ae.matches('#xls-table input:not([type="checkbox"]), #xls-table textarea, #xls-table select');
+    const typingActual = ae && ae.closest && ae.closest('#act-ai-card, #act-form, .act-toolbar');
     const keepId = ae?.id || '';
     const keepSel = (ae && typeof ae.selectionStart === 'number') ? [ae.selectionStart, ae.selectionEnd] : null;
     renderHead();
@@ -4287,6 +4290,7 @@
     if (!typingFix) renderPlaces();
     renderBudget();
     if (!typingSheet && !isRowDragging) renderExcel();
+    if (!typingActual) renderActual();
     setCostSub(curCostSub);
     renderNativeSheetTable();
     if (activeModalPid && $('place-modal') && !$('place-modal').hidden) {
@@ -4372,7 +4376,7 @@
       SUPABASE_ANON_KEY: authRes.supabaseAnonKey || c.SUPABASE_ANON_KEY || '',
       GROUP_PASSCODE: authRes.passcode || passcode
     }, st => {
-      S = Object.assign({ avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, cfg: {}, plan: {}, pos: {} }, st);
+      S = Object.assign({ avail: {}, votes: {}, places: {}, check: {}, exp: {}, sheet: {}, actual: {}, cfg: {}, plan: {}, pos: {} }, st);
       ready = true;
       renderAll();
     }, setSyncStatus);
@@ -4383,8 +4387,8 @@
   function route() {
     let h = location.hash.slice(1);
     if (h === 'sheet') h = 'timeline';
-    if (h === 'budget' || h === 'chia-tien') {
-      setCostSub(h === 'budget' ? 'budget' : 'excel');
+    if (h === 'budget' || h === 'chia-tien' || h === 'actual' || h === 'thuc-chi') {
+      setCostSub(h === 'budget' ? 'budget' : (h === 'actual' || h === 'thuc-chi') ? 'actual' : 'excel');
       h = 'chi-phi';
     }
     const r = ROUTES.includes(h) ? h : 'lo-trinh';
@@ -4512,7 +4516,14 @@
         recalcExcelLive();
       } else if (fmtEl.id === 'xs-amt' || fmtEl.id === 'xs-actual') {
         updateSplitPreview();
+      } else if (fmtEl.id === 'af-amt') {
+        updateActualSplitPreview();
       }
+      return;
+    }
+    if (e.target.id === 'act-search') {
+      actSearchQ = e.target.value;
+      renderActualListOnly();
       return;
     }
     const qEl = e.target.closest('[data-altq]');
@@ -4597,6 +4608,8 @@
     document.querySelectorAll('.alt-panel:not([hidden])').forEach(p => { p.hidden = true; closed++; });
     const splitForm = $('xls-split-form');
     if (splitForm && !splitForm.hidden) { splitForm.hidden = true; closed++; }
+    const billModal = $('bill-modal');
+    if (billModal && !billModal.hidden) { closeBillModal(); closed++; }
     if (map && map._popup && map._popup.isOpen?.()) { map.closePopup(); closed++; }
     return { closed, closedApi };
   }
@@ -4829,6 +4842,17 @@
     if (detailEl && !e.target.closest('a')) {
       e.stopPropagation();
       openPlaceModal(detailEl.dataset.detail);
+      return;
+    }
+    const bmCloseEl = e.target.closest('[data-bmclose]');
+    if (bmCloseEl) {
+      closeBillModal();
+      return;
+    }
+    const actCatEl = e.target.closest('[data-actcatfilter]');
+    if (actCatEl) {
+      actFilterCat = actFilterCat === actCatEl.dataset.actcatfilter ? 'all' : actCatEl.dataset.actcatfilter;
+      renderActual();
       return;
     }
     const t = e.target.closest('button');
@@ -5443,6 +5467,95 @@
       return;
     }
     if (t.dataset.sub) { setCostSub(t.dataset.sub); return; }
+    if (t.id === 'act-scan-btn') { runAiBillScan(); return; }
+    if (t.id === 'act-manual-btn') { billReviewQueue = []; openActualForm(null, null); return; }
+    if (t.id === 'act-drop-empty' || t.id === 'act-add-more-img' || t.closest?.('#act-drop-empty')) {
+      $('act-file')?.click();
+      return;
+    }
+    if (t.dataset.rmimg !== undefined) {
+      e.preventDefault(); e.stopPropagation();
+      removePendingBillAt(Number(t.dataset.rmimg));
+      return;
+    }
+    if (t.id === 'act-clear-img') { e.preventDefault(); e.stopPropagation(); clearPendingBill(); return; }
+    if (t.id === 'af-cancel' || t.id === 'af-cancel-2') {
+      const dropped = activeReviewItem;
+      closeActualForm();
+      if (dropped && dropped.billPath && !isBillPathShared(dropped.billPath, null) && !billReviewQueue.some(q => q.billPath === dropped.billPath) && Store.deleteBill) {
+        await Store.deleteBill(dropped.billPath);
+      }
+      openNextQueuedBill();
+      return;
+    }
+    if (t.id === 'af-all') { document.querySelectorAll('#af-for input[type="checkbox"]').forEach(c => c.checked = true); updateActualSplitPreview(); return; }
+    if (t.id === 'af-none') { document.querySelectorAll('#af-for input[type="checkbox"]').forEach(c => c.checked = false); updateActualSplitPreview(); return; }
+    if (t.id === 'act-copy') { copyActualSummary(); return; }
+    if (t.id === 'act-export') { exportActualCsv(); return; }
+    if (t.dataset.actbill) {
+      const r = S.actual[t.dataset.actbill];
+      if (r && r.billUrl) openBillModal(r.billUrl, r.title || 'Ảnh bill');
+      return;
+    }
+    if (t.dataset.actedit) {
+      if (!needMe()) return;
+      const r = S.actual[t.dataset.actedit];
+      if (r) openActualForm(t.dataset.actedit, r);
+      return;
+    }
+    if (t.dataset.actdel) {
+      if (!needMe()) return;
+      const id = t.dataset.actdel;
+      const r = S.actual[id];
+      if (!r) return;
+      const yes = typeof askConfirm === 'function'
+        ? await askConfirm({
+          title: 'Bạn có muốn xoá khoản thực chi này?',
+          message: 'Khoản thực chi sẽ bị xoá khỏi danh sách của cả nhóm.',
+          target: r.title || 'Khoản thực chi',
+          meta: `${k(r.amount || 0)}${r.date ? ' · ' + r.date : ''}`,
+          confirmLabel: 'Xoá khoản',
+          cancelLabel: 'Giữ lại',
+          tone: 'danger'
+        })
+        : confirm(`Xoá khoản thực chi "${r.title || 'này'}" (${k(r.amount || 0)})?`);
+      if (!yes) return;
+      const ok = await del('actual', id);
+      if (ok) {
+        if (r.billPath && !isBillPathShared(r.billPath, id) && Store.deleteBill) await Store.deleteBill(r.billPath);
+        toast('Đã xoá khoản thực chi', 'ok');
+      }
+      return;
+    }
+    if (t.dataset.actpush) {
+      if (!needMe()) return;
+      const id = t.dataset.actpush;
+      const r = S.actual[id];
+      if (!r) return;
+      if (r.pushedSheetId && S.sheet[r.pushedSheetId]) {
+        toast('Khoản này đã có trong Bảng tính', 'ok');
+        return;
+      }
+      const rows = sheetRowsSorted();
+      const nextOrd = rows.reduce((mx, [, sr]) => Math.max(mx, typeof sr.ord === 'number' ? sr.ord : 0), -100) + 100;
+      const sid = 'r' + Date.now().toString(36);
+      const okSheet = await put('sheet', sid, {
+        date: String(r.date || '').slice(0, 16),
+        item: String(r.title || 'Khoản thực chi').slice(0, 80),
+        vals: {},
+        paid: {},
+        status: {},
+        ord: nextOrd,
+        actual: Math.round((Number(r.amount) || 0) * 10) / 10,
+        note: (`[Thực chi · ${ACTUAL_CATS[r.cat] || 'Khác'}] ` + (r.note || '')).trim().slice(0, 120),
+        at: Date.now()
+      });
+      if (okSheet) {
+        await put('actual', id, { ...r, pushedSheetId: sid });
+        toast('Đã đẩy vào cột Thực chi của Bảng tính', 'ok');
+      }
+      return;
+    }
     if (t.dataset.altclose) {
       const p = $(`alt-${t.dataset.altclose}`);
       if (p) p.hidden = true;
@@ -5877,6 +5990,20 @@
       if (ok) toast('Đã đổi khung giờ', 'ok');
     } else if (t.closest?.('#xs-for')) {
       updateSplitPreview();
+    } else if (t.closest?.('#af-for')) {
+      updateActualSplitPreview();
+    } else if (t.id === 'act-filter-cat') {
+      actFilterCat = t.value || 'all';
+      renderActualListOnly();
+    } else if (t.id === 'act-filter-day') {
+      actFilterDay = t.value || 'all';
+      renderActualListOnly();
+    } else if (t.id === 'act-file') {
+      if (t.files && t.files.length) addPendingBillFiles(t.files);
+      t.value = '';
+    } else if (t.id === 'act-autosave') {
+      actAutoSave = !!t.checked;
+      lsSet('dl27-act-autosave', actAutoSave);
     }
   });
   $('addplace').addEventListener('submit', async e => {
@@ -5966,8 +6093,697 @@
     }
   });
 
+  // ---------- TAB THỰC CHI & AI BILL SCANNER ----------
+  const ACTUAL_CATS = {
+    an: 'Ăn uống',
+    cafe: 'Cà phê',
+    nhau: 'Nhậu / Lẩu',
+    xe: 'Di chuyển / Xăng',
+    o: 'Chỗ ở',
+    ve: 'Vé / Check-in',
+    khac: 'Mua sắm / Khác'
+  };
+  let actFilterCat = 'all', actFilterDay = 'all', actSearchQ = '';
+  let actAutoSave = lsGet('dl27-act-autosave', true) !== false;
+  let actEditId = null;
+  let pendingBillFiles = [];
+  let billReviewQueue = [];
+  let pendingBillClearExisting = false;
+  let activeReviewItem = null;
+
+  function isBillPathShared(billPath, ignoreId) {
+    if (!billPath) return false;
+    return Object.entries(S.actual || {}).some(([id, r]) => id !== ignoreId && r && r.billPath === billPath);
+  }
+  function actualRowsSorted() {
+    return Object.entries(S.actual || {})
+      .filter(([, r]) => r && typeof r === 'object')
+      .sort((a, b) => (b[1].at || 0) - (a[1].at || 0));
+  }
+  function formatActualItemsText(items) {
+    if (!Array.isArray(items) || !items.length) return '';
+    return items.map(it => {
+      const qty = Number(it.qty) || 1;
+      const pk = Number(it.price_k) || 0;
+      return `${it.name || ''} | ${qty} | ${pk > 0 ? pk : ''}`.trim();
+    }).join('\n');
+  }
+  function parseActualItemsText(raw) {
+    return String(raw || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean).slice(0, 40).map(line => {
+      const parts = line.split('|').map(p => p.trim());
+      const name = (parts[0] || '').slice(0, 80);
+      if (!name) return null;
+      const qty = Number(parts[1]) > 0 ? Math.round(Number(parts[1]) * 10) / 10 : 1;
+      const price_k = parts[2] ? parseK(parts[2]) : 0;
+      return { name, qty, price_k };
+    }).filter(Boolean);
+  }
+  function getActualMemberIds(r, ms) {
+    const valid = new Set(ms.map(m => m.id));
+    if (Array.isArray(r.split) && r.split.length) {
+      const f = r.split.filter(id => valid.has(id));
+      if (f.length) return f;
+    }
+    return ms.map(m => m.id);
+  }
+  function setAiStatus(msg, cls) {
+    const el = $('act-ai-status');
+    if (!el) return;
+    el.textContent = msg || '';
+    el.className = 'note act-ai-status' + (cls ? ' ' + cls : '');
+  }
+  function renderPendingBillGrid() {
+    const empty = $('act-drop-empty');
+    const prev = $('act-drop-prev');
+    const grid = $('act-prev-grid');
+    if (!empty || !prev || !grid) return;
+    if (!pendingBillFiles.length) {
+      empty.hidden = false;
+      prev.hidden = true;
+      grid.innerHTML = '';
+      return;
+    }
+    empty.hidden = true;
+    prev.hidden = false;
+    grid.innerHTML = pendingBillFiles.map((it, i) => `<div class="act-prev-item"><img src="${esc(it.previewUrl)}" alt="Ảnh bill ${i + 1}"><button type="button" class="act-rm-img" data-rmimg="${i}" aria-label="Xoá ảnh ${i + 1}">×</button></div>`).join('');
+  }
+  function clearPendingBill() {
+    for (const it of pendingBillFiles) {
+      try { URL.revokeObjectURL(it.previewUrl); } catch {}
+    }
+    pendingBillFiles = [];
+    if ($('act-file')) $('act-file').value = '';
+    renderPendingBillGrid();
+    if (actEditId) pendingBillClearExisting = true;
+  }
+  function removePendingBillAt(idx) {
+    if (idx < 0 || idx >= pendingBillFiles.length) return;
+    const [removed] = pendingBillFiles.splice(idx, 1);
+    if (removed) try { URL.revokeObjectURL(removed.previewUrl); } catch {}
+    renderPendingBillGrid();
+    if (pendingBillFiles.length) {
+      const totalKb = Math.max(1, Math.round(pendingBillFiles.reduce((s, x) => s + (x.file.size || 0), 0) / 1024));
+      setAiStatus(`Đã chọn ${pendingBillFiles.length} ảnh (${totalKb} KB). Bấm "AI đọc bill & phân loại".`, '');
+    } else {
+      setAiStatus('', '');
+    }
+  }
+  function addPendingBillFiles(fileList) {
+    const files = [...(fileList || [])];
+    const imgs = files.filter(f => f && String(f.type || '').startsWith('image/'));
+    if (!imgs.length) {
+      toast('Chỉ hỗ trợ file ảnh (JPG, PNG, WEBP, HEIC).', 'err');
+      return;
+    }
+    const maxTotal = 10;
+    const remain = Math.max(0, maxTotal - pendingBillFiles.length);
+    if (!remain) {
+      toast(`Tối đa ${maxTotal} ảnh mỗi lượt.`, 'err');
+      return;
+    }
+    const picked = imgs.slice(0, remain);
+    if (imgs.length > remain) toast(`Chỉ thêm ${remain} ảnh đầu (tối đa ${maxTotal} ảnh/lượt).`, '');
+    pendingBillClearExisting = false;
+    for (const file of picked) {
+      pendingBillFiles.push({
+        id: 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
+        file,
+        previewUrl: URL.createObjectURL(file)
+      });
+    }
+    renderPendingBillGrid();
+    const totalKb = Math.max(1, Math.round(pendingBillFiles.reduce((s, x) => s + (x.file.size || 0), 0) / 1024));
+    setAiStatus(`Đã chọn ${pendingBillFiles.length} ảnh (${totalKb} KB). Bấm "AI đọc bill & phân loại".`, '');
+  }
+  function compressImageForAI(file, maxDim = 1600, quality = 0.85) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được ảnh'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(String(reader.result || ''));
+        img.onload = () => {
+          const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', quality));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+  function populateActualSelects() {
+    const catSel = $('af-cat');
+    if (catSel && !catSel.options.length) {
+      catSel.innerHTML = Object.entries(ACTUAL_CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+    }
+    const fCat = $('act-filter-cat');
+    if (fCat) {
+      const cur = actFilterCat;
+      fCat.innerHTML = `<option value="all">Tất cả danh mục</option>` +
+        Object.entries(ACTUAL_CATS).map(([id, n]) => `<option value="${id}">${esc(n)}</option>`).join('');
+      fCat.value = cur;
+    }
+  }
+  function renderActualMemberChecks(selectedIds) {
+    const box = $('af-for');
+    if (!box) return;
+    const ms = members();
+    const selSet = new Set(Array.isArray(selectedIds) && selectedIds.length ? selectedIds : ms.map(m => m.id));
+    box.innerHTML = ms.map(m => `<label><input type="checkbox" value="${esc(m.id)}"${selSet.has(m.id) ? ' checked' : ''}><span>${esc(m.name)}</span></label>`).join('');
+    updateActualSplitPreview();
+  }
+  function updateActualSplitPreview() {
+    const amt = parseK($('af-amt')?.value || '');
+    const vndEl = $('af-vnd');
+    if (vndEl) vndEl.textContent = amt > 0 ? `= ${k(amt)}` : '';
+    const prevEl = $('af-split-preview');
+    if (!prevEl) return;
+    const ids = [...document.querySelectorAll('#af-for input:checked')].map(x => x.value);
+    if (!(amt > 0)) {
+      prevEl.textContent = 'Nhập số tiền để xem mức chia mỗi người.';
+      prevEl.classList.remove('ready');
+      return;
+    }
+    if (!ids.length) {
+      prevEl.textContent = 'Chọn ít nhất 1 thành viên để chia tiền.';
+      prevEl.classList.remove('ready');
+      return;
+    }
+    prevEl.innerHTML = `Thực chi <b>${k(amt)}</b> · Chia <b>${ids.length} người</b> = <b>${k(amt / ids.length)}/người</b> (trừ quỹ chung)`;
+    prevEl.classList.add('ready');
+  }
+  function openNextQueuedBill() {
+    if (!billReviewQueue.length) {
+      activeReviewItem = null;
+      return false;
+    }
+    const next = billReviewQueue.shift();
+    activeReviewItem = next;
+    openActualForm(null, next);
+    if (billReviewQueue.length) {
+      $('af-heading').textContent = `Duyệt bill (còn ${billReviewQueue.length} bill sau)`;
+    }
+    return true;
+  }
+  function openActualForm(editId, prefill) {
+    populateActualSelects();
+    actEditId = editId || null;
+    if (editId) { activeReviewItem = null; billReviewQueue = []; }
+    pendingBillClearExisting = false;
+    const form = $('act-form');
+    if (!form) return;
+    const d = prefill || {};
+    $('af-heading').textContent = editId ? 'Sửa khoản thực chi' : (prefill ? 'Xem trước kết quả & lưu' : 'Thêm khoản thực chi thủ công');
+    $('af-submit').textContent = editId ? 'Cập nhật' : (billReviewQueue.length ? 'Lưu & duyệt bill tiếp' : 'Lưu khoản thực chi');
+    $('af-title').value = d.title || '';
+    $('af-amt').value = d.amount > 0 ? fmtKInput(d.amount) : '';
+    $('af-cat').value = ACTUAL_CATS[d.cat] ? d.cat : 'an';
+    $('af-date').value = d.date || '';
+    $('af-items').value = formatActualItemsText(d.items);
+    $('af-note').value = d.note || '';
+    const splitIds = Array.isArray(d.split) && d.split.length ? d.split : members().map(m => m.id);
+    renderActualMemberChecks(splitIds);
+    form.hidden = false;
+    form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  function closeActualForm() {
+    actEditId = null;
+    activeReviewItem = null;
+    pendingBillClearExisting = false;
+    const form = $('act-form');
+    if (form) { form.reset(); form.hidden = true; }
+  }
+  async function runAiBillScan() {
+    if (!needMe()) return;
+    const note = ($('act-raw-note')?.value || '').trim();
+    const filesToScan = pendingBillFiles.slice();
+    if (!filesToScan.length && !note) {
+      toast('Chọn ảnh bill hoặc nhập ghi chú chi tiêu trước nhé.', 'err');
+      return;
+    }
+    const btn = $('act-scan-btn');
+    btn.disabled = true;
+    btn.textContent = 'Đang phân tích…';
+    setAiStatus('Đang phân tích…', '');
+    billReviewQueue = [];
+
+    const tasks = filesToScan.length ? filesToScan.map(it => ({ file: it.file })) : [{ file: null }];
+    const msList = members().map(m => ({ id: m.id, name: m.name }));
+    const allMemIds = msList.map(m => m.id);
+    let savedCount = 0;
+    let savedTotal = 0;
+    const failedMsgs = [];
+
+    try {
+      for (let i = 0; i < tasks.length; i++) {
+        const task = tasks[i];
+        setAiStatus(tasks.length > 1 ? `Đang phân tích ảnh ${i + 1}/${tasks.length}…` : 'Đang phân tích…', '');
+        let imageDataUrl = '';
+        if (task.file) {
+          imageDataUrl = await compressImageForAI(task.file, 1600, 0.85);
+        }
+        const r = await fetch('/api/scan-bill', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-group-code': passcode || ''
+          },
+          body: JSON.stringify({ imageDataUrl, note, members: msList })
+        });
+        const j = await r.json().catch(() => ({}));
+        const bills = Array.isArray(j.bills) && j.bills.length ? j.bills : (j.data ? [j.data] : []);
+        if (!r.ok || !j.ok || !bills.length) {
+          failedMsgs.push(tasks.length > 1 ? `Ảnh ${i + 1}: ${j.error || 'Lỗi đọc bill'}` : (j.error || `Không đọc được bill (HTTP ${r.status}).`));
+          continue;
+        }
+
+        const normalized = bills.map(d => ({
+          title: String(d.title || 'Khoản thực chi').trim().slice(0, 80),
+          amount: Math.round((Number(d.amount_k) || 0) * 10) / 10,
+          cat: ACTUAL_CATS[d.cat] ? d.cat : 'khac',
+          date: String(d.date || '').trim().slice(0, 16),
+          items: Array.isArray(d.items) ? d.items : [],
+          note: String(d.note || note).trim().slice(0, 300),
+          split: Array.isArray(d.split_members) && d.split_members.length ? d.split_members : allMemIds
+        }));
+
+        if (actAutoSave) {
+          const canSaveAny = normalized.some(b => b.amount > 0);
+          let billUrl = '', billPath = '';
+          if (task.file && canSaveAny) {
+            setAiStatus(tasks.length > 1 ? `Đang lưu ảnh ${i + 1}/${tasks.length}…` : 'Đang lưu ảnh bill & tự động lưu…', '');
+            const ext = (task.file.name.split('.').pop() || 'jpg').toLowerCase();
+            const uploaded = await Store.uploadBill(task.file, ext);
+            billUrl = uploaded.url || '';
+            billPath = uploaded.path || '';
+          }
+          for (let bi = 0; bi < normalized.length; bi++) {
+            const b = normalized[bi];
+            if (b.amount > 0) {
+              const id = `a${Date.now().toString(36)}-${i}${bi}`;
+              const ok = await put('actual', id, {
+                title: b.title,
+                amount: b.amount,
+                cat: b.cat,
+                date: b.date,
+                items: b.items,
+                note: b.note,
+                split: b.split,
+                billUrl,
+                billPath,
+                by: me,
+                pushedSheetId: '',
+                at: Date.now() + bi
+              });
+              if (ok) {
+                savedCount++;
+                savedTotal += b.amount;
+              }
+            } else {
+              billReviewQueue.push({ ...b, billUrl, billPath });
+            }
+          }
+        } else {
+          let billUrl = '', billPath = '';
+          if (task.file) {
+            const ext = (task.file.name.split('.').pop() || 'jpg').toLowerCase();
+            try {
+              const uploaded = await Store.uploadBill(task.file, ext);
+              billUrl = uploaded.url || '';
+              billPath = uploaded.path || '';
+            } catch {}
+          }
+          for (const b of normalized) {
+            billReviewQueue.push({ ...b, billUrl, billPath });
+          }
+        }
+      }
+
+      if (savedCount > 0 || (billReviewQueue.length > 0 && !failedMsgs.length)) {
+        clearPendingBill();
+        if ($('act-raw-note')) $('act-raw-note').value = '';
+      }
+
+      if (savedCount > 0) {
+        const parts = [`Đã tự tách & lưu ${savedCount} bill · tổng ${k(Math.round(savedTotal * 10) / 10)}`];
+        if (billReviewQueue.length) parts.push(`${billReviewQueue.length} bill cần kiểm tra số tiền`);
+        if (failedMsgs.length) parts.push(`${failedMsgs.length} ảnh lỗi`);
+        const msg = parts.join(' · ');
+        setAiStatus(msg, failedMsgs.length ? 'err' : 'ok');
+        toast(msg, 'ok');
+        if (billReviewQueue.length) openNextQueuedBill();
+        else closeActualForm();
+      } else if (billReviewQueue.length > 0) {
+        const msg = `Đã tách ${billReviewQueue.length} bill — kiểm tra rồi bấm Lưu.`;
+        setAiStatus(msg, 'ok');
+        openNextQueuedBill();
+      } else {
+        const msg = failedMsgs.join(' | ') || 'Không đọc được bill nào.';
+        setAiStatus(msg, 'err');
+        toast(msg, 'err');
+      }
+    } catch (e) {
+      const msg = e?.message || 'Lỗi kết nối /api/scan-bill.';
+      setAiStatus(msg, 'err');
+      toast(msg, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'AI đọc bill & phân loại';
+    }
+  }
+  function openBillModal(url, caption) {
+    const m = $('bill-modal');
+    if (!m) return;
+    $('bm-img').src = url;
+    $('bm-caption').textContent = caption || 'Ảnh bill gốc';
+    $('bm-open').href = url;
+    m.hidden = false;
+    document.body.classList.add('modal-open');
+  }
+  function closeBillModal() {
+    const m = $('bill-modal');
+    if (!m) return;
+    m.hidden = true;
+    $('bm-img').removeAttribute('src');
+    if ($('place-modal')?.hidden) document.body.classList.remove('modal-open');
+  }
+  function computeActualStats() {
+    const ms = members();
+    const sheetRows = sheetRowsSorted();
+    const { bal: fundByMem, grand: fundTotal } = computeSheetTotals(ms, sheetRows);
+    const rows = actualRowsSorted();
+    const byCat = {}, byDay = {}, shareByMem = {};
+    ms.forEach(m => shareByMem[m.id] = 0);
+    let actualTotal = 0;
+    for (const [, r] of rows) {
+      const amt = Math.max(0, Number(r.amount) || 0);
+      actualTotal += amt;
+      const cat = ACTUAL_CATS[r.cat] ? r.cat : 'khac';
+      byCat[cat] = (byCat[cat] || 0) + amt;
+      const dayKey = String(r.date || '').trim() || 'Chưa rõ ngày';
+      byDay[dayKey] = (byDay[dayKey] || 0) + amt;
+      const splitIds = getActualMemberIds(r, ms);
+      const per = splitIds.length ? amt / splitIds.length : 0;
+      splitIds.forEach(id => shareByMem[id] = (shareByMem[id] || 0) + per);
+    }
+    const remain = Math.round((fundTotal - actualTotal) * 10) / 10;
+    return { ms, rows, fundByMem, fundTotal, actualTotal, remain, byCat, byDay, shareByMem };
+  }
+  function renderActualListOnly() {
+    const listEl = $('act-list');
+    if (!listEl) return;
+    const ms = members();
+    const q = actSearchQ.trim().toLowerCase();
+    const rows = actualRowsSorted().filter(([, r]) => {
+      if (actFilterCat !== 'all' && (ACTUAL_CATS[r.cat] ? r.cat : 'khac') !== actFilterCat) return false;
+      const dayKey = String(r.date || '').trim() || 'Chưa rõ ngày';
+      if (actFilterDay !== 'all' && dayKey !== actFilterDay) return false;
+      if (q) {
+        const itemsStr = Array.isArray(r.items) ? r.items.map(i => i.name).join(' ') : '';
+        const blob = `${r.title || ''} ${r.note || ''} ${r.date || ''} ${ACTUAL_CATS[r.cat] || ''} ${itemsStr}`.toLowerCase();
+        if (!blob.includes(q)) return false;
+      }
+      return true;
+    });
+    if (!rows.length) {
+      listEl.innerHTML = `<div class="act-empty">${actualRowsSorted().length ? 'Không có khoản thực chi khớp bộ lọc.' : 'Chưa có khoản thực chi nào. Hãy chụp/chọn ảnh bill hoặc nhập ghi chú ở trên.'}</div>`;
+      return;
+    }
+    listEl.innerHTML = rows.map(([id, r]) => {
+      const amt = Math.max(0, Number(r.amount) || 0);
+      const cat = ACTUAL_CATS[r.cat] ? r.cat : 'khac';
+      const splitIds = getActualMemberIds(r, ms);
+      const per = splitIds.length ? amt / splitIds.length : 0;
+      const splitTxt = splitIds.length === ms.length
+        ? `Cả nhóm (${splitIds.length} người · ${k(per)}/ng)`
+        : `${splitIds.map(mid => esc(mname(mid))).join(', ')} (${k(per)}/ng)`;
+      const thumb = r.billUrl
+        ? `<button type="button" class="act-thumb-btn" data-actbill="${esc(id)}" aria-label="Xem ảnh bill ${esc(r.title || '')}"><img src="${esc(r.billUrl)}" alt="Bill ${esc(r.title || '')}" loading="lazy"></button>`
+        : `<div class="act-thumb-ph">No bill</div>`;
+      const itemsHtml = Array.isArray(r.items) && r.items.length
+        ? `<div class="act-items-detail">${r.items.map(it => `${esc(it.name)}${it.qty && it.qty !== 1 ? ' ×' + it.qty : ''}${it.price_k > 0 ? ' · ' + esc(k(it.price_k)) : ''}`).join(' • ')}</div>`
+        : '';
+      const pushed = r.pushedSheetId && S.sheet[r.pushedSheetId];
+      const pushBtn = pushed
+        ? `<span class="act-pushed-badge">✓ Đã đẩy Bảng tính</span>`
+        : `<button type="button" class="sm" data-actpush="${esc(id)}">Đẩy sang Bảng tính</button>`;
+      return `<article class="act-item">
+        ${thumb}
+        <div class="act-item-main">
+          <div class="act-item-top">
+            <div class="act-item-title">${esc(r.title || 'Khoản thực chi')}</div>
+            <div class="act-item-amt">${esc(k(amt))}</div>
+          </div>
+          <div class="act-item-meta">
+            <span class="act-cat-pill">${esc(cat)}</span>
+            ${r.date ? `<span>📅 ${esc(r.date)}</span>` : ''}
+            <span>· ${splitTxt}</span>
+          </div>
+          ${itemsHtml}
+          ${r.note ? `<div class="act-item-note">${esc(r.note)}</div>` : ''}
+          <div class="act-item-acts">
+            ${pushBtn}
+            <button type="button" class="sm" data-actedit="${esc(id)}">Sửa</button>
+            <button type="button" class="sm btn-del" data-actdel="${esc(id)}">Xoá</button>
+          </div>
+        </div>
+      </article>`;
+    }).join('');
+  }
+  function renderActual() {
+    if (!$('sub-actual')) return;
+    populateActualSelects();
+    const { ms, rows, fundByMem, fundTotal, actualTotal, remain, byCat, byDay, shareByMem } = computeActualStats();
+    const kpiEl = $('act-kpis');
+    if (kpiEl) {
+      const remCls = remain < -0.4 ? 'kpi-surplus-warn' : remain > 0.4 ? 'kpi-surplus-ok' : '';
+      const remValCls = remain < -0.4 ? 'warn-txt' : remain > 0.4 ? 'ok' : '';
+      const remTxt = remain < -0.4 ? 'Thiếu ' + k(Math.abs(remain)) : k(remain);
+      const avg = ms.length ? actualTotal / ms.length : 0;
+      kpiEl.innerHTML = `
+      <div class="kpi-card">
+        <span class="kpi-lbl">Tổng quỹ đã đóng</span>
+        <strong class="kpi-val">${fundTotal > 0.4 ? k(fundTotal) : '0k'}</strong>
+        <span class="kpi-sub">từ Bảng tính</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-lbl">Tổng thực chi</span>
+        <strong class="kpi-val">${actualTotal > 0.4 ? k(actualTotal) : '0k'}</strong>
+        <span class="kpi-sub">${rows.length} hoá đơn/khoản</span>
+      </div>
+      <div class="kpi-card ${remCls}">
+        <span class="kpi-lbl">Quỹ còn lại</span>
+        <strong class="kpi-val ${remValCls}">${remTxt}</strong>
+        <span class="kpi-sub">Quỹ − Thực chi</span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-lbl">Bình quân / người</span>
+        <strong class="kpi-val">${avg > 0.4 ? k(avg) : '0k'}</strong>
+        <span class="kpi-sub">${ms.length} thành viên</span>
+      </div>`;
+    }
+    const barEl = $('act-budget-bar');
+    if (barEl) {
+      const b = budget();
+      const groupEst = Math.max(1, Math.round(b.total * ms.length));
+      const pct = Math.min(100, Math.round((actualTotal / groupEst) * 100));
+      const rawPct = Math.round((actualTotal / groupEst) * 100);
+      const diff = Math.round(groupEst - actualTotal);
+      const over = diff < 0;
+      barEl.className = 'card budget-compare' + (over ? ' over' : '');
+      barEl.innerHTML = `<div class="card-top" style="margin-bottom:8px">
+        <h3 class="card-h">Thực chi vs Dự trù cả nhóm</h3>
+        <span class="bc-pct${over ? ' warn' : ''}">${rawPct}%</span>
+      </div>
+      <div class="bc-nums">
+        <span>Thực chi: <b>${actualTotal > 0.4 ? tr(actualTotal) : '0 tr'}</b></span>
+        <span>Dự trù ${ms.length} người: <b>${tr(groupEst)}</b></span>
+      </div>
+      <div class="bc-track" aria-hidden="true"><i style="width:${pct}%"></i></div>
+      <div class="bc-foot">${over ? `Vượt dự trù cả nhóm <b>${tr(Math.abs(diff))}</b>.` : `Còn lại so với dự trù: <b>${tr(diff)}</b>.`}</div>`;
+    }
+    const catEl = $('act-by-cat');
+    if (catEl) {
+      const entries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+      const top = Math.max(...entries.map(x => x[1]), 1);
+      catEl.innerHTML = entries.length
+        ? entries.map(([cid, val]) => {
+          const pct = Math.round((val / Math.max(1, actualTotal)) * 100);
+          return `<div class="r act-cat-row${actFilterCat === cid ? ' on' : ''}" role="button" tabindex="0" data-actcatfilter="${esc(cid)}">
+            <span class="bud-lbl">${esc(ACTUAL_CATS[cid] || cid)} <small class="bud-pct">${pct}%</small></span>
+            <div class="bar"><i style="width:${(val / top * 100).toFixed(0)}%"></i></div>
+            <b class="bud-val">${esc(k(val))}</b>
+          </div>`;
+        }).join('')
+        : '<div class="note" style="margin:0">Chưa có dữ liệu phân loại.</div>';
+    }
+    const dayEl = $('act-by-day');
+    const dayKeys = Object.keys(byDay).sort();
+    if (dayEl) {
+      const top = Math.max(...Object.values(byDay), 1);
+      dayEl.innerHTML = dayKeys.length
+        ? dayKeys.map(dk => {
+          const val = byDay[dk];
+          return `<div class="r"><span class="bud-lbl">${esc(dk)}</span><div class="bar"><i style="width:${(val / top * 100).toFixed(0)}%"></i></div><b class="bud-val">${esc(k(val))}</b></div>`;
+        }).join('')
+        : '<div class="note" style="margin:0">Chưa có dữ liệu theo ngày.</div>';
+    }
+    const fDay = $('act-filter-day');
+    if (fDay) {
+      const cur = actFilterDay;
+      fDay.innerHTML = `<option value="all">Tất cả ngày</option>` + dayKeys.map(dk => `<option value="${esc(dk)}">${esc(dk)}</option>`).join('');
+      fDay.value = dayKeys.includes(cur) ? cur : 'all';
+      actFilterDay = fDay.value;
+    }
+    const memTable = $('act-per-member');
+    if (memTable) {
+      memTable.innerHTML = `<thead><tr><th>Thành viên</th><th>Đã đóng quỹ</th><th>Phần thực chi</th><th>Dư / Thiếu</th></tr></thead><tbody>` +
+        ms.map(m => {
+          const f = fundByMem[m.id] || 0;
+          const s = Math.round((shareByMem[m.id] || 0) * 10) / 10;
+          const d = Math.round((f - s) * 10) / 10;
+          const cls = d > 0.4 ? 'sur-pos' : d < -0.4 ? 'sur-neg' : '';
+          const txt = d > 0.4 ? `Dư ${k(d)}` : d < -0.4 ? `Thiếu ${k(Math.abs(d))}` : 'Đủ';
+          return `<tr><td><b>${esc(m.name)}</b></td><td>${esc(k(f))}</td><td>${esc(k(s))}</td><td class="${cls}">${esc(txt)}</td></tr>`;
+        }).join('') +
+        `</tbody>`;
+    }
+    renderActualListOnly();
+  }
+  function copyActualSummary() {
+    const { ms, fundByMem, fundTotal, actualTotal, remain, byCat, shareByMem } = computeActualStats();
+    const lines = ['TỔNG HỢP THỰC CHI ĐÀ LẠT 2027'];
+    lines.push(`Tổng quỹ đã đóng: ${k(fundTotal)}`);
+    lines.push(`Tổng thực chi: ${k(actualTotal)}`);
+    lines.push(`Quỹ còn lại: ${remain < -0.4 ? 'Thiếu ' + k(Math.abs(remain)) : k(remain)}`);
+    const catEntries = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+    if (catEntries.length) {
+      lines.push('', 'Theo danh mục:');
+      catEntries.forEach(([cid, val]) => lines.push(`- ${ACTUAL_CATS[cid] || cid}: ${k(val)}`));
+    }
+    lines.push('', 'Chia theo đầu người:');
+    ms.forEach(m => {
+      const f = fundByMem[m.id] || 0;
+      const s = Math.round((shareByMem[m.id] || 0) * 10) / 10;
+      const d = Math.round((f - s) * 10) / 10;
+      lines.push(`- ${m.name}: chi ${k(s)} / đóng ${k(f)} (${d > 0.4 ? 'dư ' + k(d) : d < -0.4 ? 'thiếu ' + k(Math.abs(d)) : 'đủ'})`);
+    });
+    const text = lines.join('\n');
+    if (navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(text).then(() => toast('Đã sao chép tổng kết Thực chi để dán Zalo', 'ok')).catch(() => toast('Không sao chép được', 'err'));
+    } else {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toast('Đã sao chép tổng kết Thực chi', 'ok'); } catch { toast('Không sao chép được', 'err'); }
+      ta.remove();
+    }
+  }
+  function exportActualCsv() {
+    const ms = members();
+    const rows = actualRowsSorted();
+    const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const head = ['Ngày', 'Tên mục chi', 'Danh mục', 'Số tiền (k)', 'Chia cho', 'Mức/người (k)', 'Chi tiết món', 'Ghi chú', 'Link ảnh bill'];
+    const lines = [head.map(q).join(',')];
+    for (const [, r] of rows) {
+      const amt = Math.max(0, Number(r.amount) || 0);
+      const ids = getActualMemberIds(r, ms);
+      const itemsStr = Array.isArray(r.items) ? r.items.map(i => `${i.name} x${i.qty || 1} (${i.price_k || 0}k)`).join('; ') : '';
+      lines.push([
+        r.date || '', r.title || '', ACTUAL_CATS[r.cat] || 'Khác', amt,
+        ids.map(mname).join(', '), ids.length ? Math.round((amt / ids.length) * 10) / 10 : 0,
+        itemsStr, r.note || '', r.billUrl || ''
+      ].map(q).join(','));
+    }
+    const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'dalat2027-thucchi.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    toast('Đã xuất file dalat2027-thucchi.csv', 'ok');
+  }
+  const actDropEl = $('act-drop');
+  if (actDropEl) {
+    ['dragenter', 'dragover'].forEach(ev => actDropEl.addEventListener(ev, e => { e.preventDefault(); actDropEl.classList.add('drag'); }));
+    ['dragleave', 'drop'].forEach(ev => actDropEl.addEventListener(ev, e => { e.preventDefault(); actDropEl.classList.remove('drag'); }));
+    actDropEl.addEventListener('drop', e => {
+      if (e.dataTransfer?.files?.length) addPendingBillFiles(e.dataTransfer.files);
+    });
+  }
+  $('act-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!needMe()) return;
+    const title = $('af-title').value.trim().slice(0, 80);
+    const amount = parseK($('af-amt').value);
+    if (!title || !(amount > 0)) { toast('Nhập tên mục chi và số tiền hợp lệ (> 0).', 'err'); return; }
+    const split = [...document.querySelectorAll('#af-for input:checked')].map(x => x.value);
+    if (!split.length) { toast('Chọn ít nhất 1 thành viên để chia.', 'err'); return; }
+    const submitBtn = $('af-submit');
+    submitBtn.disabled = true;
+    const prevBtnTxt = submitBtn.textContent;
+    let restoreBtnTxt = true;
+    submitBtn.textContent = 'Đang lưu…';
+    try {
+      const prev = actEditId ? (S.actual[actEditId] || {}) : (activeReviewItem || {});
+      let billUrl = pendingBillClearExisting ? '' : (prev.billUrl || '');
+      let billPath = pendingBillClearExisting ? '' : (prev.billPath || '');
+      const singleFile = (!activeReviewItem && pendingBillFiles.length === 1) ? pendingBillFiles[0].file : null;
+      if (singleFile && !billUrl) {
+        const ext = (singleFile.name.split('.').pop() || 'jpg').toLowerCase();
+        const uploaded = await Store.uploadBill(singleFile, ext);
+        billUrl = uploaded.url || '';
+        billPath = uploaded.path || '';
+        if (prev.billPath && prev.billPath !== billPath && !isBillPathShared(prev.billPath, actEditId) && Store.deleteBill) {
+          await Store.deleteBill(prev.billPath);
+        }
+      } else if (pendingBillClearExisting && prev.billPath && !isBillPathShared(prev.billPath, actEditId) && Store.deleteBill) {
+        await Store.deleteBill(prev.billPath);
+      }
+      const id = actEditId || ('a' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4));
+      const payload = {
+        title,
+        amount: Math.round(amount * 10) / 10,
+        cat: ACTUAL_CATS[$('af-cat').value] ? $('af-cat').value : 'khac',
+        date: $('af-date').value.trim().slice(0, 16),
+        items: parseActualItemsText($('af-items').value),
+        note: $('af-note').value.trim().slice(0, 300),
+        split,
+        billUrl,
+        billPath,
+        by: prev.by || me,
+        pushedSheetId: prev.pushedSheetId || '',
+        at: prev.at || Date.now()
+      };
+      const ok = await put('actual', id, payload);
+      if (ok) {
+        restoreBtnTxt = false;
+        const wasEdit = !!actEditId;
+        const usedReview = !!activeReviewItem;
+        if (!usedReview) {
+          clearPendingBill();
+          if ($('act-raw-note')) $('act-raw-note').value = '';
+          setAiStatus('', '');
+        }
+        closeActualForm();
+        const hasNext = openNextQueuedBill();
+        if (!hasNext) submitBtn.textContent = 'Lưu khoản thực chi';
+        toast(wasEdit ? 'Đã cập nhật khoản thực chi' : (hasNext ? 'Đã lưu — mở bill tiếp theo' : 'Đã lưu khoản thực chi'), 'ok');
+      }
+    } catch (err) {
+      toast('Lỗi lưu ảnh/dữ liệu: ' + (err?.message || 'không rõ'), 'err');
+    } finally {
+      submitBtn.disabled = false;
+      if (restoreBtnTxt) submitBtn.textContent = prevBtnTxt;
+    }
+  });
+
   // ---------- khởi động ----------
   (async function boot() {
+    if ($('act-autosave')) $('act-autosave').checked = actAutoSave;
     // Lăn chuột để phóng to / thu nhỏ + kéo để di chuyển bảng Timeline
     const psVp = $('ps-viewport');
     if (psVp) {

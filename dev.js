@@ -3,6 +3,7 @@
 const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
+const os = require('node:os');
 
 const ROOT = __dirname;
 const WEB = path.join(ROOT, 'web');
@@ -41,6 +42,7 @@ const authHandler = require(path.join(WEB, 'api', 'auth.js'));
 const resolveHandler = require(path.join(WEB, 'api', 'resolve.js'));
 const weatherHandler = require(path.join(WEB, 'api', 'weather.js'));
 const sheetHandler = require(path.join(WEB, 'api', 'sheet.js'));
+const scanBillHandler = require(path.join(WEB, 'api', 'scan-bill.js'));
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -82,6 +84,9 @@ const server = http.createServer(async (req, res) => {
   if (u.pathname === '/api/sheet') {
     return sheetHandler(req, res);
   }
+  if (u.pathname === '/api/scan-bill') {
+    return scanBillHandler(req, res);
+  }
 
   const rel = u.pathname === '/' ? 'index.html' : u.pathname.replace(/^\/+/, '');
   const segs = rel.split('/').filter(Boolean);
@@ -105,10 +110,21 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(full).pipe(res);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
+const HOST = process.env.HOST || '0.0.0.0';
+server.listen(PORT, HOST, () => {
   weatherHandler.warm();
   const hasCloud = Boolean(process.env.GROUP_PASSCODE && process.env.SUPABASE_URL && process.env.SUPABASE_ANON_KEY);
+  const nets = os.networkInterfaces();
+  const lanIps = [];
+  for (const name of Object.keys(nets)) {
+    for (const ni of nets[name] || []) {
+      if (ni.family === 'IPv4' && !ni.internal && !ni.address.startsWith('169.254.')) {
+        lanIps.push(`${name}: http://${ni.address}:${PORT}`);
+      }
+    }
+  }
   console.log(`\n  Da Lat 2027 Dev Server -> http://localhost:${PORT}`);
+  if (lanIps.length) console.log(`  LAN / Mobile: ${lanIps.join(' | ')}`);
   console.log(`  Env files: ${loadedEnvs.length ? loadedEnvs.join(', ') : '(không có — chạy offline localStorage, mã: dalat2027)'}`);
-  console.log(`  Mode:      ${hasCloud ? 'CLOUD (Supabase + /api/auth + /api/sheet + /api/weather + /api/resolve)' : 'LOCAL OFFLINE'}\n`);
+  console.log(`  Mode:      ${hasCloud ? 'CLOUD (Supabase + /api/auth + /api/sheet + /api/weather + /api/resolve + /api/scan-bill)' : 'LOCAL OFFLINE'}\n`);
 });

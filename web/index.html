@@ -12,7 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=71">
+  <link rel="stylesheet" href="styles.css?v=72">
 </head>
 
 <body>
@@ -408,6 +408,7 @@
         <div class="subtabs" role="tablist" aria-label="Chế độ xem chi phí">
           <button type="button" role="tab" aria-selected="true" data-sub="excel" class="on">Bảng tính</button>
           <button type="button" role="tab" aria-selected="false" data-sub="budget">Dự trù</button>
+          <button type="button" role="tab" aria-selected="false" data-sub="actual">Thực chi</button>
         </div>
       </div>
 
@@ -546,6 +547,135 @@
           <div class="bud" id="b-rows"></div>
         </div>
       </div>
+
+      <div id="sub-actual" hidden>
+        <div id="act-kpis" class="kpi-strip"></div>
+        <div id="act-budget-bar" class="card budget-compare" style="margin-bottom:14px"></div>
+
+        <div class="card act-ai-card" id="act-ai-card">
+          <div class="card-top" style="margin-bottom:10px">
+            <h3 class="card-h">Quét bill bằng AI &amp; Nhập thực chi</h3>
+            <span class="pill-mute">Tự động đọc &amp; phân loại</span>
+          </div>
+          <div class="act-ai-grid">
+            <div class="act-drop" id="act-drop">
+              <input type="file" id="act-file" accept="image/*" multiple hidden>
+              <button type="button" id="act-drop-empty" class="act-drop-empty">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                  <circle cx="12" cy="13" r="4" />
+                </svg>
+                <strong>Chọn / chụp nhiều ảnh bill</strong>
+                <span>Tự tách nếu 1 ảnh có nhiều bill</span>
+              </button>
+              <div id="act-drop-prev" class="act-drop-prev" hidden>
+                <div id="act-prev-grid" class="act-prev-grid"></div>
+                <div class="act-prev-bar">
+                  <button type="button" id="act-add-more-img" class="link-btn">+ Thêm ảnh</button>
+                  <button type="button" id="act-clear-img" class="link-btn">Xoá hết</button>
+                </div>
+              </div>
+            </div>
+            <div class="act-ai-side">
+              <textarea id="act-raw-note" rows="3" placeholder="Ghi chú thêm (vd: Ăn lẩu gà lá é, Na không ăn, hoặc chỉ nhập ghi chú không cần ảnh)..."></textarea>
+              <div class="act-ai-btns">
+                <button type="button" id="act-scan-btn" class="pri sm">AI đọc bill &amp; phân loại</button>
+                <button type="button" id="act-manual-btn" class="sm">Nhập thủ công</button>
+              </div>
+              <label class="act-autosave-chk">
+                <input type="checkbox" id="act-autosave" checked>
+                <span>Tự động chia đầu người &amp; lưu luôn</span>
+              </label>
+              <div id="act-ai-status" class="note act-ai-status" aria-live="polite"></div>
+            </div>
+          </div>
+        </div>
+
+        <form id="act-form" class="card act-form" hidden>
+          <div class="split-head">
+            <strong id="af-heading">Xem trước &amp; lưu khoản thực chi</strong>
+            <button type="button" id="af-cancel" class="icon-btn" aria-label="Đóng">×</button>
+          </div>
+          <div class="split-grid">
+            <div class="fld fld-grow">
+              <label for="af-title">Tên mục chi</label>
+              <input type="text" id="af-title" placeholder="vd: Lẩu gà lá é Tao Ngộ" maxlength="80" required>
+            </div>
+            <div class="fld">
+              <label for="af-amt">Số tiền (k) <span id="af-vnd" class="vnd-hint"></span></label>
+              <input type="text" inputmode="text" id="af-amt" class="fmt-k" placeholder="vd: 450 hoặc 150x3" required>
+            </div>
+            <div class="fld">
+              <label for="af-cat">Danh mục</label>
+              <select id="af-cat" aria-label="Danh mục thực chi"></select>
+            </div>
+            <div class="fld">
+              <label for="af-date">Ngày</label>
+              <input type="text" id="af-date" placeholder="DD/MM (vd: 12/01)" maxlength="16">
+            </div>
+          </div>
+          <div class="fld">
+            <label for="af-items">Chi tiết món (mỗi dòng: Tên món | SL | giá k)</label>
+            <textarea id="af-items" rows="3" placeholder="vd: Lẩu gà lá é | 1 | 300"></textarea>
+          </div>
+          <div class="fld">
+            <label for="af-note">Ghi chú</label>
+            <input type="text" id="af-note" placeholder="Ghi chú ngắn cho cả nhóm…" maxlength="300">
+          </div>
+          <div class="fld">
+            <div class="split-mem-head">
+              <label>Chia theo đầu người (trừ từ quỹ chung)</label>
+              <div class="row" style="gap:6px">
+                <button type="button" id="af-all" class="link-btn">Chọn hết</button>
+                <button type="button" id="af-none" class="link-btn">Bỏ hết</button>
+              </div>
+            </div>
+            <div class="mem" id="af-for"></div>
+          </div>
+          <div id="af-split-preview" class="split-preview">Nhập số tiền để xem mức chia mỗi người.</div>
+          <div class="row" style="justify-content:center;gap:8px">
+            <button type="submit" id="af-submit" class="pri sm">Lưu khoản thực chi</button>
+            <button type="button" id="af-cancel-2" class="sm">Huỷ</button>
+          </div>
+        </form>
+
+        <div class="two" style="margin-top:14px">
+          <div class="card">
+            <div class="card-top" style="margin-bottom:8px">
+              <h3 class="card-h">Phân loại theo danh mục</h3>
+              <span class="pill-mute">Bấm để lọc</span>
+            </div>
+            <div id="act-by-cat" class="bud"></div>
+          </div>
+          <div class="card">
+            <div class="card-top" style="margin-bottom:8px">
+              <h3 class="card-h">Tổng chi theo ngày</h3>
+              <span class="pill-mute">Tự động gom</span>
+            </div>
+            <div id="act-by-day" class="bud"></div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px">
+          <div class="card-top" style="margin-bottom:8px">
+            <h3 class="card-h">Chia theo đầu người (Quỹ chung)</h3>
+            <span class="pill-mute">So với quỹ đã đóng ở Bảng tính</span>
+          </div>
+          <div class="xls-wrap">
+            <table id="act-per-member" class="xls-table act-mem-table" aria-label="Bảng chia thực chi theo đầu người"></table>
+          </div>
+        </div>
+
+        <div class="act-toolbar">
+          <select id="act-filter-cat" aria-label="Lọc theo danh mục"></select>
+          <select id="act-filter-day" aria-label="Lọc theo ngày"></select>
+          <input type="search" id="act-search" placeholder="Tìm tên quán, món, ghi chú…" aria-label="Tìm khoản thực chi">
+          <button type="button" id="act-copy" class="sm">Sao chép Zalo</button>
+          <button type="button" id="act-export" class="sm">Xuất .csv</button>
+        </div>
+
+        <div id="act-list" class="act-list"></div>
+      </div>
     </section>
   </main>
 
@@ -553,6 +683,18 @@
     <div class="pmodal-backdrop" data-pmclose="1"></div>
     <div class="pmodal-box" role="dialog" aria-modal="true" aria-labelledby="pm-title">
       <div id="pm-content"></div>
+    </div>
+  </div>
+
+  <div id="bill-modal" class="pmodal" hidden>
+    <div class="pmodal-backdrop" data-bmclose="1"></div>
+    <div class="pmodal-box bill-modal-box" role="dialog" aria-modal="true" aria-label="Xem ảnh bill gốc">
+      <button type="button" class="pm-close" data-bmclose="1" aria-label="Đóng">×</button>
+      <img id="bm-img" class="bm-img" alt="Ảnh bill gốc">
+      <div class="bm-foot">
+        <span id="bm-caption" class="bm-caption"></span>
+        <a id="bm-open" class="btn sm" target="_blank" rel="noopener noreferrer">Mở ảnh gốc</a>
+      </div>
     </div>
   </div>
 
@@ -637,9 +779,9 @@
   <script src="config.js?v=71"></script>
   <script src="data.js?v=71"></script>
   <script src="route.js?v=71"></script>
-  <script src="store.js?v=71"></script>
+  <script src="store.js?v=72"></script>
   <script src="export.js?v=71"></script>
-  <script src="app.js?v=71"></script>
+  <script src="app.js?v=72"></script>
 </body>
 
 </html>

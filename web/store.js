@@ -193,8 +193,62 @@
     return true;
   }
 
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Không đọc được file ảnh'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function makeLocalThumb(file, maxDim = 900, quality = 0.72) {
+    const rawUrl = await fileToDataUrl(file);
+    return await new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(img.width * scale));
+        c.height = Math.max(1, Math.round(img.height * scale));
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        try { resolve(c.toDataURL('image/jpeg', quality)); } catch { resolve(rawUrl); }
+      };
+      img.onerror = () => resolve(rawUrl);
+      img.src = rawUrl;
+    });
+  }
+
+  async function uploadBill(file, ext) {
+    if (!file) return { url: '', path: '' };
+    const safeExt = String(ext || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    if (mode === 'cloud' && sb) {
+      const filePath = `bill-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${safeExt}`;
+      const { error } = await sb.storage.from('bills').upload(filePath, file, {
+        contentType: file.type || 'image/jpeg',
+        upsert: false
+      });
+      if (error) {
+        emitState('err');
+        throw new Error(error.message || 'Không tải được ảnh lên kho lưu trữ');
+      }
+      emitState('synced');
+      const { data } = sb.storage.from('bills').getPublicUrl(filePath);
+      return { url: data?.publicUrl || '', path: filePath };
+    }
+    const url = await makeLocalThumb(file);
+    return { url, path: '' };
+  }
+
+  async function deleteBill(filePath) {
+    if (!filePath || mode !== 'cloud' || !sb) return true;
+    const { error } = await sb.storage.from('bills').remove([filePath]);
+    emitState(error ? 'err' : 'synced');
+    return !error;
+  }
+
   window.Store = {
-    init, refresh, disconnect, put, del,
+    init, refresh, disconnect, put, del, uploadBill, deleteBill,
     get mode() { return mode; },
     get realtimeOk() { return mode === 'cloud' && channelState === 'SUBSCRIBED'; }
   };

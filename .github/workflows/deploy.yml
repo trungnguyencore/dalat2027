@@ -37,6 +37,7 @@ jobs:
           node --check api/resolve.js
           node --check api/weather.js
           node --check api/sheet.js
+          node --check api/scan-bill.js
 
       - name: Kiểm tra ràng buộc CSS & HTML
         working-directory: web
