@@ -144,6 +144,8 @@ DROP = {
     'cf-thanhthoi', 'cf-chuyencuamo', 'cf-dicungmua', 'cf-ollin', 'cf-thodia',
     'cf-lungchung', 'cf-buivanngo', 'may-horizon',
     'o-abc', 'o-lanha', 'o-tre',
+    # Loại bỏ hoàn toàn khu vực Mê Linh / Tà Nung xa trung tâm
+    'cf-melinh', 'cf-wildernest', 'cf-gach', 'an-ganuong',
 }
 
 places = []
@@ -200,9 +202,6 @@ add(id='cf-cheoveooo', name='Tiệm cà phê Cheo Veooo (Hẻm Dã Chiến)', ca
 add(id='cf-tuimoto', name='Tiệm cà phê Túi Mơ To (Hẻm 31 Sào Nam)', cat='cafe', zone='caudat', open='7:45 – 21:45', p=[55, 85], new=None, trust=3,
     note='Sân vườn cúc họa mi & nhà kính retro hoạt động bền vững nhiều năm hướng Trại Mát, rất tiện ghép tuyến Cầu Đất.',
     src='https://vinpearl.com')
-add(id='cf-melinh', name='Mê Linh Coffee Garden (Tà Nung)', cat='cafe', zone='tanung', open='7:00 – 18:00', p=[55, 95], new=None, trust=3,
-    note='Quán lâu năm uy tín nhất cung đèo Tà Nung, view 360° xuống hồ & đồi cà phê, có khu rang xay cà phê nguyên chất.',
-    src='https://mia.vn')
 add(id='cf-intheforest', name='In The Forest (86/7 Khe Sanh)', cat='cafe', zone='tt', open='8:00 – 21:00', p=[50, 80], new=None, trust=3,
     note='Nhà gỗ mộc nằm lọt thỏm giữa rừng thông đường Khe Sanh (hướng đèo Mimosa), tách biệt yên tĩnh, không quảng cáo ồn ào.',
     src='https://mia.vn')
@@ -455,12 +454,6 @@ PATCH = {
                       'gmaps': 'Gió Cầu Đất Coffee, Quốc lộ 20, Xuân Trường, Đà Lạt, Lâm Đồng'},
     'cf-chiecla': {'name': 'Tiệm cà phê Hoàng Hôn Chiều (Dốc số 9 Trại Mát)', 'zone': 'caudat', 'open': '5:00 – 19:00',
                    'gmaps': 'Tiệm Cà Phê Hoàng Hôn Chiều, Dốc số 9, Trại Mát, Phường 11, Đà Lạt, Lâm Đồng'},
-    'cf-wildernest': {'name': 'The Wilder-nest (Thôn 3 Tà Nung)', 'open': '7:00 – 18:00',
-                      'gmaps': 'The Wilder-nest, Tà Nung, Đà Lạt, Lâm Đồng'},
-    'cf-gach': {'name': 'Gạch since 1988 (Thôn 3 Tà Nung)', 'open': '7:30 – 18:00',
-                'gmaps': 'Gạch since 1988, Tà Nung, Đà Lạt, Lâm Đồng'},
-    'an-ganuong': {'name': 'Gà nướng cơm lam Đèo Tà Nung (ĐT725)', 'open': '9:00 – 19:00',
-                   'gmaps': 'Gà Nướng Cơm Lam Tà Nung, ĐT725, Tà Nung, Đà Lạt, Lâm Đồng'},
     'nh-369': {'name': 'Quán 369 (369 Hai Bà Trưng)', 'open': '16:00 – 23:30',
                'gmaps': '369 Hai Bà Trưng, Phường 6, Đà Lạt, Lâm Đồng'},
     'an-lau668': {'gmaps': 'Lẩu gà lá é 668, 2B Chu Văn An, Phường 3, Đà Lạt, Lâm Đồng'},
@@ -538,7 +531,7 @@ IMG_EXACT = {
     'cf-thunglungden': 'cf_night2', 'cf-woodstock': 'cf_night3', 'cf-changvang': 'cf_sunset',
     'cf-cheoveooo': 'cf_sunset', 'cf-chiecla': 'cf_sunset', 'cf-tuimoto': 'cf_garden',
     'cf-laviet': 'cf_spec', 'cf-tung': 'cf_spec', 'cf-still': 'cf_wood', 'cf-ancafe': 'cf_garden',
-    'cf-melinh': 'cf_day1', 'cf-intheforest': 'pine1', 'cf-doimotnguoi': 'lake1',
+    'cf-intheforest': 'pine1', 'cf-doimotnguoi': 'lake1',
     'an-banhuotchong': 'snack1', 'an-banhbeobahuong': 'snack2', 'an-comnieunhungoc': 'hotpot2',
     'an-banhmichaoicolor': 'banhmi1', 'an-bunbothientrang': 'pho1', 'an-nemhungvan': 'snack1',
     'an-yaourt48': 'dessert', 'an-kembonari': 'dessert', 'an-banhtrang46': 'snack2',

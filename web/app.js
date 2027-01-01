@@ -84,7 +84,7 @@
   let wxOpen = false;
   let rainPlanMode = false;
   let topCat = 'all';
-  let topBannerOpen = true;
+  let topBannerOpen = false;
   const expandedStops = new Set();
   const stopKey = (dk, id) => `${dk}:${id}`;
 
@@ -169,7 +169,7 @@
           <strong>Quán ngon &amp; điểm top gần trung tâm</strong>
         </div>
         <div class="top-b-r">
-          <div class="top-cats" role="tablist" aria-label="Lọc quán top">${catHtml}</div>
+          ${topBannerOpen ? `<div class="top-cats" role="tablist" aria-label="Lọc quán top">${catHtml}</div>` : ''}
           <button type="button" class="sm top-b-toggle" data-toptoggle="1" aria-expanded="${topBannerOpen ? 'true' : 'false'}">${topBannerOpen ? 'Thu gọn ▴' : 'Xem ▾'}</button>
         </div>
       </div>
@@ -2718,11 +2718,11 @@
   const CORRIDOR_PRESETS = [
     {
       id: 'east',
-      name: 'Tuyến Đông · Săn mây Cầu Đất',
-      desc: 'Đi thẳng 15km ra Cầu Đất 4h → về dần dọc QL20: Chùa Linh Phước → Túi Mơ To → Bánh căn Cô Lệ → Lẩu gà 668',
-      startT: 180,
+      name: 'Tuyến Đông · Hòn Bồ – Trại Mát',
+      desc: 'Săn mây Hòn Bồ 4h → Chùa Linh Phước → Túi Mơ To → Bánh căn Cô Lệ → Lẩu gà 668',
+      startT: 240,
       stops: [
-        { id: 'may-caudat', w: 'dawn' },
+        { id: 'may-honbo', w: 'dawn' },
         { id: 'ci-linhphuoc', w: 'day' },
         { id: 'cf-tuimoto', w: 'day' },
         { id: 'an-banhcanle', w: 'breakfast' },
@@ -2732,7 +2732,7 @@
     {
       id: 'south',
       name: 'Tuyến Nam · Tuyền Lâm – Đèo Prenn – Lẩu dê',
-      desc: 'Bánh canh Xuân An → Đồi Robin → Datanla → Hồ Tuyền Lâm (quay đầu) → Góc của Tùng → Lẩu dê → Phòng',
+      desc: 'Bánh canh Xuân An → Đồi Robin → Datanla → Hồ Tuyền Lâm → Góc của Tùng → Lẩu dê',
       startT: 480,
       stops: [
         { id: 'an-banhcanh', w: 'breakfast' },
@@ -2744,17 +2744,16 @@
       ]
     },
     {
-      id: 'west',
-      name: 'Tuyến Tây · Đèo Tà Nung – Hoàng Diệu',
-      desc: 'Bánh mì xíu mại Bé Linh → Wilder-nest → Gà nướng Tà Nung → Mê Linh (đỉnh 11km) → Hoàng Hôn Chiều → Lẩu bò Ba Toa',
+      id: 'center-food',
+      name: 'Tuyến Trung Tâm · Ẩm thực Hot TikTok',
+      desc: 'Bánh mì chảo Icolor → Yaourt 48 → Cơm niêu Như Ngọc → Quán Nướng Chu → Ca Cao Ơi',
       startT: 450,
       stops: [
-        { id: 'an-xiumaihd', w: 'breakfast' },
-        { id: 'cf-wildernest', w: 'day' },
-        { id: 'an-ganuong', w: 'lunch' },
-        { id: 'cf-melinh', w: 'day' },
-        { id: 'cf-chiecla', w: 'sunset' },
-        { id: 'nh-laubobatoa', w: 'dinner' }
+        { id: 'an-banhmichaoicolor', w: 'breakfast' },
+        { id: 'an-yaourt48', w: 'day' },
+        { id: 'an-comnieunhungoc', w: 'lunch' },
+        { id: 'nh-nuongchu', w: 'dinner' },
+        { id: 'cf-cacaooi', w: 'night' }
       ]
     },
     {
@@ -3086,29 +3085,31 @@
       const indoorTag = (rainPlanMode && st.rain) ? '<span class="tag rain-tag">Trong nhà</span>' : '';
       const outdoorTag = outdoor ? '<span class="tag ap">Ngoài trời</span>' : '';
       const nightTag = st.nightView ? '<span class="tag night-tag">View tối</span>' : '';
-      const altP = stopCfg?.alt ? P[stopCfg.alt] : null;
       const priceTxt = st.p[1] ? k(avgP(st)) : 'Miễn phí';
-      const metaFull = [st.open || '', D.zones[st.zone] || '', priceTxt].filter(Boolean).join(' · ');
-      const compactSub = [
-        R.fmtDur(curStay),
-        priceTxt,
-        altP ? `Phụ: ${shortLabel(altP.name)}` : (D.zones[st.zone] || '')
-      ].filter(Boolean).join(' · ');
       const hasWarn = openConflict || late;
       const tmCls = `tm-pill${isLocked ? ' locked' : timeVal ? '' : ' is-auto'}`;
       return `<div class="stop sess-${sk}${isOpen ? ' is-open' : ''}${isHl ? ' hl' : ''}${outdoor ? ' outdoor-warn' : ''}" data-hl="${idx}" data-skey="${esc(stopKey(curDay, st.id))}">
         <div class="stop-row" data-stoggle="${esc(curDay)}|${esc(st.id)}|${idx}" role="button" tabindex="0" aria-expanded="${isOpen ? 'true' : 'false'}">
           <button type="button" class="${tmCls}" data-timepick="stop|${esc(curDay)}|${pi}" data-val="${timeVal}"${timeHint ? ` data-hint="${timeHint}"` : ''} aria-label="Chọn giờ đến ${esc(st.name)}">${ICO_CLOCK}<span>${timeVal || 'Giờ'}</span></button>
           <span class="n ${sk}">${idx + 1}</span>
-          <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="40" height="40" loading="lazy" decoding="async" title="Xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
           <div class="stop-sum">
-            <div class="stop-sum-top"><span class="stop-name">${esc(st.name)}</span><span class="live-badge">Đang ở đây</span>${hasWarn ? '<span class="stop-warn-dot" title="Giờ chưa khớp hoặc trễ">!</span>' : ''}</div>
-            <div class="stop-sub">${esc(compactSub)}</div>
+            <span class="stop-name">${esc(st.name)}</span>
+            <span class="live-badge">Đang ở đây</span>
+            ${hasWarn ? '<span class="stop-warn-dot" title="Giờ chưa khớp hoặc trễ">!</span>' : ''}
           </div>
-          <span class="stop-chev" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg></span>
+          <div class="stop-qacts">
+            <button type="button" class="sm stop-btn-edit${isOpen ? ' on' : ''}" data-sedit="${esc(curDay)}|${esc(st.id)}|${idx}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? 'Đóng' : 'Thay đổi'}</button>
+            <button type="button" class="sm stop-btn-view" data-detail="${esc(st.id)}">Xem</button>
+          </div>
         </div>
         <div class="stop-drawer"${isOpen ? '' : ' hidden'}>
-          <div class="stop-meta"><span>${esc(metaFull)}</span>${nightTag}${outdoorTag}${indoorTag}</div>
+          <div class="stop-d-head">
+            <img class="stop-thumb" data-detail="${esc(st.id)}" src="${esc(placeImg(st))}" alt="${esc(st.name)}" width="48" height="48" loading="lazy" decoding="async" title="Xem chi tiết" onerror="this.onerror=null;this.src=window.__dlImgFb">
+            <div class="stop-d-info">
+              <div class="stop-d-title">${esc(st.name)}</div>
+              <div class="stop-meta"><strong>${esc(priceTxt)}</strong>${st.open ? ` · <strong>${esc(st.open)}</strong>` : ''}${D.zones[st.zone] ? ` · ${esc(D.zones[st.zone])}` : ''} · <strong>${R.fmtDur(curStay)}</strong>${nightTag}${outdoorTag}${indoorTag}</div>
+            </div>
+          </div>
           ${openConflict ? `<div class="late">Giờ mở (${esc(st.open)}) chưa khớp khung "${esc(R.WLABEL[st.w])}".</div>` : ''}
           ${late ? `<div class="late">Trễ ${R.fmtDur(late)} so với khung giờ.</div>` : ''}
           <div class="stop-fields">
@@ -3118,9 +3119,8 @@
           </div>
           ${altPairHtml(stopCfg, pi)}
           <div class="acts">
-            <button type="button" class="sm link-detail-btn" data-detail="${esc(st.id)}">Chi tiết</button>
+            <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Đổi quán khác</button>
             <a class="btn sm maps-btn" target="_blank" rel="noopener noreferrer" href="${esc(gmPlace(st))}" title="Mở trên Google Maps">${ICO_PIN}<span>Maps</span></a>
-            <button type="button" class="sm swap-trigger" data-alt="${esc(curDay)}|${pi}|${esc(st.id)}">Thay thế</button>
             <button type="button" class="sm btn-del" data-rm="${esc(curDay)}|${pi}">Bỏ</button>
           </div>
           <div class="alt-panel" id="alt-${esc(curDay)}-${pi}" hidden></div>
@@ -4851,31 +4851,45 @@
         $('trip-export-toggle')?.setAttribute('aria-expanded', 'false');
       }
     }
+    const toggleStopDrawer = (spec) => {
+      const [dk, sid, idxStr] = spec.split('|');
+      const key = stopKey(dk, sid);
+      const card = document.querySelector(`.stop[data-skey="${CSS.escape(key)}"]`);
+      const drawer = card?.querySelector('.stop-drawer');
+      const nextOpen = !expandedStops.has(key);
+      if (nextOpen) expandedStops.add(key);
+      else expandedStops.delete(key);
+      if (card) card.classList.toggle('is-open', nextOpen);
+      if (drawer) drawer.hidden = !nextOpen;
+      card?.querySelector('[data-stoggle]')?.setAttribute('aria-expanded', String(nextOpen));
+      const editBtn = card?.querySelector('[data-sedit]');
+      if (editBtn) {
+        editBtn.classList.toggle('on', nextOpen);
+        editBtn.setAttribute('aria-expanded', String(nextOpen));
+        editBtn.textContent = nextOpen ? 'Đóng' : 'Thay đổi';
+      }
+      const valid = planOf(curDay).stops.filter(s => pmap()[s.id]);
+      const expBtn = document.querySelector('[data-expandall]');
+      if (expBtn && valid.length) {
+        const allOpen = valid.every(s => expandedStops.has(stopKey(curDay, s.id)));
+        expBtn.dataset.expandall = allOpen ? '0' : '1';
+        expBtn.textContent = allOpen ? 'Thu gọn ▴' : 'Mở hết ▾';
+      }
+      if (nextOpen && idxStr !== undefined) focusStopOnMap(+idxStr);
+    };
+
     if (!t) {
       const stoggle = e.target.closest('[data-stoggle]');
       if (stoggle && !e.target.closest('a, select, input, button, [data-detail]')) {
-        const [dk, sid, idxStr] = stoggle.dataset.stoggle.split('|');
-        const key = stopKey(dk, sid);
-        const card = stoggle.closest('.stop');
-        const drawer = card?.querySelector('.stop-drawer');
-        const nextOpen = !expandedStops.has(key);
-        if (nextOpen) expandedStops.add(key);
-        else expandedStops.delete(key);
-        if (card) card.classList.toggle('is-open', nextOpen);
-        if (drawer) drawer.hidden = !nextOpen;
-        stoggle.setAttribute('aria-expanded', String(nextOpen));
-        const valid = planOf(curDay).stops.filter(s => pmap()[s.id]);
-        const expBtn = document.querySelector('[data-expandall]');
-        if (expBtn && valid.length) {
-          const allOpen = valid.every(s => expandedStops.has(stopKey(curDay, s.id)));
-          expBtn.dataset.expandall = allOpen ? '0' : '1';
-          expBtn.textContent = allOpen ? 'Thu gọn ▴' : 'Mở hết ▾';
-        }
-        if (nextOpen && idxStr !== undefined) focusStopOnMap(+idxStr);
+        toggleStopDrawer(stoggle.dataset.stoggle);
         return;
       }
       const stopCard = e.target.closest('.stop[data-hl]');
       if (stopCard && !e.target.closest('a, select, input, button')) seekToStop(+stopCard.dataset.hl);
+      return;
+    }
+    if (t.dataset.sedit) {
+      toggleStopDrawer(t.dataset.sedit);
       return;
     }
     if (t.dataset.wxtoggle) {
@@ -4885,6 +4899,7 @@
     }
     if (t.dataset.topcat) {
       topCat = t.dataset.topcat;
+      topBannerOpen = true;
       renderTopPicks();
       return;
     }
@@ -4907,6 +4922,12 @@
         if (dr) dr.hidden = !openAll;
         const row = card.querySelector('[data-stoggle]');
         if (row) row.setAttribute('aria-expanded', String(openAll));
+        const eb = card.querySelector('[data-sedit]');
+        if (eb) {
+          eb.classList.toggle('on', openAll);
+          eb.setAttribute('aria-expanded', String(openAll));
+          eb.textContent = openAll ? 'Đóng' : 'Thay đổi';
+        }
       });
       t.dataset.expandall = openAll ? '0' : '1';
       t.textContent = openAll ? 'Thu gọn ▴' : 'Mở hết ▾';
@@ -5498,6 +5519,8 @@
         const dr = card.querySelector('.stop-drawer');
         if (dr) dr.hidden = false;
         card.querySelector('[data-stoggle]')?.setAttribute('aria-expanded', 'true');
+        const eb = card.querySelector('[data-sedit]');
+        if (eb) { eb.classList.add('on'); eb.setAttribute('aria-expanded', 'true'); eb.textContent = 'Đóng'; }
       }
       const panel = $(`alt-${dk}-${pi}`);
       if (panel) {

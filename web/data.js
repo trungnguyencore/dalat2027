@@ -45,7 +45,6 @@ window.DATA = {
  },
  "zones": {
   "caudat": "Cầu Đất / Trại Mát (đông, 20–25 km)",
-  "tanung": "Tà Nung (tây, 12–15 km)",
   "bac": "Phía bắc trung tâm (Đa Phú, Thiên Phúc Đức)",
   "tuyenlam": "Hồ Tuyền Lâm (nam, 7 km)",
   "tt": "Trung tâm (Hồ Xuân Hương, chợ)"
@@ -878,48 +877,6 @@ window.DATA = {
    "view": "Sân khấu gỗ ngoài trời giữa thung lũng Hoàng Hoa Thám, view rộng, tối có đèn & nhạc sống (theo lịch show)."
   },
   {
-   "id": "cf-melinh",
-   "name": "Mê Linh Coffee Garden (Tà Nung)",
-   "cat": "cafe",
-   "zone": "tanung",
-   "open": "7:00 – 18:00",
-   "p": [
-    55,
-    95
-   ],
-   "new": null,
-   "trust": 3,
-   "note": "Quán lâu năm uy tín nhất cung đèo Tà Nung, view 360° xuống hồ & đồi cà phê, có khu rang xay cà phê nguyên chất.",
-   "src": "https://mia.vn",
-   "lat": 11.900144,
-   "lng": 108.346747,
-   "approx": false,
-   "w": "day",
-   "gmaps": "Mê Linh Coffee Garden , Tà Nung, Đà Lạt, Lâm Đồng",
-   "addr": "Mê Linh Coffee Garden , Tà Nung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1501339847302-ac426a4a7cbb?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Cà phê phin nguyên chất / chồn",
-     "p": "55k – 95k"
-    },
-    {
-     "n": "Trà nóng / sinh tố trái cây",
-     "p": "55k – 85k"
-    },
-    {
-     "n": "Bánh ngọt / cơm lam ăn nhẹ",
-     "p": "40k – 80k"
-    }
-   ],
-   "view": "View 360° xuống hồ & đồi cà phê xanh mướt cung đèo Tà Nung, kèm khu rang xay tại chỗ."
-  },
-  {
    "id": "cf-still",
    "name": "Still Cafe (59 Nguyễn Trãi)",
    "cat": "cafe",
@@ -1308,48 +1265,6 @@ window.DATA = {
    "view": "Sân hiên gỗ cao thoáng ngắm hoàng hôn & đèn vàng khu Hoàng Hoa Thám."
   },
   {
-   "id": "cf-gach",
-   "name": "Gạch since 1988 (Thôn 3 Tà Nung)",
-   "cat": "cafe",
-   "zone": "tanung",
-   "open": "7:30 – 18:00",
-   "p": [
-    40,
-    70
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Quán ở Tà Nung, nổi trên TikTok từ 2024.",
-   "src": "https://www.tiktok.com/@pumxanhla/video/7372405650892049681",
-   "gmaps": "Gạch since 1988, Tà Nung, Đà Lạt, Lâm Đồng",
-   "lat": 11.9095,
-   "lng": 108.3592,
-   "approx": false,
-   "w": "day",
-   "addr": "Gạch since 1988, Tà Nung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Cà phê phin / sữa đá / bạc xỉu",
-     "p": "40k – 55k"
-    },
-    {
-     "n": "Trà trái cây / trà gừng nóng",
-     "p": "45k – 70k"
-    },
-    {
-     "n": "Cacao / matcha nóng / bánh ngọt",
-     "p": "40k – 70k"
-    }
-   ],
-   "view": "Không gian mộc kiểu cũ trên đèo Tà Nung, view thung lũng cây xanh mát mắt."
-  },
-  {
    "id": "cf-horizonview",
    "name": "Horizon Coffee (31/6 Ba Tháng Tư)",
    "cat": "cafe",
@@ -1520,48 +1435,6 @@ window.DATA = {
     }
    ],
    "view": "Thư quán ấm cúng có sách & nhạc nhẹ ngay trung tâm Trần Hưng Đạo."
-  },
-  {
-   "id": "cf-wildernest",
-   "name": "The Wilder-nest (Thôn 3 Tà Nung)",
-   "cat": "cafe",
-   "zone": "tanung",
-   "open": "7:00 – 18:00",
-   "p": [
-    50,
-    90
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Quán view đồi núi Tà Nung, được gọi là quán mới. Hợp cho ngày đi Tà Nung.",
-   "src": "https://wheres.vn/ca-phe-da-lat/",
-   "gmaps": "The Wilder-nest, Tà Nung, Đà Lạt, Lâm Đồng",
-   "lat": 11.9082,
-   "lng": 108.3568,
-   "approx": false,
-   "w": "day",
-   "addr": "The Wilder-nest, Tà Nung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1509042239860-f550ce710b93?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Cà phê phin / sữa đá / bạc xỉu",
-     "p": "50k – 65k"
-    },
-    {
-     "n": "Trà trái cây / trà gừng nóng",
-     "p": "55k – 90k"
-    },
-    {
-     "n": "Cacao / matcha nóng / bánh ngọt",
-     "p": "50k – 90k"
-    }
-   ],
-   "view": "Thôn quê giữa đồi thông và suối nhỏ đèo Tà Nung, thoáng rộng gần thiên nhiên."
   },
   {
    "id": "cf-gocctung",
@@ -3020,47 +2893,6 @@ window.DATA = {
     {
      "n": "Bánh flan / sữa chua nếp cẩm",
      "p": "12k – 18k"
-    }
-   ]
-  },
-  {
-   "id": "an-ganuong",
-   "name": "Gà nướng cơm lam Đèo Tà Nung (ĐT725)",
-   "cat": "an",
-   "zone": "tanung",
-   "open": "9:00 – 19:00",
-   "p": [
-    100,
-    150
-   ],
-   "new": null,
-   "trust": 2,
-   "note": "Ăn trưa ngay trong ngày đi Tà Nung.",
-   "src": "",
-   "gmaps": "Gà Nướng Cơm Lam Tà Nung, ĐT725, Tà Nung, Đà Lạt, Lâm Đồng",
-   "lat": 11.9162,
-   "lng": 108.3745,
-   "approx": false,
-   "w": "lunch",
-   "addr": "ĐT725, Tà Nung, Đà Lạt, Lâm Đồng",
-   "img": "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
-   "gallery": [
-    "https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=480&q=75",
-    "https://images.unsplash.com/photo-1504674900247-0877df9cc836?auto=format&fit=crop&w=480&q=75"
-   ],
-   "menu": [
-    {
-     "n": "Gà ta nướng nguyên con",
-     "p": "280k – 360k/con"
-    },
-    {
-     "n": "Cơm lam ống tre",
-     "p": "25k – 40k/ống"
-    },
-    {
-     "n": "Rau rừng xào tỏi / khoai nướng",
-     "p": "40k – 70k"
     }
    ]
   },
