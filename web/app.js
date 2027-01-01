@@ -6540,7 +6540,7 @@
             <div class="act-item-amt">${esc(k(amt))}</div>
           </div>
           <div class="act-item-meta">
-            <span class="act-cat-pill">${esc(cat)}</span>
+            <span class="act-cat-pill">${esc(ACTUAL_CATS[cat] || cat)}</span>
             ${r.date ? `<span>📅 ${esc(r.date)}</span>` : ''}
             <span>· ${splitTxt}</span>
           </div>

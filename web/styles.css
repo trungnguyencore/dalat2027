@@ -2942,7 +2942,7 @@ form.f{display:grid;gap:10px}
 
   .cost-head{margin-bottom:10px}
   .subtabs{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
-  .subtabs button{padding:0 6px;font-size:13px;white-space:nowrap}
+  .subtabs button{padding:4px 6px;font-size:12px;line-height:1.2;white-space:normal;text-align:center}
   .kpi-strip{gap:8px;margin-bottom:10px}
   .kpi-card{padding:9px 11px;border-radius:12px;gap:2px}
   .kpi-lbl{font-size:11px}
