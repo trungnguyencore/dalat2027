@@ -134,8 +134,12 @@ function baoDamTrigger_() {
 
 const GOC = '_GOC ' + TAB; // tab ẩn: bản sao BUDGET 2 sau lần ghi gần nhất, dùng để khôi phục
 
+/** Dòng cuối của bảng. BUDGET 2 có dòng 30 trống nhưng vẫn thuộc ô gộp 29-30. */
+function dongCuoi_(sh) { return Math.max(ROW.last, sh.getLastRow()); }
+
 function dauTab_(sh) {
-  const r = sh.getRange(1, 1, Math.max(1, sh.getLastRow()), sh.getMaxColumns());
+  const H = Math.min(dongCuoi_(sh), sh.getMaxRows());
+  const r = sh.getRange(1, 1, H, sh.getMaxColumns());
   return dauVet_([r.getValues(), r.getFormulas(), r.getBackgrounds(), r.getFontWeights(),
     r.getMergedRanges().map(x => x.getA1Notation()).sort()]);
 }
@@ -152,7 +156,7 @@ function nhoDau_(sh) {
 
 function saoLuu_(sh) {
   const ss = bangTinh_();
-  const H = sh.getLastRow(), W = sh.getMaxColumns();
+  const H = dongCuoi_(sh), W = sh.getMaxColumns();
   let goc = ss.getSheetByName(GOC);
   if (!goc) {
     goc = sh.copyTo(ss).setName(GOC).hideSheet();
@@ -167,7 +171,7 @@ function saoLuu_(sh) {
 function khoiPhuc_(sh) {
   const goc = bangTinh_().getSheetByName(GOC);
   if (!goc) return;
-  const H = goc.getLastRow(), W = goc.getMaxColumns();
+  const H = dongCuoi_(goc), W = goc.getMaxColumns();
   khopCo_(sh, H, W);
   sh.getRange(1, 1, sh.getMaxRows(), W).breakApart().clear();
   goc.getRange(1, 1, H, W).copyTo(sh.getRange(1, 1));
