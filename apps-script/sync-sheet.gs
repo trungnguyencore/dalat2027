@@ -156,9 +156,7 @@ function saoLuu_(sh) {
   let goc = ss.getSheetByName(GOC);
   if (!goc) {
     goc = sh.copyTo(ss).setName(GOC).hideSheet();
-    const p = goc.protect().setDescription('Bản gốc để khôi phục BUDGET 2, không xoá');
-    p.removeEditors(p.getEditors());
-    if (p.canDomainEdit()) p.setDomainEdit(false);
+    goc.protect().setDescription('Bản gốc để khôi phục BUDGET 2, không xoá');
     return;
   }
   khopCo_(goc, H, W);
