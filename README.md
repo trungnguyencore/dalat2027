@@ -34,6 +34,8 @@ dalat2027/
 ├── dev.js                  # Dev server local mô phỏng Vercel
 ├── package.json            # Scripts: dev, check
 ├── REPORT.md               # Nhật ký kiểm toán & nâng cấp hệ thống
+├── apps-script/            # Script chạy trong Google Sheets (dán tay, không tự deploy)
+├── docs/SHEET-SYNC.md      # Đồng bộ Web ↔ Google Sheets: cách chạy, đã làm, chưa làm
 └── web/                    # Thư mục deploy chính trên Vercel
     ├── index.html          # Khung HTML 4 tab + modals
     ├── styles.css          # Liquid Glass UI (Light/Dark, Mobile/PC)
