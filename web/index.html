@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-  <link rel="stylesheet" href="styles.css?v=73">
+  <link rel="stylesheet" href="styles.css?v=75">
 </head>
 
 <body>
@@ -295,6 +295,23 @@
           <p class="lead" style="margin:0">Bảng tổng hợp chỉ xem · Lăn chuột để phóng to / thu nhỏ.</p>
         </div>
         <span id="ps-badge" class="ps-priv-badge">Chỉ xem</span>
+      </div>
+
+      <div id="ps-sync" class="card ps-sync" aria-labelledby="ps-sync-title">
+        <div class="ps-sync-top">
+          <div class="ps-sync-head">
+            <strong id="ps-sync-title">Web ↔ Google Sheets</strong>
+            <span class="ps-sync-state" role="status"><i id="ps-sync-dot" class="api-dot"></i><span id="ps-sync-state">Chưa có trạng thái</span></span>
+          </div>
+          <button type="button" id="ps-sync-run" class="sm pri-soft">Kiểm tra &amp; đồng bộ</button>
+        </div>
+        <div class="ps-sync-list">
+          <button type="button" class="ps-sync-row" data-psgo="BUDGET 2"><span>Chi phí</span><b>→ BUDGET 2</b></button>
+          <button type="button" class="ps-sync-row" data-psgo="LỘ TRÌNH CHI TIẾT (DỌC)"><span>Lộ trình</span><b>→ Lộ trình chi tiết (dọc)</b></button>
+          <button type="button" class="ps-sync-row" data-psgo="LỘ TRÌNH CHI TIẾT (NGANG)"><span>Lộ trình</span><b>→ Lộ trình chi tiết (ngang)</b></button>
+          <button type="button" class="ps-sync-row" data-psgo="TIMELINE 2"><span>Sửa trên Sheets</span><b>TIMELINE 2 → web</b></button>
+        </div>
+        <p class="note">Web là bản chuẩn: ai sửa 3 bảng Chi phí, Lộ trình trên Sheets thì bảng tự trở về như web. <span id="ps-sync-fix"></span></p>
       </div>
 
       <div id="ps-bar" class="card ps-bar">
@@ -781,9 +798,9 @@
   <script src="config.js?v=71"></script>
   <script src="data.js?v=71"></script>
   <script src="route.js?v=71"></script>
-  <script src="store.js?v=72"></script>
+  <script src="store.js?v=75"></script>
   <script src="export.js?v=71"></script>
-  <script src="app.js?v=73"></script>
+  <script src="app.js?v=75"></script>
 </body>
 
 </html>

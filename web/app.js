@@ -193,6 +193,9 @@
   let sheetFullscreen = false;
   let psGateMode = 'view';
   let psFallbackGoUrl = '';
+  let psStale = false;          // Sheets vừa đổi nhưng bảng đang xem chưa tải lại
+  let psReloadTimer = 0;
+  let psPingTimer = 0;          // > 0 khi đang chờ Sheets trả lời nút "Kiểm tra & đồng bộ"
   let isRowDragging = false;
 
   // ---------- trạng thái dịch vụ & quy trình đồng bộ ----------
@@ -574,7 +577,62 @@
     m.vp.scrollTop = 0;
   }
 
-  async function loadPrivateSheet(forceRefresh = false) {
+  // ---------- Web <-> Google Sheets ----------
+  // Apps Script (apps-script/sync-sheet.gs) ghi cfg:sheetSync sau mỗi lần đồng bộ hoặc khi có người sửa Sheets.
+  function renderSheetSync() {
+    const st = $('ps-sync-state'), dot = $('ps-sync-dot'), fix = $('ps-sync-fix'), run = $('ps-sync-run');
+    if (!st) return;
+    const d = S.cfg?.sheetSync;
+    const gio = ms => new Date(ms).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', day: 'numeric', month: 'numeric', hour12: false });
+    const waiting = Boolean(psPingTimer);
+    st.textContent = waiting ? 'Đang kiểm tra…'
+      : !d?.at ? 'Chưa có trạng thái'
+      : d.ok ? `Khớp với web lúc ${gio(d.at)}`
+      : `Chưa đồng bộ được: ${d.loi || 'lỗi không rõ'}`;
+    if (dot) dot.className = 'api-dot ' + (waiting ? 'warn' : !d?.at ? '' : d.ok ? 'ok' : 'err');
+    if (run) run.disabled = waiting;
+    if (fix) fix.textContent = d?.sua?.at ? `Lần sửa lệch gần nhất: ${d.sua.tab}, ${gio(d.sua.at)}.` : '';
+  }
+
+  async function pingSheetSync() {
+    if (!authed) { renderGate(); return; }
+    if (psPingTimer) return;
+    if (Store.mode !== 'cloud') { toast('Cần kết nối dữ liệu nhóm để đồng bộ Sheets', 'err'); return; }
+    psPingTimer = setTimeout(() => {
+      psPingTimer = 0;
+      renderSheetSync();
+      toast('Sheets chưa trả lời. Thử lại sau ít phút.', 'err');
+    }, 45000);
+    renderSheetSync();
+    if (!await put('cfg', 'sheetPing', { at: Date.now() })) {
+      clearTimeout(psPingTimer); psPingTimer = 0; renderSheetSync();
+    }
+  }
+
+  function reloadSheetIfStale() {
+    clearTimeout(psReloadTimer);
+    psReloadTimer = setTimeout(async () => {
+      if (!psStale || document.hidden || !$('timeline')?.classList.contains('on')) return;
+      if (psLoading) { reloadSheetIfStale(); return; }
+      psStale = false;
+      await loadPrivateSheet(true, true);
+    }, 900);
+  }
+
+  window.addEventListener('dl:sheetsync', ev => {
+    (S.cfg ||= {}).sheetSync = ev.detail || undefined;
+    if (psPingTimer) {
+      clearTimeout(psPingTimer); psPingTimer = 0;
+      toast(ev.detail?.ok ? 'Sheets đã khớp với web' : 'Sheets chưa đồng bộ được', ev.detail?.ok ? 'ok' : 'err');
+    }
+    renderSheetSync();
+    psStale = true;
+    reloadSheetIfStale();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && psStale) reloadSheetIfStale(); });
+
+  // keepView: tải ngầm, giữ nguyên bảng, mức phóng và vị trí đang xem
+  async function loadPrivateSheet(forceRefresh = false, keepView = false) {
     if (!authed || !passcode) {
       psData = null;
       psErrorMsg = 'Vui lòng nhập mật khẩu nhóm để xem Timeline.';
@@ -585,7 +643,10 @@
     psLoading = true;
     psErrorMsg = '';
     setServiceState('sheet', 'syncing');
-    renderNativeSheetTable();
+    const quiet = keepView && Boolean(psData && psData.length);
+    if (!quiet) renderNativeSheetTable();
+    const openName = psData?.[psActiveSheet]?.name;
+    const vp = $('ps-viewport'), atLeft = vp?.scrollLeft || 0, atTop = vp?.scrollTop || 0;
     let ok = false;
     try {
       const r = await fetchWithTimeout(`/api/sheet?action=data${forceRefresh ? '&refresh=1' : ''}`, {
@@ -599,8 +660,10 @@
       setServiceState('sheet', 'synced');
       psData = Array.isArray(j.sheets) ? j.sheets : [];
       psUpdatedAt = j.updatedAt || Date.now();
+      const same = psData.findIndex(x => x.name === openName);
+      if (same >= 0) psActiveSheet = same;
       if (psActiveSheet >= psData.length) psActiveSheet = 0;
-      psZoomAutoFitted = false;
+      if (!quiet) psZoomAutoFitted = false;
       ok = true;
     } catch (err) {
       setServiceState('sheet', 'err');
@@ -608,6 +671,7 @@
     } finally {
       psLoading = false;
       renderNativeSheetTable();
+      if (quiet && vp) requestAnimationFrame(() => requestAnimationFrame(() => { vp.scrollLeft = atLeft; vp.scrollTop = atTop; }));
     }
     return ok;
   }
@@ -4306,6 +4370,7 @@
   function renderAll() {
     if (!ready) return;
     renderCommon();
+    renderSheetSync();
     clearTimeout(dayTimer); dayTimer = setTimeout(renderDay, 150);
   }
 
@@ -4401,7 +4466,8 @@
     }
     if (r === 'lo-trinh' && map) setTimeout(() => { map.invalidateSize(); refitMapView(false); }, 60);
     if (r === 'timeline') {
-      if (psData && psData.length) renderNativeSheetTable();
+      renderSheetSync();
+      if (psData && psData.length) { renderNativeSheetTable(); reloadSheetIfStale(); }
       else loadPrivateSheet(false);
     }
     if (r === 'chi-phi') requestAnimationFrame(syncExcelScrollEdge);
@@ -5845,6 +5911,17 @@
     if (t.id === 'ps-reload' || t.id === 'ps-retry') {
       await loadPrivateSheet(true);
       toast(psErrorMsg ? 'Không tải được Timeline' : 'Đã cập nhật Timeline mới nhất', psErrorMsg ? 'err' : 'ok');
+      return;
+    }
+    if (t.id === 'ps-sync-run') { await pingSheetSync(); return; }
+    if (t.dataset.psgo !== undefined) {
+      const i = (psData || []).findIndex(x => x.name === t.dataset.psgo);
+      if (i < 0) { toast('Bảng chưa tải xong hoặc đã đổi tên', 'err'); return; }
+      psActiveSheet = i;
+      psZoomAutoFitted = false;
+      psFitLocked = true;
+      renderNativeSheetTable();
+      $('ps-bar')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
       return;
     }
     if (t.id === 'ps-fs') { setSheetFullscreen(!sheetFullscreen); return; }

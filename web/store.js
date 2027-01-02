@@ -54,6 +54,12 @@
         }
         saveLocal();
         emitState('synced');
+        // Mục trạng thái do Apps Script ghi sau mỗi lần đồng bộ: báo riêng, không vẽ lại cả trang.
+        if (changedId === 'cfg:sheetSync') {
+          try { window.dispatchEvent(new CustomEvent('dl:sheetsync', { detail: rows[changedId] || null })); } catch {}
+          return;
+        }
+        if (changedId === 'cfg:sheetPing') return;
         onChange(split());
       })
       .subscribe(s => {
